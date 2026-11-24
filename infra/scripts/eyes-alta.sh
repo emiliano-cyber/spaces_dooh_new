@@ -34,6 +34,8 @@ eyes_pares_app() {
   printf '%s\n' "SPACE_EYE_BASE_URL=http://127.0.0.1:4200" \
                 "SPACE_EYE_KEY=$EYES_LLAVE" \
                 "SPACE_EYE_PROVISION_TOKEN=$EYES_TESTIGO"
+  # --solo-eyes: la empresa que contrato solo Space Eyes (lib/edicion.ts).
+  if [[ "${SOLO_EYES:-0}" -eq 1 ]]; then printf '%s\n' "SPACE_OS_EDICION=eyes"; fi
 }
 
 # eyes.env completo, sobre la plantilla. Uso:

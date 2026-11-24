@@ -41,6 +41,10 @@
 #  firmas PARA SIEMPRE. Sin la bandera, es. NO es el idioma de la interfaz:
 #  ese lo elige cada persona en la aplicacion.
 #
+#  --con-eyes   la instancia nace con su Space Eye dentro (ADR 0045).
+#  --solo-eyes  igual, y la aplicacion se recorta a Space Eyes: la empresa que
+#               contrato solo las camaras (24-nov-2026, `apps/web/lib/edicion.ts`).
+#
 #  NADA se ejecuta sin `--confirmar`. Sin esa bandera el script se comporta
 #  como `--dry-run` aunque no se pida: aprovisionar es crear una base y un
 #  usuario Dueño, y el modo por defecto de algo asi es «cuentame que harias».
@@ -205,6 +209,7 @@ uso() { sed -n '2,71p' "$0"; }
 # Space Eyes dentro de la instancia (ADR 0045). Va en las DOS corridas: la del
 # aprovisionamiento y la de --emitir-certificado (el certificado lleva eyes.<dominio>).
 CON_EYES=0
+SOLO_EYES=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --host)                HOST="${2:-}"; shift 2 ;;
@@ -225,6 +230,7 @@ while [[ $# -gt 0 ]]; do
     --paleta=*)            PALETA="${1#--paleta=}"; shift ;;
     --sin-respaldo-remoto) SIN_RESPALDO_REMOTO=1; shift ;;
     --con-eyes)            CON_EYES=1; shift ;;
+    --solo-eyes)           CON_EYES=1; SOLO_EYES=1; shift ;;
     -h|--ayuda|--help)     uso; exit 0 ;;
     *) echo "provision: argumento desconocido: $1" >&2; uso >&2; exit "$EX_USO" ;;
   esac

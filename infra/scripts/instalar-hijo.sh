@@ -13,7 +13,7 @@
 #  Uso:
 #    instalar-hijo.sh --instancia <nombre> --dominio <dominio> \
 #        --licencia <dir> --contacto <correo> \
-#        [--con-eyes] [--ocultar-campos-pantalla a,b,c] [--paleta <nombre|#rrggbb>] [--confirmar | --dry-run]
+#        [--con-eyes | --solo-eyes] [--ocultar-campos-pantalla a,b,c] [--paleta <nombre|#rrggbb>] [--confirmar | --dry-run]
 #
 #  --ocultar-campos-pantalla  campos del formulario «Nueva pantalla» que esta
 #              empresa no usa (CAMPOS-PANTALLA, 11/11): ubicacion, imagen,
@@ -28,6 +28,10 @@
 #  --con-eyes  la instancia nace con su Space Eye dentro (ADR 0045): las
 #              camaras de esta empresa se dan de alta en eyes.<dominio>. Pide
 #              ese segundo nombre en el DNS, apuntando a esta misma maquina.
+#  --solo-eyes la empresa contrato SOLO Space Eyes (24-nov-2026): lo mismo que
+#              --con-eyes, y ademas la aplicacion se recorta al modulo (menu,
+#              portada y rutas; `apps/web/lib/edicion.ts`). Si su licencia trae
+#              `edicion`, manda la licencia: firmala con `--edicion eyes`.
 #
 #  LA REGLA DE QUE VA POR ARGUMENTO Y QUE POR ENTORNO, en una linea: por
 #  argumento, lo que IDENTIFICA a esta instancia (y aparece igual en su
@@ -116,6 +120,7 @@ uso() { sed -n '/^# ===USO-INICIO===$/,/^# ===USO-FIN===$/p' "$0" | sed '1d;$d';
 INSTANCIA=""
 DOMINIO=""
 CON_EYES=0
+SOLO_EYES=0
 LICENCIA_ORIGEN=""
 CONTACTO=""
 CONFIRMAR=0
@@ -162,6 +167,7 @@ while [[ $# -gt 0 ]]; do
     --ocultar-campos-pantalla=*) CAMPOS_OCULTOS="${1#--ocultar-campos-pantalla=}"; shift ;;
     --paleta)         PALETA="${2:-}"; shift 2 ;;
     --paleta=*)       PALETA="${1#--paleta=}"; shift ;;
+    --solo-eyes)      CON_EYES=1; SOLO_EYES=1; shift ;;
     --dry-run)        CONFIRMAR=0; shift ;;
     -h|--ayuda|--help) uso; exit 0 ;;
     *) echo "instalar-hijo: argumento desconocido: $1" >&2; uso >&2; exit "$EX_USO" ;;

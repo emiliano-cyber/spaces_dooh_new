@@ -61,10 +61,22 @@ function exigirDias(nombre, valor) {
 export const MODULOS = ['space-eyes']
 
 /**
+ * Las ediciones que no son SPACE OS completo. Hoy una: `eyes`, la empresa que
+ * solo contrato Space Eyes y no el resto (pedido del 24-nov-2026, el primer
+ * cliente que quiere solo las camaras). La interfaz es la MISMA aplicacion,
+ * recortada a Space Eyes: el dia que compre el resto, se le firma otra
+ * licencia sin `edicion` y no se migra nada.
+ *
+ * Sin el campo, la licencia es de SPACE OS completo: asi quedan byte a byte
+ * todas las que ya estan firmadas.
+ */
+export const EDICIONES = ['eyes']
+
+/**
  * El JSON exacto que se firma y se escribe. El orden de las claves es fijo y la
  * indentacion tambien: son los bytes que cubre la firma.
  */
-export function construirLicencia({ instancia, dominio, vence, avisoDias, graciaDias, emitida, modulos }) {
+export function construirLicencia({ instancia, dominio, vence, avisoDias, graciaDias, emitida, modulos, edicion }) {
   if (typeof instancia !== 'string' || !NOMBRE_VALIDO_INSTANCIA.test(instancia)) {
     throw new Error(`\`instancia\` no es un nombre valido (minusculas, digitos y guiones): ${String(instancia)}`)
   }
@@ -78,6 +90,19 @@ export function construirLicencia({ instancia, dominio, vence, avisoDias, gracia
 
   if (modulos !== undefined && (!Array.isArray(modulos) || modulos.some((m) => !MODULOS.includes(m)))) {
     throw new Error(`\`modulos\` solo puede llevar ${MODULOS.join(', ')}: ${JSON.stringify(modulos)}`)
+  }
+  if (edicion !== undefined && !EDICIONES.includes(edicion)) {
+    throw new Error(`\`edicion\` solo puede ser ${EDICIONES.join(', ')} (o no decirse, para SPACE OS completo): ${String(edicion)}`)
+  }
+  // La edicion `eyes` sin el modulo encendido seria una aplicacion vacia: el
+  // menu recortado a Space Eyes y Space Eyes mostrando la demostracion. Sin
+  // `modulos` se enciende solo; con una lista que lo deja fuera es un error,
+  // no algo que se corrija en silencio.
+  if (edicion === 'eyes') {
+    if (modulos === undefined) modulos = ['space-eyes']
+    else if (!modulos.includes('space-eyes')) {
+      throw new Error('la edicion `eyes` necesita el modulo space-eyes encendido: sin el, la instancia no tendria nada que mostrar')
+    }
   }
 
   const cuerpo = {
@@ -97,6 +122,8 @@ export function construirLicencia({ instancia, dominio, vence, avisoDias, gracia
   // antes (revision del 07/10). Ordenados y sin repetir, para que la misma
   // decision produzca siempre los mismos bytes.
   if (modulos !== undefined) cuerpo.modulos = [...new Set(modulos)].sort()
+  // Tambien al final y solo si se dijo, por la misma razon de los bytes.
+  if (edicion !== undefined) cuerpo.edicion = edicion
   // El salto final es a proposito: un archivo de texto sin el ultimo salto es
   // el que rompe `cat`, los editores y los diffs.
   return JSON.stringify(cuerpo, null, 2) + '\n'

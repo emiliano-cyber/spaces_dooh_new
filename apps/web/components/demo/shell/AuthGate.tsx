@@ -6,6 +6,8 @@ import { landingDeRol } from '@/lib/data/client'
 import { useDemoStore } from '@/lib/data/store'
 import { refrescarEstado } from '@/lib/data/estado-api'
 import { useSesionCtx } from './SesionContext'
+import { useEdicion } from './EdicionContext'
+import { inicioEnEdicion, rutaPermitida } from '@/lib/edicion'
 import { NAV, rutasDe } from './nav'
 import { decidirPantalla, salidaObligatoria } from './compuerta'
 import { useTexto } from '@/lib/i18n/contexto'
@@ -85,6 +87,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   // temporal ni adónde ir. Encerrado, igual que lo estaba el restablecimiento
   // antes de 3865c4e: el servidor pedía algo y la interfaz no tenía puerta.
   const rutaLimpia = (pathname ?? '').replace(/\/spaces-dooh/, '').replace(/\/$/, '')
+  // Fuera de la edicion: en una instancia de solo Space Eyes, /inicio (a donde
+  // `landingDeRol` manda al Dueno), /finanzas y el resto se desvian al modulo.
+  // Se trata como un `noAutorizado` mas para que la compuerta no pinte la
+  // pantalla de otro modulo mientras llega la redireccion.
+  const edicion = useEdicion()
+  const fueraDeEdicion = !rutaPermitida(edicion, rutaLimpia || '/')
+  const rolVeEyes = !!rol && !!NAV.find((n) => n.key === 'space-eyes')?.roles.includes(rol)
   const debeCambiar = !!sesion?.usuario.debeCambiarPassword
   // Las DOS mitades de la compuerta —adónde se manda al usuario y qué se le
   // pinta— salen de aquí y no de dos escaleras de `if` escritas por separado.
@@ -105,10 +114,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       // que esto va antes que cualquier comprobación de ruta: mandarlo a su
       // landing solo lo pasearía entre pantallas vacías.
       router.replace(salida)
-    } else if (!salida && noAutorizado) {
-      router.replace(landingDeRol(sesion.usuario.rol))
+    } else if (!salida && (noAutorizado || fueraDeEdicion)) {
+      router.replace(inicioEnEdicion(edicion, landingDeRol(sesion.usuario.rol), rolVeEyes))
     }
-  }, [sesion, noAutorizado, salida, rutaLimpia, router])
+  }, [sesion, noAutorizado, fueraDeEdicion, edicion, rolVeEyes, salida, rutaLimpia, router])
 
   if (sesion === undefined || sesion === null || sesion.usuario.rol === 'CLIENTE') {
     return <Cargando />
@@ -128,7 +137,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   switch (decidirPantalla({
     debeCambiarPassword: debeCambiar,
     ruta: rutaLimpia,
-    noAutorizado,
+    noAutorizado: noAutorizado || fueraDeEdicion,
     estadoCarga,
   })) {
     case 'contenido':
