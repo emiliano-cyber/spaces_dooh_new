@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-11-24
+actualizado: 2026-11-25
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-11-25 · **correo por Resend encendido en la DEMO y en g500** (configuración de servidor, sin código) · zona tomada: ninguna
+> Una sola clave y remitente `onboarding@resend.dev` por decisión del dueño: solo llega a su correo hasta verificar un dominio. Envío real `200` desde g500. Detalle en [[2026-11-25]].
 
 > [!success] 2026-11-24 · **mapa y fotos de la propuesta en `main` LOCAL (`66d8b59e`), sin empujar · zona tomada: ninguna**
 > 11 229 unitarias en verde; e2e sin correr (sin Docker). Paquete de Space Eye 0.16.25 listo para g500, lo corre el dueño. Detalle en [[2026-11-24]].
