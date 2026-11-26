@@ -5,6 +5,18 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Vallas: el plano se dibuja como la pared
+
+- El plano de las vallas ahora se ve **como el boceto del dueño**: cuadros iguales pegados uno al otro, con **el número afuera** del cuadro.
+- **En una esquina la pared dobla de verdad**: si una valla «dobla a la derecha», las que siguen se dibujan hacia abajo, en L; a la izquierda, hacia arriba.
+- **Dentro de cada cuadro ocupado va un código corto de la marca** (C1, S1, S2…) y al lado la leyenda: «C1 = Coca Cola», «S1, S2, S3 = Sprite». Los libres van en blanco.
+- La medida ya no se dibuja: **al tocar un cuadro** aparece abajo su número, su medida y si está libre u ocupado. Quien puede editar vallas tiene ahí mismo «Editar» y las flechas para moverlo.
+- Es el mismo dibujo en **Vallas**, en **«Dibujar plano» de la propuesta** y en **la liga del cliente** (ahí solo sus vallas, sin marcas de otros).
+- Por ahora una campaña sigue ocupando **todas** las vallas de su sitio. Reservar valla por valla y el cuadro de «silencio» ya están decididos y vienen después.
+- Nada cambia en la base de datos ni en los importes.
+
+---
+
 ## 2026-11-26 · Correo: el dominio del remitente queda para después
 
 - El 25/11 se encendió el correo (Resend) en la DEMO y en g500 con el remitente de pruebas `onboarding@resend.dev`. Con ese remitente **solo le llegan correos al dueño**; a clientes y usuarios todavía no.

@@ -1,7 +1,7 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-11-24
+actualizado: 2026-11-26
 tags: [backend, vallas, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
   - db/migrations/20261119_vallas_esqueleto.sql
@@ -13,6 +13,8 @@ archivos:
   - apps/web/lib/roles.ts
   - apps/web/lib/server/cuentas-controller.ts
   - apps/web/lib/vallas/tipos.ts
+  - apps/web/lib/vallas/trazo.ts
+  - apps/web/components/vallas/PlanoVallas.tsx
   - apps/web/lib/vallas/numeracion.ts
   - apps/web/lib/vallas/reglas/tipos.ts
   - apps/web/lib/vallas/reglas/index.ts
@@ -510,6 +512,49 @@ Las categorías: **ver** con `inventario.ver`; **crear y editar (incluida la baj
 `errores-servidor.ts`). El Administrador también, aunque tenga `inventario.crear`: la
 puerta es el ROL, no el permiso. En PATCH el 403 va antes del 404, para no revelar qué
 ids existen. La pantalla esconde los botones con la misma función.
+
+## El dibujo del boceto (26/11)
+
+El dueño mandó un boceto y dijo «se tienen que ver así». Sustituye al dibujo «a escala»
+del 20/11, que hacía el alto relativo (`48 + altoRel × 64` px) y repartía la fila por
+metros: un cuadro de 4.30 × 7.20 m salía apaisado y no se parecía a la pared.
+
+```
+   9  8  7  6  5
+  ┌──┬──┬──┬──┬──┐
+  │C1│S1│S2│S3│  │        C1 = Coca Cola
+  └──┴──┴──┴──┼──┤        S1, S2, S3 = Sprite
+              │F1│ 4      F1 = Fiat
+              ├──┤
+              │R1│ 3
+              ├──┤
+              │  │ 2
+              ├──┤
+              │  │ 1
+              └──┘
+```
+
+- **Cuadros iguales** (44 px), pegados como celdas, con los bordes encimados. La medida
+  **ya no se dibuja**: va en el `aria-label`, en el `title` y en el detalle al tocar.
+- **El número va afuera**: en un tramo horizontal, abajo (arriba si la pared tiene
+  cuadros más abajo); en uno vertical, a la derecha (a la izquierda si hay cuadros más a
+  la derecha).
+- **La esquina dobla de verdad** (`trazarFila`, `lib/vallas/trazo.ts`, pura): el
+  cuadro siguiente al que dobla va **debajo** de él (derecha = giro horario) o **encima**
+  (izquierda). Varias esquinas encadenan los giros (U, etc.). Sustituye al tramo girado
+  en perspectiva y al separador «Esquina · dobla…».
+- **Código de marca** (`codigosDeSitio`): por sitio, cada marca toma su inicial y cada
+  cuadro ocupado un consecutivo en el orden de la pared (C1; S1, S2, S3). Si dos marcas
+  empiezan igual se alargan hasta distinguirse (Fi / Fa). Leyenda al lado del dibujo.
+- **Grupos**: un marco por cada tramo recto de sus cuadros, y una línea en la leyenda
+  con sus números.
+- **Tocar** un cuadro muestra debajo su número, código, medida y estado. Con acciones
+  (`/vallas`, `inventario.crear`) ahí están **Editar** y las flechas; las flechas
+  del teclado también mueven el cuadro elegido. Sustituye a las flechas bajo cada cuadro.
+- **Liga del cliente**: los cuadros en el color de acento y «Tu valla» en la leyenda.
+- **Pendiente, decidido el 26/11 y sin hacer**: cuadro de **silencio** (espacio negro
+  entre vallas) y **reserva por valla** (cada valla con su marca); los dos llevan
+  migración (ROJO). Ver [[07-Agentes/diario/2026-11-26]].
 
 ## Del inventario al módulo (24/11)
 

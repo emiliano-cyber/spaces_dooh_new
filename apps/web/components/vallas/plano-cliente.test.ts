@@ -48,13 +48,14 @@ async function pintar(idioma: Idioma) {
 }
 
 describe.each(['es', 'en', 'it', 'pt'] as Idioma[])('el plano de la liga del cliente en %s', (idioma) => {
-  it('título, cada cuadro con número, medida y «Tu valla» en texto', async () => {
+  it('título, cada cuadro con su número afuera, «Tu valla» en la leyenda y en el aria-label', async () => {
     const html = await pintar(idioma)
     const tx = TEXTO[idioma]
     expect(html).toContain(escapar(tx.titulo))
     for (const n of ['V-001', 'V-002', 'V-003']) expect(html).toContain(`>${n}<`)
-    expect(html).toContain('>12 × 3 m<')
-    expect(html.split(`>${escapar(tx.tuya)}<`).length - 1).toBe(3)
+    // La medida ya no se dibuja (cuadros iguales, 26/11): va en el aria-label.
+    expect(html).not.toContain('>12 × 3 m<')
+    expect(html.split(`>${escapar(tx.tuya)}<`).length - 1).toBe(1)
     expect(html).toContain(`aria-label="${escapar(tx.aria)}"`)
   })
 
