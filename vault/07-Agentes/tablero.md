@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-11-25
+actualizado: 2026-11-26
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!note] 2026-11-26 · **dominio del correo aplazado; planos de las vallas vistos en local** (sin código) · zona tomada: ninguna
+> El dominio será el del correo que dejó el dueño, cuando lo indique. La vista del plano espera su visto bueno (duda de la escala). Detalle en [[2026-11-26]].
 
 > [!success] 2026-11-25 · **correo por Resend encendido en la DEMO y en g500** (configuración de servidor, sin código) · zona tomada: ninguna
 > Una sola clave y remitente `onboarding@resend.dev` por decisión del dueño: solo llega a su correo hasta verificar un dominio. Envío real `200` desde g500. Detalle en [[2026-11-25]].

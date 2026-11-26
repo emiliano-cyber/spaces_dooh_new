@@ -5,6 +5,14 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Correo: el dominio del remitente queda para después
+
+- El 25/11 se encendió el correo (Resend) en la DEMO y en g500 con el remitente de pruebas `onboarding@resend.dev`. Con ese remitente **solo le llegan correos al dueño**; a clientes y usuarios todavía no.
+- Para que les lleguen a todos hay que verificar un dominio en Resend. **Decisión del dueño (26/11):** el dominio será **el del correo que dejó él**, no uno nuevo de SPACE OS. **Por ahora se deja así**: no se verifica nada ni se cambia el remitente hasta que lo indique.
+- Mientras tanto «¿Olvidaste tu contraseña?» sigue apagado. Nada cambia en la aplicación ni en los importes.
+
+---
+
 ## 2026-11-24 · Space Eyes: la actualización ya no dice «listo» sin haber cambiado
 
 - Al instalar Space Eyes 0.16.26 en g500, el actualizador dijo «listo» pero el servicio **siguió con la versión de antes**: cuando la versión nueva se construye en el propio servidor con el mismo nombre, el cambio no se aplicaba y nadie se enteraba.

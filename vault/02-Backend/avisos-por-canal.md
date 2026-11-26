@@ -146,6 +146,12 @@ dominio y cambiar `EMAIL_FROM`. Envío real comprobado (`200`) desde el
 contenedor de g500. Procedimiento, respaldo y vuelta atrás en
 [[07-Agentes/diario/2026-11-25]].
 
+**2026-11-26 · el dominio, aplazado.** El dueño decidió que el dominio a
+verificar será **el del correo que él dejó**, no uno nuevo (se había propuesto
+`mail.space-os.io`), y que **por ahora se queda así**: `EMAIL_FROM` sigue en
+`onboarding@resend.dev` en todos los servidores hasta que lo indique. Ver
+[[07-Agentes/diario/2026-11-26]].
+
 > [!danger] Cambiar una variable de correo exige RECREAR el contenedor
 > `docker restart space-os` no relee `/etc/space-os/app.env`: el `--env-file` se
 > lee al crear el contenedor. Ver el diario del 25/11.
