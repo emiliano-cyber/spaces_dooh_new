@@ -3,6 +3,7 @@ import { limitar, ipDe } from '@/lib/server/rate-limit'
 import { crearReset } from '@/lib/server/password-reset-repo'
 import { enviarEmail, emailHabilitado, htmlCorreoReset, asuntoCorreoReset } from '@/lib/server/email'
 import { idiomaDeLaInstancia } from '@/lib/server/idioma-instancia'
+import { recuperarActivo } from '@/lib/entorno'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -16,7 +17,10 @@ export const dynamic = 'force-dynamic'
 // el endpoint accesible y siguiendo emisión de tokens de restablecimiento.
 // Ausente o distinto de '0' = habilitado (no cambia el comportamiento en dev).
 function recuperarDeshabilitado(): NextResponse | null {
-  if (process.env.NEXT_PUBLIC_RECUPERAR_PASSWORD === '0') {
+  // `recuperarActivo()` y no `process.env.NEXT_PUBLIC_…` con punto: así lo
+  // hornearía el build. Es la MISMA función que le dice al login si pinta el
+  // botón, para que botón y ruta no puedan contradecirse.
+  if (!recuperarActivo()) {
     return NextResponse.json(
       { error: 'La recuperación de contraseña está deshabilitada temporalmente. Contacta al administrador.' },
       { status: 503 },
