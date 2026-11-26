@@ -11,6 +11,9 @@ archivos:
   - apps/web/lib/server/password-reset-repo.ts
   - apps/web/lib/server/email.ts
   - apps/web/lib/correo-proveedor.ts
+  - apps/web/lib/entorno.ts
+  - apps/web/app/api/auth/metodos/route.ts
+  - apps/web/lib/recuperar-en-login.test.ts
   - apps/web/lib/i18n/textos/cuenta.ts
   - infra/env/app.env.example
   - Dockerfile
@@ -32,7 +35,7 @@ Contexto del correo saliente: [[02-Backend/avisos-por-canal]]. Login:
 ```
 Login → «¿Olvidaste tu contraseña?» → correo
   → POST /api/auth/forgot { email }
-      · 503 si NEXT_PUBLIC_RECUPERAR_PASSWORD=0        forgot/route.ts:19
+      · 503 si recuperarActivo() es falso (bandera en 0)  forgot/route.ts
       · límite 5 por IP / 15 min                        forgot/route.ts:31
       · límite 3 por correo / 1 h (silencioso)          forgot/route.ts:42
       · crearReset(): usuario ACTIVO → token 256 bits, 60 min
@@ -78,7 +81,15 @@ Login → «¿Olvidaste tu contraseña?» → correo
 > contesta **503 «deshabilitada temporalmente»**. Es lo correcto mientras no haya
 > dominio verificado (punto A).
 
-> [!warning] C · …pero el BOTÓN probablemente SÍ se ve en el login de las instancias
+> [!success] C · ARREGLADO el 26/11 — el botón ahora lo decide el servidor
+> Por pedido de Emiliano. `recuperarActivo()` (`lib/entorno.ts`) lee la bandera
+> con corchetes —Next no la hornea— y la usan `/api/auth/metodos/` (nuevo campo
+> `recuperar`) y `/api/auth/forgot/`. El login arranca sin botón y lo pinta solo
+> si el servidor dice que sí. Mismo nombre de variable: los `app.env` de la
+> DEMO y g500 no cambian. Prueba: `lib/recuperar-en-login.test.ts` (6 casos, en
+> rojo antes del arreglo). Lo de abajo es el diagnóstico original.
+
+> [!warning] C · (diagnóstico) el BOTÓN SÍ se veía en el login de las instancias
 > El login lee la bandera en el cliente (`login/page.tsx:29`), y Next la
 > **hornea en el build**. La imagen se construye sin ningún `.env`
 > (`.dockerignore` excluye `**/.env*` y el `Dockerfile` no pasa la bandera como
@@ -87,11 +98,15 @@ Login → «¿Olvidaste tu contraseña?» → correo
 > su correo y recibe el error 503. Es **el mismo defecto que F2.6 arregló para
 > «Crear cuenta»** preguntando a `/api/auth/metodos`, que hoy no informa de la
 > recuperación.
-> **Deducido del código, no visto.** Se confirma abriendo el login de la DEMO en
-> el navegador. Arreglo propuesto (no hecho): que `/api/auth/metodos` devuelva
-> `recuperar` y el login lo pregunte, como `autoregistro`.
+> Confirmado en el build local: el nombre de la variable no aparecía en el chunk
+> del login (`.next/static/chunks/app/(app)/login/page-*.js`), o sea, horneada.
 
-> [!danger] D · En la máquina local `EMAIL_PROVEEDOR` tiene un correo en vez de `resend`
+> [!success] D · Local CORREGIDO el 26/11: `EMAIL_PROVEEDOR=resend`
+> En `.claude/worktrees/crm-comercial/apps/web/.env.local` (no versionado), con
+> copia de antes en el scratchpad de la sesión. **Falta revisar DEMO y g500** con
+> el comando de abajo. Diagnóstico original:
+
+> [!danger] D · En la máquina local `EMAIL_PROVEEDOR` tenía un correo en vez de `resend`
 > `.claude/worktrees/crm-comercial/apps/web/.env.local` (el del 3421) tiene
 > `EMAIL_PROVEEDOR=` **con una dirección de correo**. `proveedorDeCorreo()`
 > solo acepta vacío, `resend` o `brevo` y devuelve `null` con cualquier otra
@@ -108,10 +123,10 @@ Login → «¿Olvidaste tu contraseña?» → correo
 
 ### Detalles menores (no bloquean)
 
-- **E · El correo va en el idioma de la INSTANCIA, no en el de la cuenta.** Una
-  persona con su cuenta en inglés en una instancia en español lo recibe en
-  español. Es lo que pide el ADR 0049; se anota por si el dueño lo espera
-  distinto.
+- **E · El correo va en el idioma del SERVIDOR, no en el de la cuenta — y así
+  se queda.** **Decisión de Emiliano el 26/11:** «el email debe de ser el idioma
+  del servidor». Coincide con el ADR 0049 y con lo que ya hace el código
+  (`idiomaDeLaInstancia()` en `forgot/route.ts`); no hay nada que cambiar.
 - **F · Recuperar no quita el bloqueo por intentos.** El bloqueo de 10 fallos /
   15 min por cuenta vive en memoria (`login/route.ts:19-20`) y solo se limpia al
   entrar bien (`login/route.ts:86`). Si alguien se bloquea, cambia la contraseña
@@ -131,18 +146,20 @@ Login → «¿Olvidaste tu contraseña?» → correo
 
 1. Corregir D (local y, si aplica, servidores).
 2. Verificar el dominio en Resend y cambiar `EMAIL_FROM` (A) — **lo indica el dueño**.
-3. Decidir C: arreglar el botón para que pregunte al servidor, o aceptar que se
-   ve hasta encender.
+3. ~~Decidir C~~ — hecho el 26/11; llega a los servidores con la próxima versión.
 4. Poner `NEXT_PUBLIC_RECUPERAR_PASSWORD=1` (o quitarla) y **recrear** el
    contenedor (un `docker restart` no relee `app.env`).
 5. Prueba real: pedir el enlace con un usuario que NO sea la cuenta dueña de
    Resend, verlo llegar, usarlo, comprobar que el segundo uso dice «ya se usó» y
    que a la hora vence.
-6. Decidir E, F, G y H con el dueño.
+6. Decidir F, G y H con el dueño (E ya está: idioma del servidor).
 
 ## Pendiente
 
-- [ ] D · corregir `EMAIL_PROVEEDOR` local; revisar DEMO y g500 con el comando de arriba.
-- [ ] C · confirmar en navegador si el botón se ve en la DEMO.
+- [x] D · `EMAIL_PROVEEDOR` local corregido (26/11).
+- [ ] D · revisar DEMO y g500 con el comando de arriba (lo corre una persona).
+- [x] C · el botón lo decide el servidor (26/11). Llega a la DEMO y g500 con la
+      próxima versión publicada.
+- [x] E · idioma del servidor, decidido (26/11).
 - [ ] A · dominio verificado (espera al dueño).
 - [ ] Correr `lib/test/password-reset.e2e.test.ts`.

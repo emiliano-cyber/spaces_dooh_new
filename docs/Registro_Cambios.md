@@ -5,6 +5,16 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · «¿Olvidaste tu contraseña?» ya no aparece si está apagado
+
+- En los servidores la recuperación de contraseña está **apagada** mientras el correo no tenga dominio propio. Aun así, el enlace «¿Olvidaste tu contraseña?» **se veía en la pantalla de entrar** y, al usarlo, daba un error.
+- Ahora la pantalla le pregunta al servidor y **solo muestra el enlace si la función está encendida**. Cuando se encienda, aparecerá sin tener que publicar otra versión.
+- El correo para restablecer la contraseña sale **en el idioma del servidor**, como hasta ahora (decisión del 26/11).
+- En la máquina de desarrollo el correo no salía por un dato mal puesto en la configuración local; ya está corregido. Falta revisar que la DEMO y g500 no tengan el mismo error.
+- Nada cambia en la base de datos ni en los importes.
+
+---
+
 ## 2026-11-26 · Vallas: el plano se dibuja como la pared
 
 - El plano de las vallas ahora se ve **como el boceto del dueño**: cuadros iguales pegados uno al otro, con **el número afuera** del cuadro.

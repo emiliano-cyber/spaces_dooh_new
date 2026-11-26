@@ -20,13 +20,15 @@ const inputCls =
 
 type Modo = 'login' | 'signup' | 'forgot'
 
-// Recuperar contraseña se apaga con NEXT_PUBLIC_RECUPERAR_PASSWORD=0.
-// Motivo: sin RESEND_API_KEY no se envía ningún correo, así que el usuario
-// recibe "revisa tu bandeja" y no le llega nada — peor que no ofrecerlo. La
-// bandera vive en el cliente Y en el servidor (app/api/auth/forgot y /reset),
-// para que apagarlo no deje el endpoint abierto emitiendo tokens.
-// Ausente o cualquier valor distinto de '0' = habilitado (no cambia dev).
-const RECUPERAR_HABILITADO = process.env.NEXT_PUBLIC_RECUPERAR_PASSWORD !== '0'
+// Recuperar contraseña se apaga con NEXT_PUBLIC_RECUPERAR_PASSWORD=0 en el
+// `.env` del SERVIDOR. Motivo: sin correo configurado el usuario recibe «revisa
+// tu bandeja» y no le llega nada — peor que no ofrecerlo.
+//
+// Desde el 26/11 NO se lee aquí: Next hornea en el build cualquier
+// `process.env.NEXT_PUBLIC_…` de un componente de cliente, y la imagen se
+// construye sin `.env`, así que el botón salía de fábrica ENCENDIDO en todas
+// las instancias mientras su servidor, con la bandera en 0, contestaba 503. Se
+// pregunta a /api/auth/metodos/, como «Crear cuenta» y Google.
 
 // El auto-registro público («Crear cuenta») YA NO se lee aquí con `process.env`.
 // Se leía como `NEXT_PUBLIC_AUTOREGISTRO !== '0'` y esta página SE PRERRENDERIZA
@@ -75,6 +77,9 @@ export default function LoginPage() {
   const [enviando, setEnviando] = useState(false)
   const [googleDisponible, setGoogleDisponible] = useState(false)
   const [autoregistroDisponible, setAutoregistroDisponible] = useState(false)
+  // Sin botón hasta que el servidor diga que sí: si /metodos falla, no se
+  // ofrece algo que podría acabar en un 503.
+  const [recuperarDisponible, setRecuperarDisponible] = useState(false)
 
   // Se pregunta al servidor porque ninguna de las dos banderas viaja al cliente
   // (ver RUTA_GOOGLE arriba). Empiezan en `false`: si la consulta falla, NO se
@@ -92,6 +97,7 @@ export default function LoginPage() {
         if (!vivo) return
         if (d?.google === true) setGoogleDisponible(true)
         if (d?.autoregistro === true) setAutoregistroDisponible(true)
+        if (d?.recuperar === true) setRecuperarDisponible(true)
       })
       .catch(() => {
         /* sin botón, que es el estado seguro */
@@ -333,8 +339,8 @@ export default function LoginPage() {
               </Button>
 
               {/* Enlace a recuperar contraseña (solo en login, y solo si la
-                  función está habilitada — ver RECUPERAR_HABILITADO arriba). */}
-              {modo === 'login' && RECUPERAR_HABILITADO && (
+                  función está habilitada en el servidor — ver arriba). */}
+              {modo === 'login' && recuperarDisponible && (
                 <div className="text-center">
                   <button type="button" onClick={() => cambiarModo('forgot')} className="text-[12px] text-muted hover:text-info hover:underline">
                     {t('login.olvidaste')}
