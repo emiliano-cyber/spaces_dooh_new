@@ -332,10 +332,14 @@ describe('competencia de marcas', () => {
     const fuera = await dueno.pedir('/api/vallas/verificar/', { cuerpo: { marca: 'Coca-Cola', fechaInicio: enDias(41), fechaFin: enDias(60), vallaIds: [a.id] } })
     expect(fuera.datos.hallazgos).toEqual([])
 
-    await dueno.pedir('/api/vallas/grupos/', { cuerpo: { numero: 'G-1', modo: 'una_imagen', ancho: 12, alto: 3, vallaIds: [a.id, b.id] } })
+    // Hasta el 26/11 aquí se armaba un grupo con A-1 y B-1 (dos sitios) para
+    // ver el aviso cruzar el grupo. El dueño decidió ese día que un grupo vive
+    // en UN sitio («un grupo es el sitio de vallas»): ese grupo ya no puede
+    // nacer, y B-1 sigue sin aviso.
+    const cruzado = await dueno.pedir('/api/vallas/grupos/', { cuerpo: { numero: 'G-1', modo: 'una_imagen', ancho: 12, alto: 3, vallaIds: [a.id, b.id] } })
+    expect(cruzado.status).toBe(400)
     const grupo = await dueno.pedir('/api/vallas/verificar/', { cuerpo: { marca: 'Coca-Cola', fechaInicio: enDias(30), fechaFin: enDias(60), vallaIds: [b.id] } })
-    expect(grupo.datos.hallazgos).toHaveLength(1)
-    expect(grupo.datos.hallazgos[0].datos).toMatchObject({ vallaId: b.id, vallaOcupada: a.id })
+    expect(grupo.datos.hallazgos).toEqual([])
 
     // Por sitio: todas las vallas del sitio.
     const porSitio = await dueno.pedir('/api/vallas/verificar/', { cuerpo: { marca: 'Coca-Cola', fechaInicio: enDias(30), fechaFin: enDias(60), sitioIds: [org.sitioId] } })

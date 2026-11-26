@@ -4,9 +4,15 @@ estado: en-curso
 actualizado: 2026-11-26
 tags: [backend, vallas, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
+  - apps/web/components/demo/shell/FuncionesContext.tsx
+  - apps/web/components/demo/shell/vallas-ocultas.test.ts
   - db/migrations/20261119_vallas_esqueleto.sql
   - db/migrations/20261119_vallas_sembrar_competencia_por_omision.sql
   - db/migrations/20261120_vallas_esquina.sql
+  - db/migrations/20261126_vallas_silencio.sql
+  - db/migrations/20261126_vallas_venta_por_valla.sql
+  - apps/web/lib/server/vallas-candado.ts
+  - apps/web/lib/test/vallas-venta.e2e.test.ts
   - apps/web/lib/server/vallas-controller.test.ts
   - apps/web/lib/test/vallas-esquina.e2e.test.ts
   - apps/web/lib/vallas/competencia-por-omision.ts
@@ -72,6 +78,25 @@ archivos:
 ---
 
 # Vallas (esqueleto, 19/11)
+
+> [!important] 26/11 · OCULTAS por omisión: se encienden con `VALLAS=1`
+> Pedido del dueño: «júntalos en main, pero estos planos que aún no tenemos
+> contemplados guárdalos de tal forma que aún no sea usable por los usuarios
+> actuales». El código está en `main` (con la venta por valla fase 1), pero sin
+> `VALLAS=1` en el `.env` de la instancia **nadie ve**: la entrada del menú
+> (`conFunciones`, `components/demo/shell/FuncionesContext.tsx`), la página
+> `/vallas` (da 404, `app/(app)/(shell)/vallas/page.tsx`), «Dibujar plano» en la
+> propuesta (`DibujarPlanoPropuesta.tsx`) ni el plano en la liga del cliente
+> (`app/api/propuestas/publica/[id]/route.ts`). La bandera es `vallasActivas()`
+> en `lib/entorno.ts`: **solo `1` enciende**, como `AUTOREGISTRO`.
+>
+> **Lo que NO se apaga, a propósito:** las rutas `/api/vallas/**` (siguen
+> pidiendo sesión y permiso de inventario; sin pantalla nadie las llama), la
+> pestaña «Vallas» de Inventario (solo filtra sitios tipo `VALLA`, que existían
+> antes) y la regla de competencia de marcas en la propuesta. **Las migraciones
+> sí corren** al actualizar: solo agregan, y quedan sin uso hasta encender.
+> Para verlas en local: `VALLAS=1` en `apps/web/.env.local` y reiniciar.
+> Pruebas: `components/demo/shell/vallas-ocultas.test.ts`.
 
 Pedido del dueño el 2026-11-19: un módulo propio para las **vallas publicitarias**,
 al estilo de Imprenta/imprentas, donde se irán metiendo **más reglas de negocio**.
@@ -552,9 +577,53 @@ metros: un cuadro de 4.30 × 7.20 m salía apaisado y no se parecía a la pared.
   (`/vallas`, `inventario.crear`) ahí están **Editar** y las flechas; las flechas
   del teclado también mueven el cuadro elegido. Sustituye a las flechas bajo cada cuadro.
 - **Liga del cliente**: los cuadros en el color de acento y «Tu valla» en la leyenda.
-- **Pendiente, decidido el 26/11 y sin hacer**: cuadro de **silencio** (espacio negro
-  entre vallas) y **reserva por valla** (cada valla con su marca); los dos llevan
-  migración (ROJO). Ver [[07-Agentes/diario/2026-11-26]].
+- **El silencio** (fase 1 de la venta por valla, abajo): el cuadro negro, sin número
+  y sin tocarse.
+
+## Venta por valla (26/11)
+
+Lo que decidió el dueño el 26/11:
+
+- **Tres formas de vender**: el **sitio entero** con la tarifa del sitio (lo de
+  siempre); un **grupo una_imagen** a su **precio único** («si un sitio de 3 vallas se
+  usa como solo una imagen, se considera un precio único»); o **vallas sueltas**, cada
+  una con su tarifa.
+- **Un grupo vive en UN sitio** («un grupo es el sitio de vallas»: 4 vallas usadas como
+  2 imágenes son un sitio de 2). Una campaña sí puede llevar vallas de dos sitios: un
+  renglón por sitio; se verifica y se guarda que quedan ocupadas.
+- **Al comprar el sitio completo** se dice qué imagen va en cada valla.
+- **El silencio**: un hueco de la pared que no es valla.
+
+**Diseño** (migraciones en [[04-Datos/migraciones]]): el renglón de propuesta y la
+reserva siguen siendo **uno por sitio** —más de cuarenta lugares los leen por
+`sitio_id`: disponibilidad, reportes, contratos, imprenta, OT, Space Eyes, DOOHmain,
+el congelado, los paquetes— y lo nuevo cuelga debajo: `propuesta_item_vallas` y
+`reserva_vallas` (con el creativo de cada valla). **Sin filas = el sitio entero.** El
+precio sigue en `propuesta_items.precio`, así que la cadena (volumen, descuento,
+código, paquete, comisión, IVA) no cambia: solo cambia de dónde sale la tarifa base.
+
+**Fase 1 — hecha (26/11, `feat/vallas-venta-por-valla`):**
+
+- `vallas.silencio`: el plano lo pinta negro y sin número (`PlanoVallas.tsx`);
+  `armarPlano` nunca lo marca ocupado; las reglas de competencia lo saltan
+  (`contextoParaVerificar`); la liga del cliente no lo cuenta como valla
+  (`mostrarPlanoEnLiga`). Un silencio no lleva tarifa (el repo la borra).
+- **Tarifas**: «Tarifa mensual de la valla» en el alta/edición y «Precio único
+  mensual» en el grupo `una_imagen`. Son DINERO: tocarlas pide la contraseña con el
+  mismo candado por campo que `tarifaMensual` de un sitio
+  (`lib/server/vallas-candado.ts`, en las cuatro rutas de escritura), dentro del mismo
+  cuadro (`ui/candado.tsx`). La pantalla solo las manda si cambiaron.
+- **Un grupo en un solo sitio**: `fijarMiembros` rechaza vallas de dos sitios y
+  silencios (400); mover a otro sitio una valla que está en un grupo, también. Antes
+  solo se avisaba (`grupo-varios-sitios`). El formulario del grupo solo ofrece las
+  vallas del sitio de la primera elegida.
+- **Una valla vendida no se borra**: el `restrict` sale como 409 con el porqué.
+
+**Fases que faltan**: 2 · en la propuesta, elegir sitio entero / grupos / vallas y
+calcular la tarifa base; 3 · al generar la campaña, pasar las vallas a la reserva,
+elegir la imagen de cada una y que el plano muestre la marca por cuadro; 4 ·
+disponibilidad por valla (otra campaña toma las libres de un sitio vendido en parte;
+al generar la campaña se impide tomar una valla ya ocupada).
 
 ## Del inventario al módulo (24/11)
 

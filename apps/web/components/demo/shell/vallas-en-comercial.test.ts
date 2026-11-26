@@ -67,8 +67,15 @@ async function pintarSidebar(rol: RolDemo): Promise<string> {
   rolActual = rol
   const { Sidebar } = await import('./Sidebar')
   const { MenuMovilProvider } = await import('./MenuMovilContext')
+  // Con la instancia que SÍ encendió las vallas (`VALLAS=1`): desde el 26/11
+  // están ocultas por omisión, ver `vallas-ocultas.test.ts`.
+  const { FuncionesProvider } = await import('./FuncionesContext')
   return renderToStaticMarkup(
-    createElement(ProveedorIdioma, { idioma: 'es' }, createElement(MenuMovilProvider, null, createElement(Sidebar))),
+    createElement(
+      ProveedorIdioma,
+      { idioma: 'es' },
+      createElement(FuncionesProvider, { funciones: { vallas: true } }, createElement(MenuMovilProvider, null, createElement(Sidebar))),
+    ),
   )
 }
 

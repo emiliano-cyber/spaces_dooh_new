@@ -349,6 +349,20 @@ function Pared({
   return (
     <div className="relative" style={{ width: x(traza.columnas - 1) + CELDA + der, height: y(traza.renglones - 1) + CELDA + MARGEN }}>
       {traza.celdas.map(({ cuadro: c, col, fila: ren, lado }) => {
+        // SILENCIO (boceto del dueño, 26/11): el cuadro negro. Ocupa su lugar
+        // en la pared pero no es valla: sin número, sin tocarse, sin estado.
+        if (c.silencio)
+          return (
+            <div
+              key={c.id}
+              role="img"
+              data-silencio=""
+              aria-label={t('vallas.plano.silencio')}
+              title={t('vallas.plano.silencio')}
+              className="absolute border border-ink bg-ink"
+              style={{ left: x(col), top: y(ren), width: CELDA, height: CELDA }}
+            />
+          )
         const codigo = codigos.get(c.id)
         const estado = estadoTexto(t, c, publico)
         const etiqueta =

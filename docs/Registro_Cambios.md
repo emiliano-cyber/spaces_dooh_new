@@ -5,6 +5,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Vallas queda oculto mientras se termina
+
+- El módulo **Vallas** y sus **planos** dejan de verse: ya no aparecen en el menú de Comercial, ni el botón «Dibujar plano» en las propuestas, ni el plano en la liga que se le manda al cliente. Si alguien abre la dirección `/vallas`, sale «no encontrado».
+- No se borra nada: las vallas capturadas, sus grupos y la competencia de marcas siguen guardados. Se volverá a mostrar cuando el módulo esté terminado, encendiéndolo en la configuración del servidor (`VALLAS=1`), sin publicar otra versión.
+- La pestaña «Vallas» de Inventario sigue igual: solo filtra los sitios de tipo valla.
+- Pedido de Emiliano: guardar los planos sin que los usuarios actuales puedan usarlos todavía.
+
+---
+
 ## 2026-11-26 · Ya no hay códigos de recuperación, y el Dueño también entra con contraseña
 
 - Se quitan los **códigos de recuperación**: ya no aparece la pantalla que obligaba a guardarlos al entrar con Google, ni la opción «Códigos de recuperación» en el menú de la cuenta.
@@ -21,6 +30,18 @@ La entrada más reciente va arriba.
 - El correo para restablecer la contraseña sale **en el idioma del servidor**, como hasta ahora (decisión del 26/11).
 - En la máquina de desarrollo el correo no salía por un dato mal puesto en la configuración local; ya está corregido. Falta revisar que la DEMO y g500 no tengan el mismo error.
 - Nada cambia en la base de datos ni en los importes.
+
+---
+
+## 2026-11-26 · Vallas: silencios, tarifa por valla y precio único del grupo
+
+- **Silencio**: en el alta de una valla hay una casilla «Es un silencio». Es un espacio de la pared sin valla: en el plano sale **negro y sin número**, no se vende, no se reserva y no lleva imagen.
+- **Tarifa de cada valla**: «Tarifa mensual de la valla», para poder venderla suelta. Vacía = no se vende suelta. Se ve en la lista de vallas («$ 15,000.00 al mes»).
+- **Precio único del grupo**: un grupo de «una sola imagen» tiene su «Precio único mensual»: se vende entero a ese precio, no a la suma de sus vallas.
+- Las dos son dinero: si tu organización pide contraseña para los cambios sensibles, **cambiarlas la pide ahí mismo**, en el cuadro. Cambiar medidas, número o esquina no la pide.
+- **Un grupo vive en un solo sitio**: ya no se puede armar un grupo con vallas de dos sitios (antes solo avisaba), ni meter un silencio en un grupo.
+- **Una valla que ya está en una propuesta o campaña no se puede borrar**: el sistema lo dice y pide darla de baja.
+- Lleva dos cambios de base de datos, aprobados por el dueño para su base local; en los servidores los aplica una persona. Todavía no cambia cómo se cotiza ni se reserva: eso viene en las siguientes fases.
 
 ---
 

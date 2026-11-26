@@ -61,6 +61,8 @@ export type CuadroPlano = {
   ocupantes: Ocupante[]
   /** Después de este cuadro la pared dobla (esquina); null = sigue recta. */
   dobla: Dobla | null
+  /** Hueco de la pared (26/11): negro, sin número, nunca ocupado. */
+  silencio?: boolean
 }
 
 export type GrupoPlano = {
@@ -192,9 +194,11 @@ export function armarPlano(entrada: {
           alto: v.alto,
           anchoRel: Math.max(ANCHO_MINIMO_REL, redondea(v.ancho / masAncha)),
           altoRel: Math.max(ALTO_MINIMO_REL, redondea(v.alto / masAlta)),
-          estado: ocup.length ? 'ocupada' : 'libre',
-          ocupantes: ocup,
+          // Un silencio no se reserva: nunca sale ocupado ni lleva marca.
+          estado: ocup.length && !v.silencio ? 'ocupada' : 'libre',
+          ocupantes: v.silencio ? [] : ocup,
           dobla: v.dobla ?? null,
+          silencio: v.silencio === true,
         })),
       }))
       return { cara: f.cara, anchoRel: redondea(metrosFila(f) / masAncha), bloques, ...partirEnEsquinas(bloques) }

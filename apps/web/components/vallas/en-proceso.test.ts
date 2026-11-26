@@ -45,8 +45,14 @@ const IDIOMAS: Idioma[] = ['es', 'en', 'it', 'pt']
 async function pintarSidebar(idioma: Idioma): Promise<string> {
   const { Sidebar } = await import('@/components/demo/shell/Sidebar')
   const { MenuMovilProvider } = await import('@/components/demo/shell/MenuMovilContext')
+  // Instancia con `VALLAS=1`: sin ella Vallas no sale en el menú (26/11).
+  const { FuncionesProvider } = await import('@/components/demo/shell/FuncionesContext')
   return renderToStaticMarkup(
-    createElement(ProveedorIdioma, { idioma }, createElement(MenuMovilProvider, null, createElement(Sidebar))),
+    createElement(
+      ProveedorIdioma,
+      { idioma },
+      createElement(FuncionesProvider, { funciones: { vallas: true } }, createElement(MenuMovilProvider, null, createElement(Sidebar))),
+    ),
   )
 }
 

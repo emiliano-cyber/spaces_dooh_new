@@ -82,3 +82,37 @@ describe('ordenVallasCtrl', () => {
     expect(ordenada).not.toHaveBeenCalled()
   })
 })
+
+// ============================================================================
+//  SILENCIO Y TARIFA (dueño, 26/11). La tarifa es de lista y mensual: cero
+//  vale (cortesía), negativa o no numérica es 400 ANTES de tocar la base;
+//  null la quita. Sin el campo en el cuerpo no se toca.
+// ============================================================================
+describe('silencio y tarifa de una valla', () => {
+  it('pasan al repo tal cual: silencio, tarifa con centavos y cero', async () => {
+    await crearVallaCtrl({ ...BASE, silencio: true })
+    expect(creada.mock.calls[0][0].silencio).toBe(true)
+    await crearVallaCtrl({ ...BASE, tarifaMensual: 12500.5 })
+    expect(creada.mock.calls[1][0].tarifaMensual).toBe(12500.5)
+    await actualizarVallaCtrl('x', { tarifaMensual: 0 })
+    expect(editada.mock.calls[0][1].tarifaMensual).toBe(0)
+    await actualizarVallaCtrl('x', { tarifaMensual: null })
+    expect(editada.mock.calls[1][1].tarifaMensual).toBeNull()
+  })
+
+  it('sin tarifa en el cuerpo no se toca: editar la medida no borra el precio', async () => {
+    await actualizarVallaCtrl('x', { ancho: 4 })
+    expect(editada.mock.calls[0][1]).not.toHaveProperty('tarifaMensual')
+  })
+
+  it.each([-1, 'mucho', 1e13])('NEGATIVO · tarifa %j es 400 sin llegar al repo', async (tarifaMensual) => {
+    await expect(crearVallaCtrl({ ...BASE, tarifaMensual })).rejects.toMatchObject({ status: 400 })
+    await expect(actualizarVallaCtrl('x', { tarifaMensual })).rejects.toMatchObject({ status: 400 })
+    expect(creada).not.toHaveBeenCalled()
+    expect(editada).not.toHaveBeenCalled()
+  })
+
+  it('NEGATIVO · silencio que no es sí/no es 400', async () => {
+    await expect(crearVallaCtrl({ ...BASE, silencio: 'si' })).rejects.toMatchObject({ status: 400 })
+  })
+})
