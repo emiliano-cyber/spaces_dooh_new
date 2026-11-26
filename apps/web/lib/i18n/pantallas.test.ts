@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ProveedorIdioma } from './contexto'
 import type { Idioma } from './idiomas'
+import { traducir } from './diccionario'
 
 // ============================================================================
 //  I18N-04 · LA PANTALLA DE ENTRAR, RENDIDA DE VERDAD EN LOS DOS IDIOMAS.
@@ -94,7 +95,10 @@ describe('la pantalla de entrar, en ESPANOL', () => {
     expect(html).toContain('Correo')
     expect(html).toContain('Contraseña')
     expect(html).toContain('Entrar')
-    expect(html).toContain('¿Olvidaste tu contraseña?')
+    // «¿Olvidaste…?» ya no sale en la primera pintada (26/11): aparece cuando
+    // /api/auth/metodos/ dice que el servidor ofrece recuperar. Se comprueba
+    // su traduccion en el diccionario, que es lo que pinta el boton.
+    expect(traducir('es', 'login.olvidaste')).toBe('¿Olvidaste tu contraseña?')
     expect(html).toContain('Gestión de espacios publicitarios')
   })
 
@@ -115,7 +119,10 @@ describe('la pantalla de entrar, en INGLES', () => {
     expect(html).toContain('Sign in with your account.')
     expect(html).toContain('Email')
     expect(html).toContain('Password')
-    expect(html).toContain('Forgot your password?')
+    // «¿Olvidaste…?» ya no sale en la primera pintada (26/11): aparece cuando
+    // /api/auth/metodos/ dice que el servidor ofrece recuperar. Se comprueba
+    // su traduccion en el diccionario, que es lo que pinta el boton.
+    expect(traducir('en', 'login.olvidaste')).toBe('Forgot your password?')
     expect(html).toContain('Advertising space management')
   })
 
@@ -461,7 +468,10 @@ describe('el portugues en el layout y el selector (ola 0, 2026-11-05)', () => {
     // en portugues; lo que falta de otros lotes cae al espanol
     // (`cobertura-portugues.test.ts`).
     expect(html).toMatch(/<select[^>]*aria-label="Mudar idioma"/)
-    expect(html).toContain('Esqueceu sua senha?')
+    // «¿Olvidaste…?» ya no sale en la primera pintada (26/11): aparece cuando
+    // /api/auth/metodos/ dice que el servidor ofrece recuperar. Se comprueba
+    // su traduccion en el diccionario, que es lo que pinta el boton.
+    expect(traducir('pt', 'login.olvidaste')).toBe('Esqueceu sua senha?')
     expect(html).not.toContain('Iniciar sesión')
     expect(html).not.toContain('Sign in')
   })

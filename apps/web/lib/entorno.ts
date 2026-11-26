@@ -27,6 +27,19 @@ export function autoregistroActivo(): boolean {
   return process.env.AUTOREGISTRO === '1'
 }
 
+// «¿Olvidaste tu contraseña?» (26/11). Conserva el NOMBRE viejo con prefijo
+// NEXT_PUBLIC_ porque los `app.env` de la DEMO y g500 ya lo traen en 0, y
+// renombrarla los dejaría encendidos sin que nadie lo decida. Pero se lee con
+// corchetes y no con punto: Next solo hornea `process.env.NEXT_PUBLIC_X`
+// escrito con punto, así que esta forma se lee en cada petición aunque el build
+// tenga la variable definida.
+//
+// FAIL-OPEN como era: ausente = encendido. Lo que la apaga es el 0 que
+// `infra/env/app.env.example` escribe en cada instancia nueva.
+export function recuperarActivo(): boolean {
+  return process.env['NEXT_PUBLIC_RECUPERAR_PASSWORD'] !== '0'
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 //  El nombre con el que la instancia se presenta (UI-01, auditoría 26/08/2026).
 //

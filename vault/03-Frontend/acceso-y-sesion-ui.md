@@ -79,14 +79,15 @@ contraseña». Los dos últimos se apagan por variable:
 ## Qué ofrece este despliegue: `GET /api/auth/metodos`
 
 Ruta **pública**, `force-dynamic`, `cache-control: no-store`. Desde el 14/08
-responde **dos** banderas, no una:
+responde dos banderas, y desde el **26/11 tres**:
 
 ```json
-{ "google": false, "autoregistro": false }
+{ "google": false, "autoregistro": false, "recuperar": false }
 ```
 
 El login la consulta **una sola vez** al montar y pinta según lo que conteste: el
-botón de Google y el enlace «Crear cuenta». Las dos empiezan en `false` en el
+botón de Google, el enlace «Crear cuenta» y —desde el 26/11— «¿Olvidaste tu
+contraseña?». Las dos empiezan en `false` en el
 cliente, así que **si la consulta falla no se pinta nada** — ofrecer una entrada
 que responde 503 es peor que no ofrecerla. Ver [[flujo-acceso-con-google]].
 
@@ -95,6 +96,20 @@ que responde 503 es peor que no ofrecerla. Ver [[flujo-acceso-con-google]].
 > y —desde F2.6— `AUTOREGISTRO` **no** llevan ese prefijo y se leen en tiempo de
 > petición, por eso encenderlas solo necesita `pm2 reload --update-env`
 > (`DESPLIEGUE_GOOGLE.txt:89-93`) o reiniciar el contenedor.
+
+> [!warning] 2026-11-26 · «¿Olvidaste tu contraseña?» tenía el mismo defecto que «Crear cuenta»
+> El login leía `process.env.NEXT_PUBLIC_RECUPERAR_PASSWORD` en el cliente. La
+> imagen se construye sin `.env`, así que el botón salía **encendido de fábrica**
+> en todas las instancias mientras su servidor, con la bandera en 0, contestaba
+> 503. Medido en el build local: el nombre de la variable no aparecía en el chunk
+> del login, señal de que estaba horneada.
+>
+> Ahora lo decide `recuperarActivo()` (`lib/entorno.ts`), que lee la variable
+> **con corchetes** para que Next no la hornee, y la usan a la vez
+> `/api/auth/metodos/` y `/api/auth/forgot/`: botón y ruta no pueden
+> contradecirse. **Se conserva el nombre de la variable** porque los `app.env` de
+> la DEMO y g500 ya la traen en 0. Lo fija `lib/recuperar-en-login.test.ts`.
+> Flujo completo: [[flujo-recuperar-contrasena]].
 
 ## Con sesión abierta, `/login` no se queda a la vista
 

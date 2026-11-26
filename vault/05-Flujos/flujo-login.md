@@ -127,3 +127,7 @@ sequenceDiagram
 ## Relacionadas
 [[autenticacion-y-sesion]] · [[flujo-acceso-con-google]] ·
 [[multi-tenancy-y-rls]] · [[acceso-y-sesion-ui]] · [[MOC-Proyecto]]
+
+> [!note] Recuperar contraseña por correo
+> El enlace «¿Olvidaste tu contraseña?» y su correo están validados en
+> [[flujo-recuperar-contrasena]] (26/11), con lo que falta para encenderlo.
