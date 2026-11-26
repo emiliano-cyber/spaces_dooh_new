@@ -148,6 +148,7 @@ cobranza.
 
 ### 05 · Flujos
 - [[flujo-login]] — del clic a la cookie
+- [[flujo-recuperar-contrasena]] — el correo de «olvidé mi contraseña» y lo que falta para encenderlo (26/11)
 - [[flujo-acceso-con-google]] — ADR 0012, desplegado y apagado
 - [[flujo-propuesta-a-campana]] — el flujo principal del producto
 - [[flujo-facturacion-y-cobranza]] — el candado y las parcialidades
