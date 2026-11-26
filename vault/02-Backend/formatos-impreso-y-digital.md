@@ -55,7 +55,7 @@ imprenta. Ese arreglo es correcto y **no se toca**; lo que deja es:
 - Los reportes por formato no distinguen un mupi digital de un espectacular LED.
 
 **Propuesta (aditiva, sin tocar el enum):** una columna de **tecnología**
-—`impreso` · `digital` · `rotativo_mecanico` · `pintado`— al lado de una
+—`impreso` · `digital` · `pintado`— al lado de una
 **estructura en lista cerrada** (con «otro» y el texto original guardado).
 `tipo_medio` sigue gobernando la reserva como hoy.
 
@@ -67,8 +67,11 @@ ser **prismático (trivisión) o *scroller***: mecánico, **impreso**, con 2–3
 artes por cara que giran. Uno de esos hoy se vendería por spots y no pediría
 imprenta.
 
-**Pregunta para el dueño:** ¿tenemos o venderemos prismáticos/scrollers? Si sí,
-hace falta separarlos del digital y que la imprenta reciba **N artes por cara**.
+> [!success] Respondida el 2026-11-26: **no se venden prismáticos**
+> Emiliano: «prismáticos no vendemos». Así que «rotativo = digital», como lo
+> trata hoy el código, **es correcto para el negocio** y no hay que separar un
+> rotativo mecánico ni pedir varias piezas por cara a la imprenta. Si algún
+> día se venden, este hallazgo vuelve a abrirse.
 
 ## Hallazgo 3 · El importador pierde la palabra original
 
@@ -85,7 +88,6 @@ imprenta importa: un parabús y un mupi tienen medidas de arte distintas.
 | **Muro adosado (lona) vs mural pintado** | Hoy los dos son `MURAL`; uno se imprime y el otro se pinta | Tecnología `impreso` / `pintado` |
 | **Bardas pintadas** | Muy comunes en México; no pasan por imprenta | Tecnología `pintado` + OT de pintura |
 | **OT de pintura** | `tipo_ot` solo tiene `MONTAJE_LONA` como montaje físico | Nuevo valor de `tipo_ot` (R3) |
-| **Artes por cara** en rotativos mecánicos | Ver hallazgo 2 | Imprenta: N piezas por cara |
 | **Tapiales / vallas de obra** | Impresos y temporales | Basta con una fecha de fin; sin modelo nuevo |
 | **Iluminación** como tipo (frontal, backlight, sin luz) y no solo sí/no | El backlight exige material translúcido | Ampliar `iluminado` |
 
@@ -104,8 +106,8 @@ imprenta importa: un parabús y un mupi tienen medidas de arte distintas.
    tocar reglas.
 2. **Tecnología + estructura en lista**, guardando la palabra original del
    importador (hallazgos 1 y 3).
-3. **Rotativo mecánico** y **pintura** (OT y artes por cara), según conteste
-   el dueño la pregunta del hallazgo 2.
+3. **Pintura** (OT de pintura para bardas y murales). El rotativo mecánico
+   queda fuera: no se venden prismáticos (hallazgo 2).
 
 ## Fuentes
 
