@@ -5,6 +5,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Ya no hay códigos de recuperación, y el Dueño también entra con contraseña
+
+- Se quitan los **códigos de recuperación**: ya no aparece la pantalla que obligaba a guardarlos al entrar con Google, ni la opción «Códigos de recuperación» en el menú de la cuenta.
+- **El Dueño ya puede entrar con su contraseña**, además de con Google. Antes, si tenía la cuenta marcada «solo Google», la contraseña correcta no lo dejaba entrar.
+- Si alguien pierde el acceso, la salida es **«¿Olvidaste tu contraseña?» por correo**. Mientras el correo no tenga dominio propio, la salida es que un administrador le restablezca la contraseña.
+- Nada cambia en la base de datos ni en los importes. Decisión de Emiliano (ADR 0053).
+
+---
+
 ## 2026-11-26 · «¿Olvidaste tu contraseña?» ya no aparece si está apagado
 
 - En los servidores la recuperación de contraseña está **apagada** mientras el correo no tenga dominio propio. Aun así, el enlace «¿Olvidaste tu contraseña?» **se veía en la pantalla de entrar** y, al usarlo, daba un error.

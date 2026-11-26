@@ -236,10 +236,10 @@ describe('F5.2 · con token configurado', () => {
   })
 
   it('y NADIE puede entrar con contraseña, que es el riesgo que A3.1 retira', async () => {
-    // El Dueño nace con un hash aleatorio que no conoce nadie (`passwordAleatoria`)
-    // Y con el candado `solo_google`. Los dos hacen falta: el hash para que pueda
-    // desbloquear los cambios de dinero el día que fije la suya, y el candado
-    // para que fijarla no le abra la puerta de entrada.
+    // El Dueño nace con un hash aleatorio que no conoce nadie (`passwordAleatoria`),
+    // así que nadie entra con contraseña hasta que él fije la suya. Desde el
+    // 26/11 `solo_google` ya no cierra la entrada (el Dueño también tiene
+    // contraseña): lo que protege aquí es solo que el hash no lo sabe nadie.
     const c = new Cliente()
     const login = await c.pedir('/api/auth/login/', { cuerpo: { email: EMAIL, password: PASSWORD } })
     expect(login.status).not.toBe(200)
@@ -251,7 +251,8 @@ describe('F5.2 · con token configurado', () => {
     //  · `password_hash` NO NULO. Un usuario sin hash queda ENCERRADO: no puede
     //    desbloquear dinero ni cambiar su perfil, y la única salida le pide algo
     //    que nunca tuvo. Es el estado terminal que describe `auth.ts:48-62`.
-    //  · `solo_google` en true: la contraseña no abre la puerta.
+    //  · `solo_google` en true: el alta lo sigue poniendo, pero desde el 26/11
+    //    ya no cierra la entrada por contraseña (columna sin uso).
     //  · `debe_cambiar_password` en true: es lo que le deja fijar la SUYA sin
     //    teclear la anterior (ADR 0018) -- y sin eso no podría desbloquear
     //    nunca los cambios de dinero, porque la aleatoria no la sabe.
@@ -261,7 +262,7 @@ describe('F5.2 · con token configurado', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0].email).toBe(EMAIL.toLowerCase())
     expect(rows[0].password_hash, 'sin hash el Dueno queda encerrado').toBeTruthy()
-    expect(rows[0].solo_google, 'el Dueno de una instancia entra solo con Google').toBe(true)
+    expect(rows[0].solo_google, 'el alta sigue marcandolo; desde el 26/11 no decide nada').toBe(true)
     expect(rows[0].debe_cambiar_password, 'sin esto no puede llegar a tener contrasena propia').toBe(true)
   })
 
@@ -479,9 +480,9 @@ describe('F5.2 · la exencion de CSRF no se derrama', () => {
   let galleta = ''
 
   beforeAll(async () => {
-    // Una sesión real, y ya no la del Dueño del arranque: desde A3.1 ese Dueño
-    // nace `solo_google` y su contraseña NO abre la puerta -- que es el punto de
-    // A3.1, no un efecto colateral. Lo que este bloque necesita es una sesión
+    // Una sesión real, y ya no la del Dueño del arranque: ese Dueño nace con una
+    // contraseña aleatoria que nadie conoce -- que es el punto de A3.1, no un
+    // efecto colateral. Lo que este bloque necesita es una sesión
     // cualquiera para comprobar el CSRF, así que se siembra una organización
     // normal. Usar la del arranque ataba esta prueba a CÓMO nace un Dueño, que
     // es justo lo que cambió debajo de ella.

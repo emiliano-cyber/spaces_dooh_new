@@ -16,8 +16,7 @@
 //  Este módulo existe para que las dos salgan de la MISMA declaración, y va en
 //  `.ts` a propósito: `vitest.config.ts` no monta jsdom —y no se va a montar
 //  por la puerta de atrás—, así que una decisión que vive dentro del `.tsx` no
-//  la prueba nadie. Es lo mismo que se hizo con `debeGuardarCodigos()` en
-//  `lib/server/auth.ts`: la regla se declara una vez y la usan los dos lados.
+//  la prueba nadie. La regla se declara una vez y la usan los dos lados.
 // ============================================================================
 
 // El tipo se IMPORTA del store en vez de copiarse: `import type` desaparece al
@@ -29,8 +28,6 @@ import type { EstadoCarga } from '@/lib/data/store'
 export type Pantalla = 'cargando' | 'contenido' | 'error-de-carga'
 
 export type SituacionUsuario = {
-  // ADR 0028 · B2 — entró con Google y todavía no ha guardado sus códigos.
-  debeGuardarCodigos: boolean
   // ADR 0009 — tiene una contraseña temporal puesta por un administrador.
   debeCambiarPassword: boolean
   // Ruta ya normalizada: sin `basePath` y sin barra final.
@@ -47,9 +44,9 @@ export type SituacionUsuario = {
  * bloqueado. Es la lista completa de estados en los que `exigir()` responde 403
  * a todo (`lib/server/auth.ts:203-238`), y el orden importa:
  *
- * Los códigos van ANTES que la contraseña temporal porque quien entró con
- * Google no tiene contraseña que cambiar — mandarlo a Configuración lo dejaría
- * dando vueltas en una pantalla que no le sirve.
+ * Hasta el 26/11 había otro estado antes de éste: guardar los códigos de
+ * recuperación al entrar con Google (ADR 0028 · B2). Se quitaron por decisión
+ * de Emiliano: la salida de quien pierde el acceso es el correo.
  *
  * > Al añadir aquí un estado bloqueante quedan cubiertos LOS DOS lados de la
  * > compuerta: la redirección y la exención de render. Eso es el punto de que
@@ -57,10 +54,8 @@ export type SituacionUsuario = {
  * > el resultado fue dejar la aplicación inaccesible en el PADRE.
  */
 export function salidaObligatoria(u: {
-  debeGuardarCodigos: boolean
   debeCambiarPassword: boolean
 }): string | null {
-  if (u.debeGuardarCodigos) return '/codigos-recuperacion'
   if (u.debeCambiarPassword) return '/configuracion'
   return null
 }

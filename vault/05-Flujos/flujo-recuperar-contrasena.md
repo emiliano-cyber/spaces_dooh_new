@@ -154,6 +154,16 @@ Login → «¿Olvidaste tu contraseña?» → correo
    que a la hora vence.
 6. Decidir F, G y H con el dueño (E ya está: idioma del servidor).
 
+## 4 · Ya no hay códigos de recuperación (26/11)
+
+Con esta validación, Emiliano decidió quitar los códigos de recuperación y que
+**el Dueño también entre con contraseña**
+([ADR 0053](../../docs/adr/0053-sin-codigos-de-recuperacion-y-el-dueno-con-contrasena.md)).
+Desde entonces **el correo es la única salida propia** de quien pierde el
+acceso, así que los puntos A y B de arriba pesan más: hasta que el dominio esté
+verificado y la bandera encendida, la salida es que un administrador le
+restablezca la contraseña.
+
 ## Pendiente
 
 - [x] D · `EMAIL_PROVEEDOR` local corregido (26/11).

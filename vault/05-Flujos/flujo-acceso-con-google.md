@@ -20,6 +20,15 @@ archivos:
 
 # Flujo: acceso con cuenta de Google (ADR 0012)
 
+> [!danger] 2026-11-26 · RETIRADO: ya no hay códigos de recuperación ni candado `solo_google`
+> [ADR 0053](../../docs/adr/0053-sin-codigos-de-recuperacion-y-el-dueno-con-contrasena.md), decisión de Emiliano. Se quitaron la pantalla
+> `/codigos-recuperacion`, el enlace del menú, `POST /api/auth/codigo` y
+> `/api/perfil/codigos-recuperacion`; el login **ya no** rechaza con 403 las
+> cuentas `solo_google` —el Dueño también entra con contraseña— y quien pierde
+> el acceso usa [[flujo-recuperar-contrasena]]. La tabla y las columnas se
+> quedan en la base sin uso. Google sigue siendo una forma de entrar; ya no es la única para el Dueño.
+
+
 > [!warning] Nota revisada la tarde del 07/08
 > Esta nota se escribió a las 12:15 con el ADR original. Entre las 12:51 y las
 > 17:43 otra sesión **enmendó el ADR 0012** y encendió Google en producción. Lo

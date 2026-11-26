@@ -16,7 +16,6 @@ archivos:
   - apps/web/components/demo/ui/SelectorIdioma.tsx
   - apps/web/middleware.ts
   - apps/web/app/(app)/(shell)/configuracion/page.tsx
-  - apps/web/app/(app)/(shell)/codigos-recuperacion/page.tsx
 ---
 
 # Acceso y sesión (UI)
@@ -187,6 +186,15 @@ montar, el 403 con `requiereDesbloqueo` pide la contraseña en el sitio, la
 casilla «Ya los guardé» habilita «Continuar» y se recarga entera a `/inicio`—.
 
 ## La compuerta del shell, y por qué la decisión salió del `.tsx`
+
+> [!danger] 2026-11-26 · RETIRADO: ya no hay códigos de recuperación ni candado `solo_google`
+> [ADR 0053](../../docs/adr/0053-sin-codigos-de-recuperacion-y-el-dueno-con-contrasena.md), decisión de Emiliano. Se quitaron la pantalla
+> `/codigos-recuperacion`, el enlace del menú, `POST /api/auth/codigo` y
+> `/api/perfil/codigos-recuperacion`; el login **ya no** rechaza con 403 las
+> cuentas `solo_google` —el Dueño también entra con contraseña— y quien pierde
+> el acceso usa [[flujo-recuperar-contrasena]]. La tabla y las columnas se
+> quedan en la base sin uso. Desde entonces la compuerta solo tiene un estado bloqueante: la contraseña temporal.
+
 
 `AuthGate.tsx` envuelve TODO lo que está dentro de `(app)/(shell)`, y decide dos
 cosas con dos mecanismos distintos: **adónde manda** al usuario
