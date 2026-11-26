@@ -652,10 +652,34 @@ código, paquete, comisión, IVA) no cambia: solo cambia de dónde sale la tarif
   borrar en cascada) y las 18 e2e de propuestas y precios sin cambio (301). En Chrome:
   G-B (25 000) + B-9 (15 000) = 40 000 al mes, 120 000 por tres meses.
 
-**Fases que faltan**: 3 · al generar la campaña, pasar las vallas a la reserva,
-elegir la imagen de cada una y que el plano muestre la marca por cuadro; 4 ·
-disponibilidad por valla (otra campaña toma las libres de un sitio vendido en parte;
-al generar la campaña se impide tomar una valla ya ocupada).
+**Fase 3 — hecha (26/11, `feat/vallas-venta-campana`):**
+
+- **Al generar la campaña** (`generarCampanaDesdePropuesta`, `campanas-repo.ts`), en la
+  misma transacción que la reserva: si el renglón vendió vallas, ESAS van a
+  `reserva_vallas`; si vendió el sitio entero y `VALLAS=1`, todas las vendibles del
+  sitio en ese momento (activas, sin silencios). Una valla dada de alta después no
+  estaba vendida y queda libre. Sin filas, la reserva ocupa el sitio entero.
+- **La imagen de cada valla**: `lib/server/vallas-campana-repo.ts` +
+  `GET·PUT /api/campanas/[id]/vallas` (detrás de `VALLAS=1`) + la tarjeta «Imagen de
+  cada valla» de la ficha de la campaña (`components/vallas/ImagenesPorValla.tsx`). Un
+  grupo de una sola imagen es UN renglón y el servidor pone el mismo creativo en
+  todas sus vallas. Solo creativos de la MISMA campaña, no retirados ni rechazados.
+- **La ocupación por valla**: `reservasVivasEnSitiosConVallas` trae `valla_ids`;
+  `ocupacionDeVallas` manda `vallaIds` solo cuando los hay (la forma de siempre no
+  cambia) y `armarPlano` pone la marca SOLO en esos cuadros. Las reglas de
+  competencia también: la valla ocupada es la de la reserva (el aviso sigue siendo
+  para todo el sitio, a propósito).
+- **Probado**: e2e `vallas-venta-campana` (7: las vallas pasan a la reserva, sitio
+  entero sin silencio, imagen de suelta y de grupo, creativo ajeno 400, valla fuera
+  404, el plano y la competencia por valla, aislamiento) y las de vallas, campañas,
+  creativos e imprenta (217); unitarias del plano por valla. En Chrome: PR-2026-0028
+  → campaña; G-B con «Sprite botella» en B-6/B-7/B-8 y B-9 con «Sprite lata»; el plano
+  de ene-feb 2027 marca S1…S4 solo en B-9…B-6.
+
+**Fases que faltan**: 4 · disponibilidad por valla (otra campaña toma las libres de un
+sitio vendido en parte; al generar la campaña se impide tomar una valla ya ocupada).
+Y la imprenta todavía imprime por sitio: que la orden de impresión salga por valla con
+su imagen queda para después.
 
 ## Del inventario al módulo (24/11)
 

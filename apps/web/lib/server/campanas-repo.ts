@@ -13,6 +13,7 @@ import { paqueteDeFila, repartirPaquete } from '@/lib/paquete'
 import { netosDelSnapshot } from '@/lib/neto-de-linea'
 import { AppError } from './errores'
 import { diaComparable } from './fechas'
+import { vallasActivas } from '@/lib/entorno'
 
 // ============================================================================
 //  lib/server/campanas-repo.ts — Clientes, campañas, reservas + flujos
@@ -789,12 +790,13 @@ export async function generarCampanaDesdePropuesta(
       // La reserva hereda la contratación por tiempo del ítem (unidad, cantidad
       // de periodos y programación de spots), para que la campaña conserve cómo
       // se contrató y no solo el precio.
-      await client.query(
+      const reservaNueva = await client.query(
         `insert into reservas
            (campana_id, sitio_id, fecha_inicio, fecha_fin, precio, tipo_venta, estatus,
             spots_reservados, unidad, cantidad, tarifa_unitaria, spots_por_dia, tenant_id, franja_id,
             descuento_volumen_pct, codigo_descuento_pct, paquete_parte)
-         values ($1,$2,$3,$4,$5,'FIXED_PKG','CONFIRMADA',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+         values ($1,$2,$3,$4,$5,'FIXED_PKG','CONFIRMADA',$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+         returning id`,
         [
           campanaId, it.sitio_id, iso(it.fecha_inicio), iso(it.fecha_fin), netoSitio,
           // SLOTS que la reserva retiene — NO `spots_por_dia`, que es la
@@ -846,6 +848,24 @@ export async function generarCampanaDesdePropuesta(
           // manera, y eso se lee como un defecto del sistema.
           paquete ? (partesPaquete[idxItem] ?? 0) : null,
         ],
+      )
+      // VALLAS-VENTA fase 3 (dueño, 26/11) · la reserva sabe QUÉ VALLAS ocupa,
+      // y así cada una puede llevar su imagen («si se compra el sitio completo,
+      // poner qué imágenes van en cada sitio»):
+      //  · el renglón vendió vallas → esas, tal cual (`propuesta_item_vallas`);
+      //  · vendió el sitio entero y Vallas está encendida → todas las vallas
+      //    vendibles del sitio (activas y no silencio) EN ESTE MOMENTO. Una valla
+      //    dada de alta después no estaba vendida, y queda libre.
+      // Sin filas, la reserva sigue ocupando el sitio entero, como siempre.
+      // Mismo cliente y misma transacción que la reserva.
+      await client.query(
+        `insert into reserva_vallas (tenant_id, reserva_id, valla_id)
+         select $1, $2, v.id from vallas v
+          where v.tenant_id = $1 and v.sitio_id = $3 and v.activo and not v.silencio
+            and case when exists (select 1 from propuesta_item_vallas pv where pv.propuesta_item_id = $4 and pv.tenant_id = $1)
+                     then v.id in (select pv.valla_id from propuesta_item_vallas pv where pv.propuesta_item_id = $4 and pv.tenant_id = $1)
+                     else $5::boolean end`,
+        [await tenantActual(), reservaNueva.rows[0].id, it.sitio_id, it.id, vallasActivas()],
       )
       // sitios RESERVADO hasta la OC (no OCUPADO todavía)
       await client.query(`update sitios set estatus_comercial='RESERVADO' where id=$1`, [it.sitio_id])

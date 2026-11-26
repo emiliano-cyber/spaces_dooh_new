@@ -23,6 +23,7 @@ import { AgregarCreativo } from '@/components/demo/campanas/AgregarCreativo'
 import { EnviosClienteCampana } from '@/components/demo/campanas/EnviosClienteCampana'
 import { ActualizarCampana } from '@/components/demo/campanas/ActualizarCampana'
 import { FranjaProgramadaCampana } from '@/components/demo/campanas/FranjaProgramadaCampana'
+import { ImagenesPorValla } from '@/components/vallas/ImagenesPorValla'
 import { ResumenCampana } from '@/components/demo/campanas/ResumenCampana'
 import { ListaImpresionCampana, ListaOTCampana } from '@/components/demo/campanas/ListasCampana'
 import { CLAVE_ESTADO_CAMPANA, CLAVE_RESERVA, CLAVE_CREATIVIDAD } from '@/components/demo/campanas/etiquetas'
@@ -265,6 +266,10 @@ export default function CampanaDetallePage({ params }: { params: { id: string } 
 
       {/* PROG-01 · en qué franja se TRANSMITE (no toca lo vendido) */}
       <FranjaProgramadaCampana campanaId={id} />
+
+      {/* VALLAS-VENTA fase 3 (26/11) · qué imagen va en cada valla. Solo con
+          `VALLAS=1` y si alguna reserva sabe sus vallas; si no, no se pinta. */}
+      <ImagenesPorValla campanaId={id} />
 
       {/* EXT-CONTRATO (29/10, decisión del dueño) · «Extender campaña» vuelve a
           ofrecerse aquí, y solo con el contrato firmado de la extensión. No es

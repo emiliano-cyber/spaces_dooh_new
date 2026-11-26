@@ -33,6 +33,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Campañas: qué imagen va en cada valla
+
+- Al generar una campaña de una propuesta que vendió vallas, la campaña **sabe qué vallas ocupa**. Si se vendió el sitio entero, toma todas las vallas del sitio (sin los silencios).
+- En la ficha de la campaña hay un bloque nuevo, **«Imagen de cada valla»**: por cada valla, un selector con los creativos de la campaña. Un **grupo de una sola imagen es un solo renglón** y su imagen se pone en todas sus vallas.
+- **El plano de Vallas pone la marca solo en las vallas que la campaña ocupa**: las demás del sitio salen libres. El aviso de marcas que compiten sigue valiendo para todo el sitio, pero señala la valla correcta.
+- Todo esto solo se ve con Vallas encendida en la instancia. La imprenta sigue trabajando por sitio por ahora.
+
+---
+
 ## 2026-11-26 · Propuestas: vender vallas sueltas o el grupo de una sola imagen
 
 - Al armar una propuesta, en un sitio que tiene vallas aparece **«Sitio entero / Elegir vallas»**. «Sitio entero» es lo de siempre, con la tarifa del sitio.

@@ -754,6 +754,12 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'A single-image group is sold whole.',
   'La venta por valla no está encendida en esta instancia.':
     'Selling by billboard is not turned on in this instance.',
+  'Esa reserva no es de esta campaña':
+    'That booking is not part of this campaign',
+  'Esa valla no está en la reserva':
+    'That billboard is not in the booking',
+  'Ese creativo no es de esta campaña o ya no se puede usar':
+    'That creative is not from this campaign or can no longer be used',
   'Ya existe una valla con ese número':
     'A billboard with that number already exists',
   'Grupo de vallas no encontrado':
@@ -1467,6 +1473,12 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'Un gruppo a immagine unica si vende intero.',
   'La venta por valla no está encendida en esta instancia.':
     'La vendita per cartellone non è attiva in questa istanza.',
+  'Esa reserva no es de esta campaña':
+    'Quella prenotazione non è di questa campagna',
+  'Esa valla no está en la reserva':
+    'Quel cartellone non è nella prenotazione',
+  'Ese creativo no es de esta campaña o ya no se puede usar':
+    'Quella creatività non è di questa campagna o non si può più usare',
   'Ya existe una valla con ese número':
     'Esiste già un cartellone con questo numero',
   'Grupo de vallas no encontrado':
@@ -1947,6 +1959,12 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'Um grupo de imagem única é vendido inteiro.',
   'La venta por valla no está encendida en esta instancia.':
     'A venda por painel não está ativada nesta instância.',
+  'Esa reserva no es de esta campaña':
+    'Essa reserva não é desta campanha',
+  'Esa valla no está en la reserva':
+    'Esse painel não está na reserva',
+  'Ese creativo no es de esta campaña o ya no se puede usar':
+    'Esse criativo não é desta campanha ou não pode mais ser usado',
   'Ya existe una valla con ese número':
     'Já existe um painel com esse número',
   'Grupo de vallas no encontrado':

@@ -564,3 +564,44 @@ describe('silencio en el plano', () => {
     ])
   })
 })
+
+// ============================================================================
+//  OCUPACIÓN POR VALLA (fase 3 de la venta por valla, 26/11): una reserva que
+//  sabe sus vallas pone su marca SOLO en ésas; sin vallas, en todo el sitio.
+// ============================================================================
+describe('ocupación por valla', () => {
+  it('la marca va solo en los cuadros de la reserva; otra campaña sin vallas ocupa todo', () => {
+    const [s] = armarPlano({
+      vallas: [valla({ id: 'a', numero: 'A-1', sitioId: 'S1' }), valla({ id: 'b', numero: 'A-2', sitioId: 'S1' }), valla({ id: 'c', numero: 'A-3', sitioId: 'S1' })],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [{ ...ocup('S1', 'Coca Cola', 'k1'), vallaIds: ['a'] }, { ...ocup('S1', 'Sprite', 'k2'), vallaIds: ['b', 'c'] }],
+    })
+    const cuadros = s.filas[0].bloques.flatMap((b) => b.cuadros)
+    expect(cuadros.map((c) => [c.numero, c.ocupantes.map((o) => o.etiqueta)])).toEqual([
+      ['A-1', ['Coca Cola']],
+      ['A-2', ['Sprite']],
+      ['A-3', ['Sprite']],
+    ])
+  })
+
+  it('NEGATIVO · una valla que ninguna reserva ocupa sale libre aunque el sitio tenga campaña', () => {
+    const [s] = armarPlano({
+      vallas: [valla({ id: 'a', numero: 'A-1', sitioId: 'S1' }), valla({ id: 'b', numero: 'A-2', sitioId: 'S1' })],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [{ ...ocup('S1', 'Coca Cola', 'k1'), vallaIds: ['a'] }],
+    })
+    expect(s.filas[0].bloques.flatMap((b) => b.cuadros).map((c) => c.estado)).toEqual(['ocupada', 'libre'])
+  })
+
+  it('dos reservas de la misma campaña en el sitio juntan sus vallas', () => {
+    const [s] = armarPlano({
+      vallas: [valla({ id: 'a', numero: 'A-1', sitioId: 'S1' }), valla({ id: 'b', numero: 'A-2', sitioId: 'S1' })],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [{ ...ocup('S1', 'Coca Cola', 'k1'), vallaIds: ['a'] }, { ...ocup('S1', 'Coca Cola', 'k1'), vallaIds: ['b'] }],
+    })
+    expect(s.filas[0].bloques.flatMap((b) => b.cuadros).map((c) => c.estado)).toEqual(['ocupada', 'ocupada'])
+  })
+})

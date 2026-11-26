@@ -10,6 +10,7 @@ archivos:
   - apps/web/lib/server/cambios.ts
   - apps/web/lib/server/actualizaciones-repo.ts
   - apps/web/app/api/novedades/route.ts
+  - apps/web/app/api/campanas/[id]/vallas/route.ts
   - apps/web/app/api/tickets/route.ts
   - apps/web/lib/server/tickets-controller.ts
   - apps/web/lib/server/tickets-repo.ts
@@ -46,6 +47,10 @@ archivos:
 
 # API — los 159 endpoints (medidos el 2026-10-29 con `recuentos.mjs`)
 
+> **2026-11-26 · 193 (rama `feat/vallas-venta-campana`, venta por valla fase 3):**
+> `GET·PUT /api/campanas/[id]/vallas`, las vallas de cada reserva de la campaña y
+> qué imagen va en cada una. Medido con `recuentos.mjs`.
+>
 > **2026-11-20 · 189 (las dos ramas del 20/11 juntas en `integra/18-11`):** ver las dos entradas de abajo.
 >
 > **2026-11-20 · 188 (rama `feat/vallas-plano-por-sitio`):** `GET
@@ -268,7 +273,7 @@ en `:230-237`) y **no** puede condicionarse a que la ruta
 | POST | `/api/licencias` · PATCH·DELETE `/api/licencias/[id]` | exigir |
 | PATCH | `/api/sitios/[id]/modalidades` | (05/10) **SENSIBLE** `inventario:crear` — tarifas por unidad de venta; ruta aparte porque `sitio_modalidades.tarifa_publicada` es el mismo dinero que `sitios.tarifa_publicada` |
 | GET · PATCH | `/api/sitios/[id]/rejilla` | (05/10) `inventario:ver` · **SENSIBLE** `inventario:crear` — la rejilla franja×temporada de la pantalla, [[rejilla-franja-y-temporada]] |
-| GET | `/api/vallas/ocupacion?desde&hasta` | (20/11) `inventario:ver` — para el plano de las vallas: `{ desde, hasta, ocupaciones: [{ sitioId, marca, campanaId, campanaNombre, inicio, fin }] }`, POR SITIO (las reservas son por sitio) y con el mismo criterio que `POST /api/vallas/verificar` (no cancelada, tentativa sin caducar, solape inclusivo, solo sitios con vallas activas). Fechas obligatorias, reales y en orden, o 400. Ver [[vallas]] |
+| GET | `/api/vallas/ocupacion?desde&hasta` | (20/11) `inventario:ver` — para el plano de las vallas: `{ desde, hasta, ocupaciones: [{ sitioId, marca, campanaId, campanaNombre, inicio, fin, vallaIds? }] }`, POR SITIO; desde el 26/11 (fase 3) con `vallaIds` cuando la reserva sabe sus vallas (sin el campo = todo el sitio) y con el mismo criterio que `POST /api/vallas/verificar` (no cancelada, tentativa sin caducar, solape inclusivo, solo sitios con vallas activas). Fechas obligatorias, reales y en orden, o 400. Ver [[vallas]] |
 | PUT | `/api/vallas/orden` | (24/11) `inventario:crear` — mover con flechas desde el plano: `{ vallaIds }` = la fila ENTERA de un sitio y una cara, de izquierda a derecha, con cada grupo junto; escribe `posicion` 1..n en todas. Si no es la fila completa, mezcla filas, parte un grupo o trae una ajena, 400. Ver [[vallas]] |
 | GET·POST | `/api/energia/consumos` | (05/10) `operaciones:ver` · `operaciones:crear` — [[energia-consumos]] |
 | DELETE | `/api/energia/consumos/[id]` | (05/10) `operaciones:aprobar` |
@@ -321,6 +326,7 @@ en `:230-237`) y **no** puede condicionarse a que la ruta
 | GET | `/api/creativos/[id]/arte` | `comercial:ver`, o `imprenta:ver` si la campaña del creativo tiene orden de impresión (17/11) |
 | POST | `/api/campanas/[id]/confirmar` | exigir |
 | POST | `/api/campanas/[id]/contrato` | exigir |
+| GET·PUT | `/api/campanas/[id]/vallas` | (26/11, venta por valla fase 3) Solo con `VALLAS=1` (si no, 404). GET `comercial:ver`: `{ reservas: [{ reservaId, sitioId, sitioNombre, vallas: [{ vallaId, numero, grupoId, grupoNumero, grupoModo, creatividadId }] }], creativos }` · PUT `comercial:crear`, `{ reservaId, vallaId, creatividadId | null }`: la imagen de esa valla, o de todo su grupo si es de una sola imagen. Reserva ajena o valla fuera de la reserva → 404; creativo de otra campaña → 400. Ver [[vallas]] |
 | GET·POST | `/api/campanas/[id]/extender` | GET `comercial:ver` (las extensiones con su contrato) · POST `comercial:crear`, `{ fechaFin, contratoUrl }`: sin el contrato firmado de la extensión, 422 (EXT-CONTRATO, 29/10); ver [[comercial-propuestas-campanas]] |
 | POST | `/api/campanas/[id]/oc` | exigir |
 | POST | `/api/campanas/[id]/validar` | `comercial:crear` **y** rol Dueño o Administrador (`puedeAprobarEnCampana`, 18/11): cualquier otro rol, 403; ver [[comercial-propuestas-campanas]] |

@@ -497,7 +497,8 @@ export async function actualizarCategoria(
 
 // ─── Contexto para las reglas ──────────────────────────────────────────────
 
-type ReservaViva = { sitio_id: string; inicio: string; fin: string; campana_id: string; campana: string; marca: string | null }
+/** `valla_ids` vacío = la reserva ocupa el sitio entero (toda reserva sin `reserva_vallas`). */
+type ReservaViva = { sitio_id: string; inicio: string; fin: string; campana_id: string; campana: string; marca: string | null; valla_ids: string[] }
 
 /**
  * LAS reservas vivas que ocupan vallas: el criterio ÚNICO que comparten las
@@ -513,7 +514,10 @@ async function reservasVivasEnSitiosConVallas(tenant: string | null, inicio: str
   return q<ReservaViva>(
     `select r.sitio_id, r.fecha_inicio::text as inicio, r.fecha_fin::text as fin,
             c.id as campana_id, c.nombre as campana,
-            coalesce(nullif(btrim(c.marca), ''), cl.nombre) as marca
+            coalesce(nullif(btrim(c.marca), ''), cl.nombre) as marca,
+            -- VALLAS-VENTA fase 3 · las vallas que ocupa, si la reserva lo sabe.
+            (select coalesce(array_agg(rv.valla_id::text), '{}') from reserva_vallas rv
+              where rv.reserva_id = r.id and rv.tenant_id = r.tenant_id) as valla_ids
        from reservas r
        join campanas c on c.id = r.campana_id and c.tenant_id = $1
        left join clientes cl on cl.id = c.cliente_id and cl.tenant_id = $1
@@ -541,6 +545,9 @@ export async function ocupacionDeVallas(desde: string, hasta: string): Promise<O
     campanaNombre: r.campana,
     inicio: r.inicio,
     fin: r.fin,
+    // VALLAS-VENTA fase 3 · solo cuando la reserva sabe sus vallas; sin el
+    // campo = todas las del sitio, y la respuesta de siempre no cambia de forma.
+    ...(r.valla_ids?.length ? { vallaIds: r.valla_ids } : {}),
   }))
 }
 
@@ -566,6 +573,8 @@ export async function contextoParaVerificar(
     if (!r.marca) continue
     for (const v of activas) {
       if (v.sitioId !== r.sitio_id) continue
+      // VALLAS-VENTA fase 3 · si la reserva sabe sus vallas, solo esas.
+      if (r.valla_ids?.length && !r.valla_ids.includes(v.id)) continue
       ocupaciones.push({ vallaId: v.id, marca: r.marca, inicio: r.inicio, fin: r.fin, campanaId: r.campana_id, campanaNombre: r.campana })
     }
   }

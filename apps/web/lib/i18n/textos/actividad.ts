@@ -142,6 +142,8 @@ const FILAS = [
   ['actividad.borro-valla', 'Borró una valla', 'Deleted a poster panel', 'Ha eliminato un poster', 'Excluiu um outdoor'],
   // Mover con flechas desde el plano (dueño, 24/11) · app/api/vallas/orden
   ['actividad.reacomodo-vallas', 'Reacomodó vallas en el plano', 'Rearranged poster panels on the layout', 'Ha riordinato i poster nella pianta', 'Reorganizou os outdoors na planta'],
+  // Venta por valla, fase 3 (26/11) · app/api/campanas/[id]/vallas
+  ['actividad.imagen-valla', 'Puso la imagen de una valla', 'Set the image of a poster panel', 'Ha impostato l’immagine di un poster', 'Definiu a imagem de um outdoor'],
   ['actividad.alta-grupo-vallas', 'Dio de alta un grupo de vallas', 'Added a poster panel group', 'Ha aggiunto un gruppo di poster', 'Cadastrou um grupo de outdoors'],
   ['actividad.actualizo-grupo-vallas', 'Actualizó un grupo de vallas', 'Updated a poster panel group', 'Ha aggiornato un gruppo di poster', 'Atualizou um grupo de outdoors'],
   ['actividad.borro-grupo-vallas', 'Borró un grupo de vallas', 'Deleted a poster panel group', 'Ha eliminato un gruppo di poster', 'Excluiu um grupo de outdoors'],
