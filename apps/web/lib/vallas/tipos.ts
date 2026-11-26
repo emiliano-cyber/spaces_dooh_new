@@ -52,6 +52,8 @@ export type Valla = {
    * vende suelta. La de un grupo una_imagen va en el grupo.
    */
   tarifaMensual?: number | null
+  /** VALLAS-CATORCENA (26/11) · la de lista por catorcena; null = sin ella. */
+  tarifaCatorcenal?: number | null
 }
 
 export type GrupoVallas = {
@@ -71,6 +73,8 @@ export type GrupoVallas = {
    * vende entero a este precio, no a la suma de sus vallas.
    */
   tarifaMensual?: number | null
+  /** VALLAS-CATORCENA (26/11) · la de lista por catorcena; null = sin ella. */
+  tarifaCatorcenal?: number | null
 }
 
 /** Una categoría de marcas que compiten entre sí («Refrescos de cola»). */

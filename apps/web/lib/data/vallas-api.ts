@@ -34,6 +34,8 @@ export type DatosVallaApi = {
   silencio?: boolean
   /** Tarifa mensual de la valla suelta (26/11). Mandarla pide desbloquear. */
   tarifaMensual?: number | null
+  /** Por catorcena (26/11). Mandarla pide desbloquear. */
+  tarifaCatorcenal?: number | null
 }
 export type DatosGrupoApi = {
   numero: string
@@ -44,6 +46,8 @@ export type DatosGrupoApi = {
   vallaIds: string[]
   /** Precio único mensual del grupo una_imagen (26/11). Mandarlo pide desbloquear. */
   tarifaMensual?: number | null
+  /** Por catorcena (26/11). Mandarla pide desbloquear. */
+  tarifaCatorcenal?: number | null
 }
 
 export const listarVallasApi = () => pedir<{ vallas: Valla[]; grupos: GrupoVallas[] }>('/', 'No se pudieron cargar las vallas')

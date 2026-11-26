@@ -33,6 +33,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Vallas: vender por catorcena (en una rama aparte, sin publicar)
+
+- Cada valla y cada grupo de una sola imagen pueden tener **su precio por catorcena**, además del mensual.
+- En la propuesta, un renglón de vallas se puede vender **por mes o por catorcena**.
+- Las catorcenas siguen un **calendario fijo numerado**: la 18 de 2026 va del 1 al 14 de septiembre. Al elegir la catorcena de inicio, las fechas se ponen solas en los cortes; si no caen en un corte, la propuesta avisa y no deja guardar.
+- Una valla sin precio por catorcena no lo calcula a partir del mes: solo un gerente puede ponerle precio.
+
+---
+
 ## 2026-11-26 · Vallas: una valla no se vende dos veces, y la imprenta ve qué imprimir en cada una
 
 - **Dos campañas pueden compartir un sitio de vallas** si toman vallas distintas. Mientras al sitio le queden vallas libres, sigue apareciendo disponible.

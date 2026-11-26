@@ -75,7 +75,8 @@ import { AvisoMarcaCliente } from '@/components/demo/propuestas/MarcaPropuesta'
 import { DibujarPlanoPropuesta } from '@/components/demo/propuestas/DibujarPlanoPropuesta'
 import { listarVallasApi, ocupacionVallasApi } from '@/lib/data/vallas-api'
 import { useFunciones } from '@/components/demo/shell/FuncionesContext'
-import { tarifaDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS } from '@/lib/vallas/venta'
+import { tarifaDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS, UNIDADES_VALLAS, esUnidadVallas } from '@/lib/vallas/venta'
+import { catorcenaDe, catorcenasDelAnio, catorcenasEnPeriodo, etiquetaCatorcena } from '@/lib/vallas/catorcenas'
 import type { Valla, GrupoVallas } from '@/lib/vallas/tipos'
 import { crearPropuestaApi, agregarSitiosPropuestaApi, cambiarEstatusPropuestaApi, aprobarItemPropuestaApi, generarCampanaDesdePropuestaApi, ConfirmacionCeroError, CodigoPendienteApiError } from '@/lib/data/estado-api'
 import {
@@ -931,10 +932,16 @@ function NuevaPropuestaDialog({
     }
   }, [vallasEncendidas, fechaInicio, fechaFin])
   const ocupadasDe = (s: any) => vallasOcupadas({ sitioId: s.id, vallas: vyg.vallas, ocupaciones: ocupVallas })
-  const opcionesVallasDe = (s: any) => (vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos }) : [])
+  // VALLAS-CATORCENA (26/11) · la unidad del renglón de vallas: mes o catorcena.
+  const unidadVallasDe = (s: any) => {
+    const u = cfgDe(s).unidad
+    return esUnidadVallas(u) ? u : UNIDAD_VALLAS
+  }
+  const opcionesVallasDe = (s: any) =>
+    vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, unidad: unidadVallasDe(s) }) : []
   const ventaVallasDe = (s: any) => {
     const ids = cfgDe(s).vallaIds
-    return ids ? tarifaDeVallas({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: ids }) : null
+    return ids ? tarifaDeVallas({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: ids, unidad: unidadVallasDe(s) }) : null
   }
 
   const [escalaVolumen, setEscalaVolumen] = useState<TramoVolumenUI[]>([])
@@ -1307,6 +1314,10 @@ function NuevaPropuestaDialog({
     for (const s of seleccionados) {
       const v = ventaVallasDe(s)
       if (v && !v.ok) return t(`propuestas.alta.vallas.error.${v.problema}` as ClaveTexto, { sitio: s.nombre, numero: v.numero ?? '' })
+      // VALLAS-CATORCENA · por catorcena, el periodo va en los cortes del calendario.
+      if (v && unidadVallasDe(s) === 'catorcenal' && catorcenasEnPeriodo(fechaInicio, fechaFin) == null) {
+        return t('propuestas.alta.vallas.error.catorcena', { sitio: s.nombre })
+      }
     }
     return null
   })()
@@ -1579,6 +1590,42 @@ function NuevaPropuestaDialog({
               </div>
             </Campo>
           </div>
+          {/* VALLAS-CATORCENA (dueño, 26/11) · el calendario fijo de catorcenas:
+              elegir la catorcena pone «Desde» en su primer día y la duración en
+              catorcenas, así «Hasta» cae solo en el corte. */}
+          {vallasEncendidas && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Campo label={t('propuestas.alta.catorcena.inicio')}>
+                <select
+                  className={inputCls}
+                  value={fechaInicio && catorcenaDe(fechaInicio).inicio === fechaInicio ? fechaInicio : ''}
+                  onChange={(e) => {
+                    if (!e.target.value) return
+                    setFechaInicio(e.target.value)
+                    setDuracionUnidad('catorcenal')
+                  }}
+                >
+                  <option value="">{t('propuestas.alta.catorcena.elegir')}</option>
+                  {(() => {
+                    const hoy = new Date().toISOString().slice(0, 10)
+                    const anio = Number(hoy.slice(0, 4))
+                    return [...catorcenasDelAnio(anio), ...catorcenasDelAnio(anio + 1)]
+                      .filter((x) => x.fin >= hoy)
+                      .map((x) => (
+                        <option key={x.inicio} value={x.inicio}>
+                          {t('propuestas.alta.catorcena.opcion', { catorcena: etiquetaCatorcena(x), desde: formatFecha(x.inicio, idioma), hasta: formatFecha(x.fin, idioma) })}
+                        </option>
+                      ))
+                  })()}
+                </select>
+              </Campo>
+              <p className="self-end pb-2 text-[12px] text-muted">
+                {fechaInicio && fechaFin && catorcenasEnPeriodo(fechaInicio, fechaFin) != null
+                  ? t('propuestas.alta.catorcena.periodo', { desde: etiquetaCatorcena(catorcenaDe(fechaInicio)), hasta: etiquetaCatorcena(catorcenaDe(fechaFin)) })
+                  : t('propuestas.alta.catorcena.fuera')}
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Campo label={t('propuestas.alta.hasta')} obligatorio falta={ob.falta('fechaFin')}>
               <input
@@ -1765,13 +1812,14 @@ function NuevaPropuestaDialog({
                     {/* Unidad (de las modalidades publicadas del sitio) */}
                     <select
                       className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
-                      disabled={!!c.vallaIds}
-                      value={c.vallaIds ? UNIDAD_VALLAS : c.unidad}
+                      value={c.vallaIds ? unidadVallasDe(s) : c.unidad}
                       // Cambiar la unidad cambia la tarifa calculada: un precio
                       // manual puesto para «mensual» no vale para «spot».
                       onChange={(e) => setCfgSitio(s.id, { unidad: e.target.value as Unidad, tarifaManual: '' })}
                     >
-                      {mods.map((m) => (
+                      {/* VALLAS-CATORCENA · un renglón de vallas se vende por
+                          mes o por catorcena, cada una con su tarifa propia. */}
+                      {(c.vallaIds ? UNIDADES_VALLAS.map((u) => ({ unidad: u })) : mods).map((m) => (
                         <option key={m.unidad} value={m.unidad}>
                           {etiquetaUnidad(m.unidad, idioma)}
                         </option>

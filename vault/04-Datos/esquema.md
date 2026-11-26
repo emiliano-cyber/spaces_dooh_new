@@ -641,7 +641,9 @@ erDiagram
 
 > [!note] Venta por valla (2026-11-26, `20261126_vallas_silencio.sql` y `20261126_vallas_venta_por_valla.sql`, ROJO R3 + R4 aprobado por el dueño solo para local)
 > `vallas.silencio` (hueco de la pared), `vallas.tarifa_mensual` y
-> `vallas_grupos.tarifa_mensual` (precio único de una_imagen). Dos tablas hijas,
+> `vallas_grupos.tarifa_mensual` (precio único de una_imagen); y, en la rama
+> `feat/vallas-catorcenas` (`20261126_vallas_tarifa_catorcenal.sql`), sus pares por
+> catorcena `vallas.tarifa_catorcenal` y `vallas_grupos.tarifa_catorcenal`. Dos tablas hijas,
 > sin filas = el sitio entero: `propuesta_item_vallas` (propuesta_item_id, valla_id)
 > y `reserva_vallas` (reserva_id, valla_id, creatividad_id). FK compuestas
 > `(x_id, tenant_id)`; la valla con `restrict`, el renglón y la reserva con

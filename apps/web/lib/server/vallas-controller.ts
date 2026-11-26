@@ -50,8 +50,9 @@ const vallaSchema = z
     dobla: z.enum(DOBLECES).nullable(),
     silencio: z.boolean(),
     tarifaMensual: tarifa,
+    tarifaCatorcenal: tarifa,
   })
-  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true })
+  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true, tarifaCatorcenal: true })
   .strict()
 
 const grupoSchema = z
@@ -65,8 +66,9 @@ const grupoSchema = z
     activo: z.boolean(),
     vallaIds: z.array(uuid).max(200),
     tarifaMensual: tarifa,
+    tarifaCatorcenal: tarifa,
   })
-  .partial({ nombre: true, ancho: true, alto: true, notas: true, activo: true, vallaIds: true, tarifaMensual: true })
+  .partial({ nombre: true, ancho: true, alto: true, notas: true, activo: true, vallaIds: true, tarifaMensual: true, tarifaCatorcenal: true })
   .strict()
 
 const categoriaSchema = z
