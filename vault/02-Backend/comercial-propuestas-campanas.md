@@ -136,6 +136,11 @@ la pantalla y en el servidor, y la decide la misma `decidirPrecioItem` que a cua
 pantalla. El renglón sigue siendo uno por sitio. Detalle en [[02-Backend/vallas]] §
 «Venta por valla».
 
+Al **generar la campaña** (fase 4, 26/11), si la reserva sabe sus vallas y alguna ya
+la ocupa otra campaña en fechas que se solapan —o el sitio está ocupado entero por una
+reserva que no sabe sus vallas— la generación da **409** y no deja nada
+(`choqueDeVallas`, `campanas-repo.ts`). Sin vallas, la generación es la de siempre.
+
 ## Archivos
 
 | Archivo | Líneas | Responsabilidad |

@@ -95,8 +95,14 @@ export async function listarOrdenesImpresion() {
         [tenant, campanaIds],
       )
     : []
+  // VALLAS-VENTA · la impresión por valla (26/11): en un sitio cuya reserva
+  // sabe sus vallas, la orden lleva sus PIEZAS (valla o grupo de una sola
+  // imagen, medida e imagen). Import diferido: las unitarias que simulan la
+  // base no cargan el repo de vallas.
+  const piezas = await (await import('./vallas-campana-repo')).piezasPorCampanaYSitio(campanaIds as string[])
   return rows.map((r: any) => ({
     ...rowToOrdenImpresion(r),
+    ...(piezas.has(`${r.campana_id}:${r.sitio_id}`) ? { vallas: piezas.get(`${r.campana_id}:${r.sitio_id}`) } : {}),
     campanaNombre: r.campana_nombre ?? null,
     tipoCampana: r.tipo_campana ?? null,
     campanaInicio: r.campana_inicio ?? null,

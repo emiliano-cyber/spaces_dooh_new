@@ -33,6 +33,16 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Vallas: una valla no se vende dos veces, y la imprenta ve qué imprimir en cada una
+
+- **Dos campañas pueden compartir un sitio de vallas** si toman vallas distintas. Mientras al sitio le queden vallas libres, sigue apareciendo disponible.
+- **Al generar la campaña, si una de sus vallas ya la tiene otra campaña en esas fechas, no se genera**. El mensaje dice qué valla y qué campaña la tiene. Lo mismo si el sitio está ocupado entero.
+- **En la propuesta, las vallas ocupadas en esas fechas aparecen marcadas** con el nombre de la campaña y no se pueden elegir.
+- **En Imprenta, la orden y el pendiente de un sitio de vallas dicen qué se imprime**: cada valla con su medida y su imagen, o «sin imagen» en rojo si falta. Un grupo de una sola imagen es una sola pieza, a la medida del grupo.
+- Todo esto solo con Vallas encendida en la instancia; lo demás sigue igual.
+
+---
+
 ## 2026-11-26 · Campañas: qué imagen va en cada valla
 
 - Al generar una campaña de una propuesta que vendió vallas, la campaña **sabe qué vallas ocupa**. Si se vendió el sitio entero, toma todas las vallas del sitio (sin los silencios).

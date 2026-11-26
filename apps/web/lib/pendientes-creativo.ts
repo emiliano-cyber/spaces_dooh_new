@@ -35,6 +35,7 @@
 // ============================================================================
 
 import type { OrigenCreativo } from './origen-creativo'
+import type { PiezaImpresion } from './vallas/impresion'
 export type { OrigenCreativo } from './origen-creativo'
 export type AccionPendiente = 'IMPRIMIR' | 'PROGRAMAR' | 'POR_APROBAR'
 export type EstatusCreativo = 'PENDIENTE' | 'VALIDADA' | 'RECHAZADA'
@@ -58,6 +59,8 @@ export interface DatosPendientes {
     ancho: number | null
     alto: number | null
     creativos: string[]
+    /** VALLAS-VENTA (26/11) · solo en un sitio cuya reserva sabe sus vallas. */
+    vallas?: PiezaImpresion[]
   }[]
   creativos: {
     id: string
@@ -98,6 +101,11 @@ export interface Pendiente {
   sitioAncho: number | null
   sitioAlto: number | null
   creativos: CreativoDelPendiente[]
+  /**
+   * VALLAS-VENTA (26/11) · en IMPRIMIR de un sitio de vallas: las piezas a
+   * imprimir, cada una con su medida y su imagen. Ausente = por sitio.
+   */
+  vallas?: PiezaImpresion[]
 }
 
 // «Se cierra venta»: una campaña CONFIRMADA o ya ACTIVA. Un borrador o una
@@ -130,7 +138,14 @@ export function derivarPendientes(d: DatosPendientes): Pendiente[] {
       if (!r.digital) {
         if (!IMPRIMEN.has(c.tipo) || aprobados.length === 0 || conOrden.has(`${c.id}:${r.sitioId}`)) continue
         vistos.add(r.sitioId)
-        out.push({ clave: `IMPRIMIR:${c.id}:${r.sitioId}`, accion: 'IMPRIMIR', ...comun, ...sitio, creativos: aprobados.map(vista) })
+        out.push({
+          clave: `IMPRIMIR:${c.id}:${r.sitioId}`,
+          accion: 'IMPRIMIR',
+          ...comun,
+          ...sitio,
+          creativos: aprobados.map(vista),
+          ...(r.vallas?.length ? { vallas: r.vallas } : {}),
+        })
       } else {
         if (!PROGRAMAN.has(c.tipo) || c.enviadaDominio) continue
         const asignados = aprobados.filter((cr) => r.creativos.includes(cr.id))

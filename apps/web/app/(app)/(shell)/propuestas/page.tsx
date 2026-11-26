@@ -73,9 +73,9 @@ import { withTrail } from '@/lib/nav-trail'
 import { AvisoCompetenciaPropuesta } from '@/components/demo/propuestas/AvisoCompetencia'
 import { AvisoMarcaCliente } from '@/components/demo/propuestas/MarcaPropuesta'
 import { DibujarPlanoPropuesta } from '@/components/demo/propuestas/DibujarPlanoPropuesta'
-import { listarVallasApi } from '@/lib/data/vallas-api'
+import { listarVallasApi, ocupacionVallasApi } from '@/lib/data/vallas-api'
 import { useFunciones } from '@/components/demo/shell/FuncionesContext'
-import { tarifaDeVallas, opcionesDeVenta, UNIDAD_VALLAS } from '@/lib/vallas/venta'
+import { tarifaDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS } from '@/lib/vallas/venta'
 import type { Valla, GrupoVallas } from '@/lib/vallas/tipos'
 import { crearPropuestaApi, agregarSitiosPropuestaApi, cambiarEstatusPropuestaApi, aprobarItemPropuestaApi, generarCampanaDesdePropuestaApi, ConfirmacionCeroError, CodigoPendienteApiError } from '@/lib/data/estado-api'
 import {
@@ -909,6 +909,28 @@ function NuevaPropuestaDialog({
       vivo = false
     }
   }, [vallasEncendidas])
+  // VALLAS-VENTA fase 4 · quién ocupa ya cada valla en el periodo de la
+  // propuesta, para no ofrecerla. Solo un aviso de pantalla: lo que manda es
+  // el servidor al generar la campaña (`choqueDeVallas`), que vuelve a mirar.
+  const [ocupVallas, setOcupVallas] = useState<{ sitioId: string; campanaNombre: string; vallaIds?: string[] | null }[]>([])
+  useEffect(() => {
+    if (!vallasEncendidas || !fechaInicio || !fechaFin || fechaFin < fechaInicio) {
+      setOcupVallas([])
+      return
+    }
+    let vivo = true
+    ocupacionVallasApi(fechaInicio, fechaFin)
+      .then((r) => {
+        if (vivo) setOcupVallas(r.ocupaciones)
+      })
+      .catch(() => {
+        if (vivo) setOcupVallas([])
+      })
+    return () => {
+      vivo = false
+    }
+  }, [vallasEncendidas, fechaInicio, fechaFin])
+  const ocupadasDe = (s: any) => vallasOcupadas({ sitioId: s.id, vallas: vyg.vallas, ocupaciones: ocupVallas })
   const opcionesVallasDe = (s: any) => (vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos }) : [])
   const ventaVallasDe = (s: any) => {
     const ids = cfgDe(s).vallaIds
@@ -1707,6 +1729,7 @@ function NuevaPropuestaDialog({
                     {c.vallaIds && (
                       <ListaVallasVenta
                         opciones={opcionesVallasDe(s)}
+                        ocupadas={ocupadasDe(s)}
                         elegidas={c.vallaIds}
                         alCambiar={(ids) => setCfgSitio(s.id, { vallaIds: ids })}
                         idioma={idioma}
@@ -1733,6 +1756,11 @@ function NuevaPropuestaDialog({
                         <option value="sitio">{t('propuestas.alta.vallas.sitio-entero')}</option>
                         <option value="vallas">{t('propuestas.alta.vallas.elegir')}</option>
                       </select>
+                    )}
+                    {!c.vallaIds && ocupadasDe(s).size > 0 && (
+                      <p className="order-last basis-full text-[11px] text-warning">
+                        {t('propuestas.alta.vallas.sitio-ocupado', { campanas: [...new Set(ocupadasDe(s).values())].join(', ') })}
+                      </p>
                     )}
                     {/* Unidad (de las modalidades publicadas del sitio) */}
                     <select
@@ -2346,11 +2374,14 @@ function FunnelRow({ label, n, bar }: { label: string; n: number; bar: React.Rea
  */
 function ListaVallasVenta({
   opciones,
+  ocupadas,
   elegidas,
   alCambiar,
   idioma,
 }: {
   opciones: ReturnType<typeof opcionesDeVenta>
+  /** Fase 4 · valla → campaña que ya la ocupa en esas fechas. */
+  ocupadas: Map<string, string>
   elegidas: string[]
   alCambiar: (ids: string[]) => void
   idioma: Idioma
@@ -2365,11 +2396,15 @@ function ListaVallasVenta({
         {opciones.map((o) => {
           const ids = idsDe(o)
           const marcada = ids.every((id) => set.has(id))
+          // Fase 4 · ocupada por otra campaña: no se ofrece. Si ya estaba
+          // marcada (cambiaron las fechas), se deja desmarcar y se avisa.
+          const ocupa = ids.map((id) => ocupadas.get(id)).find(Boolean)
           return (
-            <label key={ids.join('+')} className="inline-flex items-center gap-1.5 text-[12px] text-ink">
+            <label key={ids.join('+')} className={`inline-flex items-center gap-1.5 text-[12px] ${ocupa ? (marcada ? 'text-danger' : 'text-muted') : 'text-ink'}`}>
               <input
                 type="checkbox"
                 checked={marcada}
+                disabled={!!ocupa && !marcada}
                 onChange={(e) => {
                   const resto = elegidas.filter((id) => !ids.includes(id))
                   alCambiar(e.target.checked ? [...resto, ...ids] : resto)
@@ -2380,6 +2415,7 @@ function ListaVallasVenta({
               <span className="demo-num text-muted">
                 {o.tarifa != null ? t('propuestas.alta.vallas.al-mes', { monto: formatMonto(o.tarifa, idioma) }) : t('propuestas.alta.vallas.sin-tarifa')}
               </span>
+              {ocupa && <span>{t('propuestas.alta.vallas.ocupada', { campana: ocupa })}</span>}
             </label>
           )
         })}

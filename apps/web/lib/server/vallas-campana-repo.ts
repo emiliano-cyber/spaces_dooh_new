@@ -1,6 +1,8 @@
 import 'server-only'
 import { q, withTenantTx } from './db'
 import { tenantActual } from './tenant'
+import { vallasActivas } from '@/lib/entorno'
+import { piezasDeImpresion, type FilaVallaImpresion, type PiezaImpresion } from '@/lib/vallas/impresion'
 
 // ============================================================================
 //  QUÉ IMAGEN VA EN CADA VALLA DE UNA CAMPAÑA (dueño, 26/11) · fase 3 de la
@@ -138,4 +140,51 @@ export async function asignarImagenValla(
       ])
     }
   })
+}
+
+/**
+ * VALLAS-VENTA · la impresión por valla (dueño, 26/11). Las piezas a imprimir
+ * de cada campaña y sitio, con clave `campanaId:sitioId`: las vallas de sus
+ * reservas vivas, con su medida (o la del grupo de una sola imagen) y su
+ * imagen (`lib/vallas/impresion.ts` arma las piezas). Un sitio cuya reserva no
+ * sabe sus vallas no aparece: se imprime por sitio, como siempre. Con Vallas
+ * apagada, nada: la orden de impresión es la de antes.
+ */
+export async function piezasPorCampanaYSitio(campanaIds: string[]): Promise<Map<string, PiezaImpresion[]>> {
+  const out = new Map<string, PiezaImpresion[]>()
+  if (!vallasActivas() || campanaIds.length === 0) return out
+  const filas = await q<any>(
+    `select r.campana_id, r.sitio_id, v.id as valla_id, v.numero, v.ancho_m, v.alto_m,
+            g.id as grupo_id, g.numero as grupo_numero, g.modo as grupo_modo, g.ancho_m as grupo_ancho, g.alto_m as grupo_alto,
+            cr.id as creativo_id, cr.nombre as creativo_nombre
+       from reservas r
+       join reserva_vallas rv on rv.reserva_id = r.id and rv.tenant_id = r.tenant_id
+       join vallas v on v.id = rv.valla_id and v.tenant_id = r.tenant_id
+       left join vallas_grupos g on g.id = v.grupo_id and g.tenant_id = r.tenant_id
+       left join creatividades cr on cr.id = rv.creatividad_id and cr.tenant_id = r.tenant_id
+      where r.tenant_id = $1 and r.campana_id = any($2::uuid[]) and r.estatus <> 'CANCELADA'`,
+    [await tenantActual(), campanaIds],
+  )
+  const num = (x: unknown) => (x == null ? null : Number(x))
+  const porClave = new Map<string, FilaVallaImpresion[]>()
+  for (const f of filas) {
+    const clave = `${f.campana_id}:${f.sitio_id}`
+    const l = porClave.get(clave) ?? []
+    l.push({
+      vallaId: f.valla_id,
+      numero: f.numero,
+      ancho: num(f.ancho_m),
+      alto: num(f.alto_m),
+      grupoId: f.grupo_id ?? null,
+      grupoNumero: f.grupo_numero ?? null,
+      grupoModo: f.grupo_modo ?? null,
+      grupoAncho: num(f.grupo_ancho),
+      grupoAlto: num(f.grupo_alto),
+      creativoId: f.creativo_id ?? null,
+      creativoNombre: f.creativo_nombre ?? null,
+    })
+    porClave.set(clave, l)
+  }
+  for (const [clave, l] of porClave) out.set(clave, piezasDeImpresion(l))
+  return out
 }

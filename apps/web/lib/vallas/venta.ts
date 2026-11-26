@@ -131,3 +131,25 @@ export function opcionesDeVenta(e: { sitioId: string; vallas: Valla[]; grupos: G
   }
   return out
 }
+
+/**
+ * VALLAS-VENTA fase 4 (dueño, 26/11) · qué vallas vendibles del sitio ya ocupa
+ * otra campaña en el periodo pedido: valla → nombre de la campaña. Una
+ * ocupación sin `vallaIds` (reserva de antes, o de `reservar()`) ocupa TODAS
+ * las del sitio. Pura: la pantalla la usa para no ofrecer lo ocupado; el
+ * servidor lo vuelve a comprobar al generar la campaña (`choqueDeVallas`).
+ */
+export function vallasOcupadas(e: {
+  sitioId: string
+  vallas: Valla[]
+  ocupaciones: { sitioId: string; campanaNombre: string; vallaIds?: string[] | null }[]
+}): Map<string, string> {
+  const delSitio = vallasVendibles(e.vallas, e.sitioId).map((v) => v.id)
+  const out = new Map<string, string>()
+  for (const o of e.ocupaciones) {
+    if (o.sitioId !== e.sitioId) continue
+    const ids = o.vallaIds?.length ? o.vallaIds : delSitio
+    for (const id of ids) if (delSitio.includes(id) && !out.has(id)) out.set(id, o.campanaNombre)
+  }
+  return out
+}

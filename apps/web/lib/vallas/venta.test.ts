@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tarifaDeVallas, opcionesDeVenta, vallasVendibles } from './venta'
+import { tarifaDeVallas, opcionesDeVenta, vallasVendibles, vallasOcupadas } from './venta'
 import type { Valla, GrupoVallas } from './tipos'
 
 // ============================================================================
@@ -121,5 +121,28 @@ describe('opcionesDeVenta', () => {
 describe('vallasVendibles', () => {
   it('solo las activas del sitio que no son silencio', () => {
     expect(vallasVendibles(VALLAS, 'S1').map((x) => x.id)).toEqual(['V-1', 'V-2', 'V-3', 'V-4', 'V-5', 'V-7', 'V-8', 'V-9'])
+  })
+})
+
+describe('vallasOcupadas (fase 4)', () => {
+  it('una reserva que sabe sus vallas ocupa solo ésas', () => {
+    const m = vallasOcupadas({ sitioId: 'S1', vallas: VALLAS, ocupaciones: [{ sitioId: 'S1', campanaNombre: 'Sprite', vallaIds: ['V-4', 'V-5'] }] })
+    expect([...m]).toEqual([['V-4', 'Sprite'], ['V-5', 'Sprite']])
+  })
+  it('una reserva sin vallas ocupa todas las vendibles del sitio (sin el silencio)', () => {
+    const m = vallasOcupadas({ sitioId: 'S1', vallas: VALLAS, ocupaciones: [{ sitioId: 'S1', campanaNombre: 'Coca', vallaIds: null }] })
+    expect([...m.keys()]).toEqual(vallasVendibles(VALLAS, 'S1').map((x) => x.id))
+  })
+  it('otro sitio no cuenta; la primera campaña que ocupa una valla es la que se nombra', () => {
+    const m = vallasOcupadas({
+      sitioId: 'S1',
+      vallas: VALLAS,
+      ocupaciones: [
+        { sitioId: 'S2', campanaNombre: 'Otra', vallaIds: null },
+        { sitioId: 'S1', campanaNombre: 'Primera', vallaIds: ['V-7'] },
+        { sitioId: 'S1', campanaNombre: 'Segunda', vallaIds: ['V-7', 'V-8'] },
+      ],
+    })
+    expect([...m]).toEqual([['V-7', 'Primera'], ['V-8', 'Segunda']])
   })
 })

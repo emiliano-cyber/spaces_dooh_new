@@ -6,6 +6,9 @@ tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
 
+> [!success] 2026-11-26 · **venta por valla, fase 4: una valla no se vende dos veces, y la impresión por valla** (sin migraciones ni rutas) · zona tomada: ninguna
+> `feat/vallas-disponibilidad-impresion`, sin empujar. Detrás de `VALLAS=1`. Detalle en [[2026-11-26]].
+
 > [!success] 2026-11-26 · **venta por valla, fase 3: la campaña sabe sus vallas y la imagen de cada una** (sin migraciones; una ruta) · zona tomada: ninguna
 > `feat/vallas-venta-campana`, sin empujar. Detrás de `VALLAS=1`. Falta la fase 4 (disponibilidad por valla). Detalle en [[2026-11-26]].
 

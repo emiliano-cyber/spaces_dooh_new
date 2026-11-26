@@ -2416,6 +2416,17 @@ export const PATRONES_ERROR: ReadonlyArray<PatronError> = [
       'Lower the commercial discount first, then remove the bundle again.',
     huecos: { 2: (v) => traducirMotivo(v) },
   },
+  // VALLAS-VENTA fase 4 (26/11) · generar la campaña con una valla que ya
+  // ocupa otra campaña (`choqueDeVallas`, campanas-repo.ts). Valla, sitio y
+  // campaña son datos.
+  {
+    re: /^La valla (.+) de "(.+)" ya está ocupada en esas fechas por la campaña "(.+)". Quítala de la propuesta o cambia las fechas.$/,
+    en: 'Poster panel $1 at “$2” is already taken on those dates by the campaign “$3”. Remove it from the proposal or change the dates.',
+  },
+  {
+    re: /^"(.+)" está ocupado entero en esas fechas por la campaña "(.+)". Quítalo de la propuesta o cambia las fechas.$/,
+    en: '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.',
+  },
 ]
 
 // ─── ITALIANO DE LOS PATRONES · lote L5 (2026-11-03) ────────────────────────
@@ -2509,6 +2520,12 @@ const PCT5 = { ...PCT3, 4: cifraIt, 5: cifraIt }
 const PCT6 = { ...PCT5, 6: cifraIt }
 
 const PATRONES_IT: Record<string, { it: string; huecosIt?: Record<number, (valor: string) => string> }> = {
+  'Poster panel $1 at “$2” is already taken on those dates by the campaign “$3”. Remove it from the proposal or change the dates.': {
+    it: 'Il poster $1 di «$2» è già occupato in quelle date dalla campagna «$3». Toglilo dalla proposta o cambia le date.',
+  },
+  '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.': {
+    it: '«$1» è occupato per intero in quelle date dalla campagna «$2». Toglilo dalla proposta o cambia le date.',
+  },
   'This proposal expired on $1. Ask whoever sent it for an updated one.': {
     it: 'Questa proposta è scaduta in data $1. Chiedine una aggiornata a chi te l’ha inviata.',
   },
@@ -2822,6 +2839,12 @@ const PCT5_PT = { ...PCT3_PT, 4: cifraPt, 5: cifraPt }
 const PCT6_PT = { ...PCT5_PT, 6: cifraPt }
 
 const PATRONES_PT: Record<string, { pt: string; huecosPt?: Record<number, (valor: string) => string> }> = {
+  'Poster panel $1 at “$2” is already taken on those dates by the campaign “$3”. Remove it from the proposal or change the dates.': {
+    pt: 'O outdoor $1 de “$2” já está ocupado nessas datas pela campanha “$3”. Tire-o da proposta ou mude as datas.',
+  },
+  '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.': {
+    pt: '“$1” está ocupado por inteiro nessas datas pela campanha “$2”. Tire-o da proposta ou mude as datas.',
+  },
   'This proposal expired on $1. Ask whoever sent it for an updated one.': {
     pt: 'Esta proposta venceu ($1). Peça uma atualizada a quem a enviou.',
   },

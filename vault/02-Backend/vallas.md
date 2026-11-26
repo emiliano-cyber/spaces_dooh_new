@@ -4,6 +4,10 @@ estado: en-curso
 actualizado: 2026-11-26
 tags: [backend, vallas, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
+  - apps/web/lib/vallas/impresion.ts
+  - apps/web/lib/server/vallas-campana-repo.ts
+  - apps/web/components/vallas/PiezasImpresion.tsx
+  - apps/web/lib/test/vallas-disponibilidad.e2e.test.ts
   - apps/web/components/demo/shell/FuncionesContext.tsx
   - apps/web/components/demo/shell/vallas-ocultas.test.ts
   - db/migrations/20261119_vallas_esqueleto.sql
@@ -676,10 +680,40 @@ código, paquete, comisión, IVA) no cambia: solo cambia de dónde sale la tarif
   → campaña; G-B con «Sprite botella» en B-6/B-7/B-8 y B-9 con «Sprite lata»; el plano
   de ene-feb 2027 marca S1…S4 solo en B-9…B-6.
 
-**Fases que faltan**: 4 · disponibilidad por valla (otra campaña toma las libres de un
-sitio vendido en parte; al generar la campaña se impide tomar una valla ya ocupada).
-Y la imprenta todavía imprime por sitio: que la orden de impresión salga por valla con
-su imagen queda para después.
+**Fase 4 — hecha (26/11, `feat/vallas-disponibilidad-impresion`, sin migraciones ni rutas):**
+
+- **Una valla no se vende dos veces.** Al generar la campaña, si la reserva sabe sus
+  vallas, `choqueDeVallas` (`campanas-repo.ts`) busca otra reserva viva del mismo sitio
+  (no cancelada, tentativa sin vencer), de OTRA campaña, que se solape en fechas y que
+  tenga esa valla **o no sepa sus vallas** (= ocupa el sitio entero: las de antes y las
+  de `reservar()`). Si la hay → `PropuestaCampanaError` → **409** con la valla, el sitio
+  y la campaña, y la transacción entera se deshace. Antes, un `select … for update` del
+  sitio serializa dos generaciones del mismo sitio. Sin filas en `reserva_vallas` (sitio
+  sin vallas, o Vallas apagada) **no se mira nada nuevo**: la generación es la de antes.
+  Aprobar la propuesta ya intenta generar; si choca, solo avisa por la campanita.
+- **`reservar()` no cambia**: reserva el sitio entero, y su chequeo de choque por sitio
+  ya ve cualquier reserva del sitio, con o sin vallas.
+- **El estatus del sitio**: al generar, el sitio pasa a RESERVADO salvo que la reserva
+  tomó solo algunas vallas y quedan vendibles sin ninguna reserva viva (`fecha_fin >=
+  hoy`): entonces sigue a la venta.
+- **La propuesta lo enseña**: `vallasOcupadas` (`lib/vallas/venta.ts`, pura) sobre
+  `GET /api/vallas/ocupacion` del periodo. Una valla ocupada sale «· ocupada por
+  {campaña}» y no se puede marcar (si ya lo estaba, se puede desmarcar); con «Sitio
+  entero» y vallas ocupadas, un aviso. Es solo aviso: el que manda es el servidor.
+- **La impresión por valla**: la orden sigue siendo UNA por campaña y sitio (cola,
+  folio, avance y fecha especial no cambian). Lo nuevo es lo que trae dentro:
+  `piezasPorCampanaYSitio` (`vallas-campana-repo.ts`) + `piezasDeImpresion`
+  (`lib/vallas/impresion.ts`, pura) arman las **piezas**: un grupo de una sola imagen
+  es UNA pieza a la medida del grupo; cualquier otra valla, la suya. Cada pieza con su
+  imagen o «sin imagen». Viajan como `vallas` en `GET /api/impresion` y en
+  `GET /api/impresion/pendientes` **solo** cuando la reserva sabe sus vallas y
+  `VALLAS=1`; la pantalla de Imprenta las pinta con `PiezasImpresion`.
+- **Probado**: e2e `vallas-disponibilidad` (6: dos campañas en el mismo sitio con
+  vallas distintas y el estatus; los tres 409 —valla ocupada sin dejar nada, sitio
+  entero con una ocupada, reserva que no sabe sus vallas—; las piezas en el pendiente y
+  en la orden; un sitio sin vallas sin piezas). **Mutado**: quitando el chequeo, los tres
+  negativos se ponen en rojo (con `npm run build` antes de medir). Unitarias de
+  `vallasOcupadas` y `piezasDeImpresion`.
 
 ## Del inventario al módulo (24/11)
 

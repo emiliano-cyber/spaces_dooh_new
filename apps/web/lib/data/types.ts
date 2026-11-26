@@ -877,6 +877,8 @@ export interface OrdenImpresion {
   imprentaId?: string | null
   imprentaNombre?: string | null
   imprentaRequisitos?: RequisitosParciales | null
+  // VALLAS-VENTA (26/11) · en un sitio de vallas, las piezas a imprimir.
+  vallas?: import('@/lib/vallas/impresion').PiezaImpresion[]
 }
 
 // El arte de la campaña de una orden de impresión, sin la fuente (la sirve

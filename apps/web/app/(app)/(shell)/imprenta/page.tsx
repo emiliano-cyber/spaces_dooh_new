@@ -34,6 +34,7 @@ import {
   type ImprentaApi,
 } from '@/lib/data/estado-api'
 import { MandarAImpresionDialog, OrigenCreativoBadge, usePendientes } from '@/components/operaciones/PendientesCreativo'
+import { PiezasImpresion } from '@/components/vallas/PiezasImpresion'
 import type { Pendiente } from '@/lib/pendientes-creativo'
 import { formatFecha } from '@/lib/data/client'
 import {
@@ -572,6 +573,9 @@ function FilaOrden({
                 <span>{t('operaciones.imprenta.sin-campana')}</span>
               )}
             </div>
+            {/* VALLAS-VENTA (26/11) · en un sitio de vallas, qué se imprime:
+                cada valla (o grupo de una sola imagen) con su medida e imagen. */}
+            <PiezasImpresion piezas={o.vallas} onAbrirArte={puedeArte ? onAbrirArte : undefined} />
             {/* Progreso: una barra de un solo color y el paso en texto
                 (el color no carga el significado solo). */}
             <div className="mt-1.5 flex items-center gap-2" title={PROCESO.map((x) => t(CLAVE_IMPRESION[x])).join(' → ')}>
@@ -793,6 +797,7 @@ function PendientesImpresionCard({
                   </span>
                 ))}
               </div>
+              <PiezasImpresion piezas={p.vallas} />
             </div>
             {puedeCrear && (
               <Button size="sm" variant="primary" className="shrink-0" onClick={() => onMandar(p)}>

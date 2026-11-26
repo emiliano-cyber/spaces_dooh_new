@@ -628,6 +628,43 @@ export async function reservar(input: {
 // Error de regla de negocio (propuesta no aprobada / ya generada) → 409.
 export class PropuestaCampanaError extends Error {}
 
+/**
+ * VALLAS-VENTA fase 4 · la primera valla de la reserva `reservaId` que ya
+ * ocupa OTRA campaña en fechas que se solapan; o `valla: null` si la otra
+ * reserva no sabe sus vallas (ocupa el sitio entero). Vivas = no canceladas y,
+ * si son tentativas, sin vencer (el mismo criterio que el plano,
+ * `reservasVivasEnSitiosConVallas`). Con el cliente de la transacción: la
+ * reserva recién insertada solo existe ahí.
+ */
+async function choqueDeVallas(
+  client: PoolClient,
+  reservaId: string,
+): Promise<{ valla: string | null; sitio: string; campana: string } | null> {
+  const r = await client.query(
+    `select (select v.numero from reserva_vallas mia join vallas v on v.id = mia.valla_id and v.tenant_id = mia.tenant_id
+              where mia.reserva_id = yo.id and mia.tenant_id = yo.tenant_id
+                and (not exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id)
+                     or exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id and x.valla_id = mia.valla_id))
+              order by v.numero limit 1) as valla,
+            exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id) as otra_sabe,
+            s.nombre as sitio, c.nombre as campana
+       from reservas yo
+       join reservas otra on otra.sitio_id = yo.sitio_id and otra.tenant_id = yo.tenant_id
+                         and otra.campana_id <> yo.campana_id
+                         and otra.estatus <> 'CANCELADA'
+                         and (otra.estatus <> 'TENTATIVA' or otra.expira_en is null or otra.expira_en > now())
+                         and otra.fecha_inicio <= yo.fecha_fin and otra.fecha_fin >= yo.fecha_inicio
+       join campanas c on c.id = otra.campana_id and c.tenant_id = otra.tenant_id
+       join sitios s on s.id = yo.sitio_id and s.tenant_id = yo.tenant_id
+      where yo.id = $1`,
+    [reservaId],
+  )
+  for (const f of r.rows) {
+    if (f.valla) return { valla: f.otra_sabe ? f.valla : null, sitio: f.sitio, campana: f.campana }
+  }
+  return null
+}
+
 // Set de sitios APROBADOS de una propuesta (para el guard de integridad).
 export async function sitiosAprobadosDePropuesta(propuestaId: string): Promise<Set<string>> {
   const rows = await q<{ sitio_id: string }>(
@@ -867,8 +904,49 @@ export async function generarCampanaDesdePropuesta(
                      else $5::boolean end`,
         [await tenantActual(), reservaNueva.rows[0].id, it.sitio_id, it.id, vallasActivas()],
       )
-      // sitios RESERVADO hasta la OC (no OCUPADO todavía)
-      await client.query(`update sitios set estatus_comercial='RESERVADO' where id=$1`, [it.sitio_id])
+      // VALLAS-VENTA fase 4 (dueño, 26/11) · «verificar y guardar que esas se
+      // ocuparían»: una valla no se vende dos veces en las mismas fechas. Solo
+      // cuando la reserva SABE sus vallas (filas arriba); un sitio sin vallas,
+      // o con Vallas apagada, se genera exactamente como antes.
+      //
+      // Choca con otra reserva viva del mismo sitio que se solape en fechas y
+      // que, o tiene ESA valla, o no sabe sus vallas (= ocupa el sitio entero:
+      // una reserva de antes, o una de `reservar()`). El `for update` del sitio
+      // serializa dos generaciones del mismo sitio: la segunda espera, y en
+      // READ COMMITTED su consulta ya ve las filas que dejó la primera.
+      const vallasPropias = Number(
+        (
+          await client.query(
+            'select count(*)::int n from reserva_vallas where reserva_id = $1 and tenant_id = $2',
+            [reservaNueva.rows[0].id, await tenantActual()],
+          )
+        ).rows[0]?.n ?? 0,
+      )
+      if (vallasPropias > 0) {
+        await client.query('select 1 from sitios where id = $1 for update', [it.sitio_id])
+        const choque = await choqueDeVallas(client, reservaNueva.rows[0].id)
+        if (choque) {
+          throw new PropuestaCampanaError(
+            choque.valla
+              ? `La valla ${choque.valla} de "${choque.sitio}" ya está ocupada en esas fechas por la campaña "${choque.campana}". Quítala de la propuesta o cambia las fechas.`
+              : `"${choque.sitio}" está ocupado entero en esas fechas por la campaña "${choque.campana}". Quítalo de la propuesta o cambia las fechas.`,
+          )
+        }
+      }
+      // sitios RESERVADO hasta la OC (no OCUPADO todavía). VALLAS-VENTA fase 4:
+      // si la reserva tomó solo ALGUNAS vallas y al sitio le quedan vendibles
+      // sin ninguna reserva viva, el sitio no se marca: sigue a la venta.
+      await client.query(
+        `update sitios s set estatus_comercial='RESERVADO' where s.id=$1
+           and not ($2::boolean and exists (
+             select 1 from vallas v
+              where v.sitio_id = s.id and v.tenant_id = s.tenant_id and v.activo and not v.silencio
+                and not exists (
+                  select 1 from reserva_vallas rv join reservas r on r.id = rv.reserva_id and r.tenant_id = rv.tenant_id
+                   where rv.valla_id = v.id and rv.tenant_id = v.tenant_id
+                     and r.estatus <> 'CANCELADA' and r.fecha_fin >= current_date)))`,
+        [it.sitio_id, vallasPropias > 0],
+      )
 
       // ADR 0001: vender una pantalla es el indicio de que debe existir un
       // contrato con su propietario. Si no hay ninguno, se abre uno INCOMPLETO
