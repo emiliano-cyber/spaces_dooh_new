@@ -118,6 +118,7 @@ cobranza.
 - [[02-Backend/cuestionario-bienvenida]] — el cuestionario de bienvenida
 - [[operaciones-y-ot]] — órdenes de trabajo, evidencias, imprenta
 - [[02-Backend/vallas]] — vallas (esqueleto, 19/11): cuadros, grupos y sus dos numeraciones, competencia de marcas y las reglas enchufables
+- [[02-Backend/formatos-impreso-y-digital]] — estudio del 26/11 (sin hacer): formatos impresos y digitales que le faltan al inventario
 - [[02-Backend/costo-real-de-ot]] — OT-COSTO-01: lo que de verdad costó cada visita, y que **SUSTITUYE** a la tarifa por tipo en vez de sumarse; `NULL` no es `0` y por eso la columna no lleva DEFAULT; la captura es una ruta propia con candado de dinero, no un campo de `cerrar`; y el reporte DICE cuántas visitas van medidas y cuántas estimadas — el único hueco del reporte que no se ve en la tabla. Trae el renombrado a **margen bruto** y dónde queda escrito que **bruto no es neto**
 - [[finanzas-y-cobranza]] — facturación, candado, parcialidades
 - [[integraciones-externas]] — DOOHmain, Space Eye, Spaces S3, Resend, Google
@@ -172,7 +173,7 @@ cobranza.
   cuando el `=` de la consulta va percent-encoded
 - [[auditoria-cuatro-rojo-20260820]] — auditoría de los cuatro ROJO del 20/08
 - [[_plantilla-diaria]] — plantilla del diario
-- [[07-Agentes/diario/2026-11-26]] — **última entrada**: el dominio del correo será el del correo que dejó el dueño, aplazado; planos de las vallas recorridos en local (3421) para acordar la vista, con la duda de la escala
+- [[07-Agentes/diario/2026-11-26]] — **última entrada**: el dominio del correo será el del correo que dejó el dueño, aplazado; planos de las vallas recorridos en local (3421) para acordar la vista, con la duda de la escala; estudio de formatos impresos y digitales ([[02-Backend/formatos-impreso-y-digital]])
 - [[07-Agentes/diario/2026-11-25]] — correo por Resend encendido en la DEMO y en g500 (una sola clave, remitente de pruebas `onboarding@resend.dev` hasta verificar dominio); `docker restart` no relee `app.env`, hay que recrear el contenedor
 - [[07-Agentes/diario/2026-11-19]] — recorrido en Chrome de `integra/18-11`; el creativo del cliente va solo a la pantalla que eligió (decisión del dueño, `fix/envio-cliente-solo-su-pantalla`); imprentas con sus requisitos y la proporción en la liga, recorridos sobre `spaces_hoy`
 - [[2026-11-17]] — el CRM comercial decidido (ADR 0051: oportunidades encima de prospectos CLIENTE y propuestas, historial campo por campo) y sus cuatro fases: la lista por cliente, las oportunidades en la base y la API, el historial por trigger con cada vendedor viendo lo suyo, y la pantalla `/crm` con embudo y ficha; después, el cotejo con y sin IVA (la tasa de cada cliente) y la probabilidad de cierre quitada por el dueño; en `feat/crm-comercial` sin empujar

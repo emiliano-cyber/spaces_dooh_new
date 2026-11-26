@@ -266,5 +266,5 @@ las modalidades. `lib/predio-cercania.ts` agrupa pantallas en predios por radio
 > [[preguntas-abiertas]].
 
 ## Relacionadas
-[[arrendadores-y-contratos]] · [[comercial-propuestas-campanas]] · [[esquema]] ·
+[[formatos-impreso-y-digital]] (estudio 26/11: formatos que faltan) · [[arrendadores-y-contratos]] · [[comercial-propuestas-campanas]] · [[esquema]] ·
 [[decisiones]] · [[02-Backend/_indice|Índice de Backend]] · [[MOC-Proyecto]]
