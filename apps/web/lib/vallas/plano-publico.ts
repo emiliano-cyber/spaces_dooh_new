@@ -30,6 +30,8 @@ export type VallaLiga = {
   grupoId: string | null
   posicion: number | null
   dobla: Dobla | null
+  /** Hueco de la pared (26/11): se dibuja negro, no es «tu valla». */
+  silencio?: boolean
 }
 
 export type GrupoLiga = {
@@ -50,7 +52,7 @@ export type PlanoVallasLiga = {
 export const MINIMO_VALLAS_PLANO_LIGA = 2
 
 export function mostrarPlanoEnLiga(p: PlanoVallasLiga | null | undefined): p is PlanoVallasLiga {
-  return !!p && Array.isArray(p.vallas) && p.vallas.length >= MINIMO_VALLAS_PLANO_LIGA
+  return !!p && Array.isArray(p.vallas) && p.vallas.filter((v) => !v.silencio).length >= MINIMO_VALLAS_PLANO_LIGA
 }
 
 /** El plano de siempre, sin ocupación: el cliente solo ve SUS vallas. */

@@ -539,3 +539,28 @@ describe('ordenTrasMover', () => {
     expect(ordenTrasMover(fila(), 'zz', 'derecha')).toBeNull()
   })
 })
+
+// ============================================================================
+//  SILENCIO (boceto del dueño, 26/11): un hueco de la pared. Ocupa su lugar en
+//  la fila pero no es valla: con el sitio ocupado sigue LIBRE y sin marca.
+// ============================================================================
+describe('silencio en el plano', () => {
+  it('ocupa su lugar en la fila, marcado, y nunca sale ocupado ni con marca', () => {
+    const [s] = armarPlano({
+      vallas: [
+        valla({ numero: 'A-1', sitioId: 'S1' }),
+        valla({ numero: 'A-2', sitioId: 'S1', silencio: true }),
+        valla({ numero: 'A-3', sitioId: 'S1' }),
+      ],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [ocup('S1', 'Pepsi', 'k1')],
+    })
+    const cuadros = s.filas[0].bloques.flatMap((b) => b.cuadros)
+    expect(cuadros.map((c) => [c.numero, c.silencio, c.estado, c.ocupantes.length])).toEqual([
+      ['A-1', false, 'ocupada', 1],
+      ['A-2', true, 'libre', 0],
+      ['A-3', false, 'ocupada', 1],
+    ])
+  })
+})

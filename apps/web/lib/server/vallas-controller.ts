@@ -31,6 +31,9 @@ const metros = z.coerce.number().positive('La medida debe ser mayor que cero').m
 const numero = z.string().trim().min(1, 'El número es requerido').max(40, 'El número no puede pasar de 40 caracteres')
 const notas = z.string().trim().max(1000).nullable()
 const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida')
+// Tarifa de lista mensual (26/11): pesos con centavos, cero vale (cortesía),
+// negativa no. El tope es el de numeric(14,2).
+const tarifa = z.coerce.number().min(0, 'La tarifa no puede ser negativa').max(999_999_999_999, 'Tarifa fuera de rango').nullable()
 
 const vallaSchema = z
   .object({
@@ -45,8 +48,10 @@ const vallaSchema = z
     // dos valores del CHECK `vallas_dobla_ck`; otro es 400 aquí y no un 500
     // allá. null = no dobla (quita la esquina).
     dobla: z.enum(DOBLECES).nullable(),
+    silencio: z.boolean(),
+    tarifaMensual: tarifa,
   })
-  .partial({ cara: true, notas: true, activo: true, dobla: true })
+  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true })
   .strict()
 
 const grupoSchema = z
@@ -59,8 +64,9 @@ const grupoSchema = z
     notas,
     activo: z.boolean(),
     vallaIds: z.array(uuid).max(200),
+    tarifaMensual: tarifa,
   })
-  .partial({ nombre: true, ancho: true, alto: true, notas: true, activo: true, vallaIds: true })
+  .partial({ nombre: true, ancho: true, alto: true, notas: true, activo: true, vallaIds: true, tarifaMensual: true })
   .strict()
 
 const categoriaSchema = z
@@ -145,7 +151,14 @@ export async function ordenVallasCtrl(body: unknown) {
 }
 
 export async function borrarVallaCtrl(id: string) {
-  if (!(await borrarValla(id))) throw new AppError(VALLA_NO_ENCONTRADA, 404)
+  let borrada: boolean
+  try {
+    borrada = await borrarValla(id)
+  } catch (e) {
+    // Vendida o reservada (26/11): el repo lo dice con un VallaError 409.
+    mapear(e)
+  }
+  if (!borrada) throw new AppError(VALLA_NO_ENCONTRADA, 404)
   return { ok: true }
 }
 

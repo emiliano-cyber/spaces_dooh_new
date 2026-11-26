@@ -6,6 +6,9 @@ tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
 
+> [!success] 2026-11-26 · **venta por valla, fase 1: silencio, tarifas y grupo en un solo sitio** (ROJO R3 + R4, aprobado para local) · zona tomada: ninguna
+> Dos migraciones aplicadas solo a `spaces_hoy`; servidores pendientes. Fases 2 a 4 (propuesta, campaña con imagen por valla, disponibilidad por valla) sin empezar. Detalle en [[2026-11-26]] y [[02-Backend/vallas]].
+
 > [!note] 2026-11-26 · **dominio del correo aplazado; planos de las vallas vistos en local** (sin código) · zona tomada: ninguna
 > El dominio será el del correo que dejó el dueño, cuando lo indique. La vista del plano espera su visto bueno (duda de la escala). Detalle en [[2026-11-26]].
 

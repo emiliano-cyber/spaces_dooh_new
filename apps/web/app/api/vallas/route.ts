@@ -3,6 +3,7 @@ import { exigir } from '@/lib/server/auth'
 import { listarVallasYGrupos, completarCuadrosDeSitiosValla } from '@/lib/server/vallas-repo'
 import { crearVallaCtrl } from '@/lib/server/vallas-controller'
 import { respuestaError } from '@/lib/server/errores'
+import { candadoDeTarifa } from '@/lib/server/vallas-candado'
 import { registrarAccion } from '@/lib/server/acciones-repo'
 
 export const runtime = 'nodejs'
@@ -33,7 +34,10 @@ export async function POST(req: Request) {
   const g = await exigir('inventario', 'crear')
   if (!g.ok) return NextResponse.json({ error: g.error }, { status: g.status })
   try {
-    const v = await crearVallaCtrl(await req.json().catch(() => ({})))
+    const body = await req.json().catch(() => ({}))
+    const candado = await candadoDeTarifa(body)
+    if (candado) return candado
+    const v = await crearVallaCtrl(body)
     await registrarAccion(g.usuario, 'Dio de alta una valla', v.numero)
     return NextResponse.json(v, { status: 201 })
   } catch (e) {

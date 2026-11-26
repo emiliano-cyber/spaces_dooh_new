@@ -15,6 +15,18 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Vallas: silencios, tarifa por valla y precio único del grupo
+
+- **Silencio**: en el alta de una valla hay una casilla «Es un silencio». Es un espacio de la pared sin valla: en el plano sale **negro y sin número**, no se vende, no se reserva y no lleva imagen.
+- **Tarifa de cada valla**: «Tarifa mensual de la valla», para poder venderla suelta. Vacía = no se vende suelta. Se ve en la lista de vallas («$ 15,000.00 al mes»).
+- **Precio único del grupo**: un grupo de «una sola imagen» tiene su «Precio único mensual»: se vende entero a ese precio, no a la suma de sus vallas.
+- Las dos son dinero: si tu organización pide contraseña para los cambios sensibles, **cambiarlas la pide ahí mismo**, en el cuadro. Cambiar medidas, número o esquina no la pide.
+- **Un grupo vive en un solo sitio**: ya no se puede armar un grupo con vallas de dos sitios (antes solo avisaba), ni meter un silencio en un grupo.
+- **Una valla que ya está en una propuesta o campaña no se puede borrar**: el sistema lo dice y pide darla de baja.
+- Lleva dos cambios de base de datos, aprobados por el dueño para su base local; en los servidores los aplica una persona. Todavía no cambia cómo se cotiza ni se reserva: eso viene en las siguientes fases.
+
+---
+
 ## 2026-11-26 · Vallas: el plano se dibuja como la pared
 
 - El plano de las vallas ahora se ve **como el boceto del dueño**: cuadros iguales pegados uno al otro, con **el número afuera** del cuadro.
