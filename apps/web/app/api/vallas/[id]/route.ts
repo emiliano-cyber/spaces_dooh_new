@@ -3,6 +3,7 @@ import { exigir } from '@/lib/server/auth'
 import { actualizarVallaCtrl, borrarVallaCtrl, esUuid } from '@/lib/server/vallas-controller'
 import { VALLA_NO_ENCONTRADA } from '@/lib/server/vallas-repo'
 import { respuestaError } from '@/lib/server/errores'
+import { candadoDeTarifa } from '@/lib/server/vallas-candado'
 import { registrarAccion } from '@/lib/server/acciones-repo'
 
 export const runtime = 'nodejs'
@@ -14,7 +15,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (!g.ok) return NextResponse.json({ error: g.error }, { status: g.status })
   if (!esUuid(params.id)) return NextResponse.json({ error: VALLA_NO_ENCONTRADA }, { status: 404 })
   try {
-    const v = await actualizarVallaCtrl(params.id, await req.json().catch(() => ({})))
+    const body = await req.json().catch(() => ({}))
+    const candado = await candadoDeTarifa(body)
+    if (candado) return candado
+    const v = await actualizarVallaCtrl(params.id, body)
     await registrarAccion(g.usuario, 'Actualizó una valla', v.numero)
     return NextResponse.json(v)
   } catch (e) {

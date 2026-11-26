@@ -1,9 +1,11 @@
 ---
 tipo: datos
 estado: verificado
-actualizado: 2026-11-20
+actualizado: 2026-11-26
 tags: [datos, migraciones, despliegue, rojo]
 archivos:
+  - db/migrations/20261126_vallas_silencio.sql
+  - db/migrations/20261126_vallas_venta_por_valla.sql
   - db/migrations/20261120_z_creatividades_origen.sql
   - db/migrations/
   - db/schema.sql
@@ -71,6 +73,7 @@ archivos:
 > [!important] 2026-10-05 · puesta al día — ninguna de las de abajo está ya «sin fusionar»
 > Medido hoy con `node scripts/recuentos.mjs` sobre el árbol de
 > `integra/riesgos-presentacion-14-oct` (salida de `main` en `09c65ca2`):
+> **143 migraciones y 78 tablas** (26/11, `feat/vallas-venta-por-valla` con `20261126_vallas_silencio.sql` —una columna— y `20261126_vallas_venta_por_valla.sql` —dos columnas de tarifa y las tablas `propuesta_item_vallas` y `reserva_vallas`—, VALLAS-VENTA; medido con `recuentos.mjs`).
 > **141 migraciones y 76 tablas** (20/11, `feat/creativo-origen` con `20261120_z_creatividades_origen.sql`, CREA-ORIGEN: tres columnas en `creatividades`, ninguna tabla; medido con `recuentos.mjs`).
 > **140 migraciones y 76 tablas** (20/11, `main` con `20261120_vallas_esquina.sql` y `20261120_impresion_fecha_especial.sql` juntas).
 > **139 migraciones y 76 tablas** (20/11, `feat/vallas-esquinas` con `20261120_vallas_esquina.sql`: una columna y un CHECK, ninguna tabla) (20/11, 138 y 76, `feat/propuesta-marca-competencia` con `20261120_propuestas_marca.sql`: una columna, ninguna tabla) (19/11, 137 y 76, `feat/vallas-decisiones` con `20261119_vallas_sembrar_competencia_por_omision.sql`: solo filas, ninguna tabla) (19/11, 136 y 76, `feat/vallas-esqueleto` con `20261119_vallas_esqueleto.sql`: crea `vallas`, `vallas_grupos` y `competencia_categorias`) (19/11, 135 y 73, `feat/imprentas-y-proporcion` con `20261118_imprentas_y_requisitos.sql`: crea `imprentas`, IMP-REQ) (18/11, 134 y 72, `integra/18-11` con `20261118_envios_creativo_cliente.sql`: crea `envios_creativo_cliente`, ENVIO-CLIENTE) (18/11, 133 y 71, `integra/18-11` con `20261118_idiomas_servidor_sin_espanol_obligatorio.sql`: solo cambia un CHECK, ninguna tabla) (17/11, 132, `integra/17-11`: las del CRM y `20261117_propuesta_imprenta_visible.sql`) (17/11, 131, `feat/crm-comercial` con `20261117_propuesta_cambios_por_trigger.sql`: el historial de propuestas por trigger, sin tablas) (17/11, 130, con `20261117_crm_oportunidades.sql`: las tres tablas del CRM comercial, ADR 0051) (12/11, 129 y 68, `feat/avisos-por-canal` con `20261112_avisos_por_canal.sql`: crea `avisos_usuario` y la columna `usuarios.telefono_whatsapp`) (09/11, 127, `feat/borrar-usuarios` con `20261109_acciones_sin_fk_usuario.sql`: ninguna tabla ni columna, solo quita una FK) (05/11, 126, `feat/portugues-documentos` con `20261105_idioma_portugues.sql` de P3 del portugués: ninguna columna ni tabla, solo los dos CHECK) (04/11, 125, `integra/idiomas` con `20261103_usuarios_idioma_preferido.sql` de IDIOMA-USUARIO, una columna y ninguna tabla) (03/11, 124, con `20261103_idioma_documentos_por_instancia.sql`, una columna y ninguna tabla) (02/11, 123, con `20261102_moneda_inmutable_por_instancia.sql`, ninguna tabla) (29/10, 122, con `20261029_propuestas_condiciones_vigencia_vendedor.sql`, cinco columnas y ninguna tabla) (29/10, 121, con `20261029_campana_extensiones.sql`, que crea `campana_extensiones`) (22/10, 117 y 64, con `20261022_campana_horario_doohmain.sql`, tres columnas en `campanas`) (22/10, 116 y 64, con `20261022_comercial_negociacion.sql`, que crea las cuatro tablas de Comercial negociación) (21/10, 115 y 60, con `20261021_notificaciones_por_usuario.sql`, que crea `notificaciones_usuario`: esta vez el 60 es una tabla de verdad) (19/10, 114 y 59, con `20261019_cobranza_abono_comprobante.sql`; antes 113) —el «60» que decía aquí el 13/10 era falso:
@@ -85,6 +88,8 @@ archivos:
 >
 > | Migración | Decía | Entró en `main` |
 > |---|---|---|
+> | `20261126_vallas_venta_por_valla.sql` | rama `feat/vallas-venta-por-valla` (VALLAS-VENTA), **aprobada por el dueño para LOCAL el 26/11** (ROJO R3 + R4); servidores pendiente | **Sin publicar.** Tarifas de valla y de grupo, y qué vallas vende un renglón y ocupa una reserva. Ver la sección de abajo |
+> | `20261126_vallas_silencio.sql` | rama `feat/vallas-venta-por-valla`, **aprobada por el dueño para LOCAL el 26/11** (ROJO R3); servidores pendiente | **Sin publicar.** La columna `vallas.silencio` (hueco de la pared). Ver la sección de abajo |
 > | `20261120_z_creatividades_origen.sql` | rama `feat/creativo-origen` (CREA-ORIGEN), **aprobada por el dueño para LOCAL el 20/11** (ROJO R3); servidores pendiente | **Sin publicar.** Quién subió cada creativo: `creatividades.origen`, `subido_por` y `subido_por_nombre`. Ver la sección de abajo |
 > | `20261120_impresion_fecha_especial.sql` | rama `feat/flujo-creativo-impresion` (FLUJO-CREA), **aprobada por el dueño para LOCAL el 20/11** (ROJO R3); servidores pendiente | **Sin publicar.** La columna `ordenes_impresion.fecha_especial`. Ver la sección de abajo |
 > | `20261120_vallas_esquina.sql` | rama `feat/vallas-esquinas`, **aprobada por el dueño para LOCAL el 20/11** (ROJO R3); servidores pendiente | **Sin publicar.** La columna `vallas.dobla` (esquinas). Ver la sección de abajo |
@@ -1510,6 +1515,35 @@ antes de `20261120_propuestas_marca.sql` y no depende de ella; no toca
 `ANTES_DE` (comprobado con `ordenar()`). Vuelta atrás: `drop column if exists`.
 Lo prueba `lib/test/flujo-creativo-impresion.e2e.test.ts` (columna `date`,
 nullable, con comentario). Ver [[02-Backend/operaciones-y-ot]].
+
+## `20261126_vallas_venta_por_valla.sql` — vender por valla y la imagen de cada una (26/11)
+
+`@tipo: esquema`, transaccional e idempotente; ROJO R3 + R4, aprobada por el dueño para
+local. Ensayada dos veces sobre una copia desechable de `spaces_hoy` antes de aplicarla.
+
+- `vallas.tarifa_mensual` y `vallas_grupos.tarifa_mensual` (`numeric(14,2)`, CHECK
+  `>= 0` con nombre): la tarifa de lista de la valla suelta y el **precio único** del
+  grupo `una_imagen`. NULL = no se vende suelta / sin precio único.
+- `unique (id, tenant_id)` en `vallas`, `propuesta_items` y `reservas`
+  (`*_id_tenant_uq`): `id` ya es la llave primaria, no puede fallar por datos.
+- `propuesta_item_vallas` (renglón → vallas que vende) y `reserva_vallas` (reserva →
+  vallas que ocupa, con `creatividad_id`): FK compuestas al renglón/reserva
+  (`cascade`) y a la valla (`restrict`: una valla vendida no se borra). **Sin filas =
+  el sitio entero**, así que nada de lo anterior cambia. RLS fail-closed + FORCE y los
+  GRANT de las demás.
+- `reserva_vallas.creatividad_id` es FK **simple** con `on delete set null`: los
+  creativos se borran de verdad (`creativos-repo.ts:239`) y el `set null (columna)` de
+  una FK compuesta es de PostgreSQL 15. La organización la cuida el código.
+
+El renglón y la reserva siguen siendo uno por sitio: más de cuarenta lugares los leen
+por `sitio_id` y ninguno se toca. Ver [[02-Backend/vallas]] § «Venta por valla».
+
+## `20261126_vallas_silencio.sql` — un hueco en la pared (26/11)
+
+`@tipo: esquema`. `vallas.silencio boolean not null default false`: el cuadro negro del
+boceto del dueño. Ocupa su lugar en la fila; no se vende, no se reserva, no lleva
+imagen ni entra en un grupo (lo hace cumplir el código). Ordena antes que
+`..._venta_por_valla` ('s' < 'v'); ninguna depende de la otra.
 
 ## `20261120_vallas_esquina.sql` — la pared dobla después de una valla (20/11)
 

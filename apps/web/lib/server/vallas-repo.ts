@@ -43,6 +43,16 @@ export const CATEGORIA_NO_ENCONTRADA = 'Categoría de competencia no encontrada'
 export const CATEGORIA_DUPLICADA = 'Ya existe una categoría de competencia con ese nombre'
 /** Decisión del dueño (19/11): el catálogo de competencia es del Dueño. */
 export const SOLO_DUENO_COMPETENCIA = 'Solo el Dueño puede editar las marcas que compiten'
+/**
+ * Dueño, 26/11: «un grupo es el sitio de vallas» — 4 vallas usadas como 2
+ * imágenes son un sitio de 2. Antes solo se AVISABA (`problemasDeGrupo`,
+ * grupo-varios-sitios); desde que el grupo tiene precio único, un grupo que
+ * cruzara sitios no tendría renglón de propuesta donde cobrarse.
+ */
+export const GRUPO_VARIOS_SITIOS = 'Un grupo de vallas tiene que estar en un solo sitio'
+export const SILENCIO_EN_GRUPO = 'Un silencio no puede ir en un grupo: no lleva imagen'
+/** El `restrict` de `propuesta_item_vallas` / `reserva_vallas` (26/11). */
+export const VALLA_VENDIDA = 'Esa valla ya está en una propuesta o una campaña: dala de baja en lugar de borrarla'
 
 const num = (x: unknown): number | null => (x == null ? null : Number(x))
 
@@ -61,6 +71,10 @@ export function rowToValla(r: any): Valla {
     // Esquina (20/11, `20261120_vallas_esquina.sql`). `?? null` también cubre
     // una base sin la columna: `select *` no la trae y la valla sale recta.
     dobla: (r.dobla as Dobla | null | undefined) ?? null,
+    // Silencio y tarifa (26/11). Mismo criterio: una base sin las columnas
+    // devuelve una valla normal y sin tarifa.
+    silencio: r.silencio === true,
+    tarifaMensual: num(r.tarifa_mensual),
   }
 }
 
@@ -74,6 +88,7 @@ export function rowToGrupo(r: any): GrupoVallas {
     alto: num(r.alto_m),
     notas: r.notas ?? null,
     activo: r.activo !== false,
+    tarifaMensual: num(r.tarifa_mensual),
   }
 }
 
@@ -198,15 +213,22 @@ export type DatosValla = {
   activo?: boolean
   /** Después de esta valla la pared dobla (esquina); null = recta. */
   dobla?: Dobla | null
+  /** Hueco de la pared (26/11). */
+  silencio?: boolean
+  /** Tarifa de lista mensual de la valla suelta (26/11); null = sin tarifa. */
+  tarifaMensual?: number | null
 }
 
 export async function crearValla(d: DatosValla): Promise<Valla> {
   if (!(await sitioEsMio(d.sitioId))) throw new VallaError(SITIO_AJENO, 400)
   try {
     const rows = await q(
-      `insert into vallas (tenant_id, sitio_id, numero, ancho_m, alto_m, cara, notas, dobla)
-       values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
-      [await tenantActual(), d.sitioId, normalizarNumero(d.numero), d.ancho, d.alto, d.cara ?? null, d.notas ?? null, d.dobla ?? null],
+      `insert into vallas (tenant_id, sitio_id, numero, ancho_m, alto_m, cara, notas, dobla, silencio, tarifa_mensual)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
+      [
+        await tenantActual(), d.sitioId, normalizarNumero(d.numero), d.ancho, d.alto, d.cara ?? null, d.notas ?? null, d.dobla ?? null,
+        d.silencio === true, d.silencio ? null : (d.tarifaMensual ?? null),
+      ],
     )
     return rowToValla(rows[0])
   } catch (e) {
@@ -218,6 +240,26 @@ export async function crearValla(d: DatosValla): Promise<Valla> {
 
 export async function actualizarValla(id: string, d: Partial<DatosValla>): Promise<Valla | null> {
   if (d.sitioId !== undefined && !(await sitioEsMio(d.sitioId))) throw new VallaError(SITIO_AJENO, 400)
+  // Un silencio no se vende: su tarifa se borra.
+  if (d.silencio === true) d = { ...d, tarifaMensual: null }
+  // Si cambia de sitio o pasa a silencio estando en un grupo, el grupo dejaría
+  // de cumplir sus reglas (un solo sitio; sin silencios).
+  if (d.sitioId !== undefined || d.silencio === true) {
+    const actual = await q1<{ grupo_id: string | null; sitio_id: string }>(
+      'select grupo_id, sitio_id from vallas where id = $1 and tenant_id = $2',
+      [id, await tenantActual()],
+    )
+    if (actual?.grupo_id) {
+      if (d.silencio === true) throw new VallaError(SILENCIO_EN_GRUPO, 400)
+      if (d.sitioId !== undefined && d.sitioId !== actual.sitio_id) {
+        const otras = await q1<{ n: number }>(
+          'select count(*)::int as n from vallas where tenant_id = $1 and grupo_id = $2 and id <> $3',
+          [await tenantActual(), actual.grupo_id, id],
+        )
+        if ((otras?.n ?? 0) > 0) throw new VallaError(GRUPO_VARIOS_SITIOS, 400)
+      }
+    }
+  }
   const cols: [keyof DatosValla, string, (v: any) => unknown][] = [
     ['sitioId', 'sitio_id', (v) => v],
     ['numero', 'numero', (v) => normalizarNumero(v)],
@@ -227,6 +269,8 @@ export async function actualizarValla(id: string, d: Partial<DatosValla>): Promi
     ['notas', 'notas', (v) => v],
     ['activo', 'activo', (v) => v],
     ['dobla', 'dobla', (v) => v],
+    ['silencio', 'silencio', (v) => v],
+    ['tarifaMensual', 'tarifa_mensual', (v) => v],
   ]
   const vals: unknown[] = [id, await tenantActual()]
   const sets: string[] = []
@@ -248,8 +292,15 @@ export async function actualizarValla(id: string, d: Partial<DatosValla>): Promi
 }
 
 export async function borrarValla(id: string): Promise<boolean> {
-  const rows = await q('delete from vallas where id = $1 and tenant_id = $2 returning id', [id, await tenantActual()])
-  return rows.length > 0
+  try {
+    const rows = await q('delete from vallas where id = $1 and tenant_id = $2 returning id', [id, await tenantActual()])
+    return rows.length > 0
+  } catch (e) {
+    // Vendida o reservada (`restrict`, 26/11): borrarla dejaría a la campaña
+    // sin saber dónde estaba. Un 409 que lo dice, no un 500.
+    if (esFkRota(e)) throw new VallaError(VALLA_VENDIDA)
+    throw e
+  }
 }
 
 // ─── Grupos ────────────────────────────────────────────────────────────────
@@ -263,14 +314,19 @@ export type DatosGrupo = {
   notas?: string | null
   activo?: boolean
   vallaIds?: string[]
+  /** Precio único mensual (solo tiene sentido en una_imagen; 26/11). */
+  tarifaMensual?: number | null
 }
 
 /** Deja en el grupo EXACTAMENTE estas vallas, en este orden. */
 async function fijarMiembros(c: PoolClient, tenant: string | null, grupoId: string, vallaIds: string[]) {
   const unicas = [...new Set(vallaIds)]
   if (unicas.length) {
-    const mias = await c.query('select id from vallas where tenant_id = $1 and id = any($2::uuid[])', [tenant, unicas])
+    const mias = await c.query('select id, sitio_id, silencio from vallas where tenant_id = $1 and id = any($2::uuid[])', [tenant, unicas])
     if (mias.rowCount !== unicas.length) throw new VallaError(VALLAS_AJENAS, 400)
+    // Dueño, 26/11: un grupo vive en UN sitio, y un silencio no lleva imagen.
+    if (new Set(mias.rows.map((v) => v.sitio_id)).size > 1) throw new VallaError(GRUPO_VARIOS_SITIOS, 400)
+    if (mias.rows.some((v) => v.silencio === true)) throw new VallaError(SILENCIO_EN_GRUPO, 400)
   }
   await c.query(
     `update vallas set grupo_id = null, posicion = null
@@ -287,9 +343,9 @@ export async function crearGrupo(d: DatosGrupo): Promise<GrupoVallas> {
   try {
     return await withTenantTx(async (c) => {
       const r = await c.query(
-        `insert into vallas_grupos (tenant_id, numero, nombre, modo, ancho_m, alto_m, notas)
-         values ($1,$2,$3,$4,$5,$6,$7) returning *`,
-        [tenant, normalizarNumero(d.numero), d.nombre ?? null, d.modo, d.ancho ?? null, d.alto ?? null, d.notas ?? null],
+        `insert into vallas_grupos (tenant_id, numero, nombre, modo, ancho_m, alto_m, notas, tarifa_mensual)
+         values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
+        [tenant, normalizarNumero(d.numero), d.nombre ?? null, d.modo, d.ancho ?? null, d.alto ?? null, d.notas ?? null, d.tarifaMensual ?? null],
       )
       if (d.vallaIds) await fijarMiembros(c, tenant, r.rows[0].id, d.vallaIds)
       return rowToGrupo(r.rows[0])
@@ -310,6 +366,7 @@ export async function actualizarGrupo(id: string, d: Partial<DatosGrupo>): Promi
     ['alto', 'alto_m', (v) => v],
     ['notas', 'notas', (v) => v],
     ['activo', 'activo', (v) => v],
+    ['tarifaMensual', 'tarifa_mensual', (v) => v],
   ]
   try {
     return await withTenantTx(async (c) => {
@@ -497,7 +554,8 @@ export async function contextoParaVerificar(
 ): Promise<ContextoVallas> {
   const tenant = await tenantActual()
   const { vallas, grupos } = await listarVallasYGrupos()
-  const activas = vallas.filter((v) => v.activo)
+  // Un silencio (26/11) no es valla: no se ocupa ni compite.
+  const activas = vallas.filter((v) => v.activo && !v.silencio)
   const pedidas = new Set(c.vallaIds ?? [])
   const sitiosPedidos = new Set(c.sitioIds ?? [])
   const vallaIds = activas.filter((v) => pedidas.has(v.id) || sitiosPedidos.has(v.sitioId)).map((v) => v.id)

@@ -270,3 +270,34 @@ describe('plano con acciones', () => {
     expect(flecha(c, 'Mover V-003 a la derecha').deshabilitado).toBe(true) // orilla de la fila
   })
 })
+
+// ============================================================================
+//  SILENCIO (boceto del dueño, 26/11): el cuadro NEGRO, sin número y sin
+//  tocarse. Ocupa su lugar: la valla de después queda a un paso más.
+// ============================================================================
+describe('el silencio en el dibujo', () => {
+  async function pintarConSilencio() {
+    const { PlanoDeSitio } = await import('./PlanoVallas')
+    const [sitio] = armarPlano({
+      vallas: [v({ id: 's1', numero: 'S-001' }), v({ id: 's2', numero: 'S-002', silencio: true }), v({ id: 's3', numero: 'S-003' })],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [],
+    })
+    return renderToStaticMarkup(createElement(ProveedorIdioma, { idioma: 'es' as Idioma }, createElement(PlanoDeSitio, { sitio })))
+  }
+
+  it('negro, con su aria-label, y la valla de después a dos pasos de la primera', async () => {
+    const html = await pintarConSilencio()
+    expect(html).toMatch(/role="img" data-silencio="" aria-label="Silencio \(espacio sin valla\)"/)
+    const x = (n: string) => Number(html.match(new RegExp(`data-cuadro="${n}"[^>]*style="left:(\\d+)px`))![1])
+    const silencio = Number(html.match(/data-silencio=""[^>]*style="left:(\d+)px/)![1])
+    expect(silencio - x('S-001')).toBe(x('S-003') - silencio)
+  })
+
+  it('NEGATIVO · ni número, ni botón: no se toca ni se elige', async () => {
+    const html = await pintarConSilencio()
+    expect(html).not.toContain('>S-002<')
+    expect(html).not.toContain('data-cuadro="S-002"')
+  })
+})
