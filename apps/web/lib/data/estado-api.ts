@@ -155,6 +155,8 @@ export async function borrarNotificacionApi(id: string): Promise<void> {
 export async function crearPropuestaApi(input: {
   clienteId?: string | null
   agenciaId?: string | null
+  /** BONIFICACION (26/11) · la campaña pagada a la que bonifica. */
+  bonificaCampanaId?: string | null
   nombre: string
   comisionPct?: number
   fechaInicio: string

@@ -144,6 +144,9 @@ const repo = vi.hoisted(() => {
   return {
     PropuestaError,
     PropuestaCeroError,
+    // BONIFICACION (26/11) · la puerta de aprobar pregunta si es bonificación: aquí no lo es.
+    esBonificacion: async () => false,
+    BONIFICACION_SOLO_MANDO: 'Solo el Dueño o un Administrador aprueban una bonificación',
     CodigoPendienteError,
     TopeVigenteError,
     cambiarEstatusPropuesta: vi.fn(),

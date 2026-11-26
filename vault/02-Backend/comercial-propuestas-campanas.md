@@ -4,6 +4,9 @@ estado: verificado
 actualizado: 2026-11-26
 tags: [backend, comercial, propuestas, campanas, amarillo, precio, extension, contrato]
 archivos:
+  - db/migrations/20261127_propuestas_bonificacion.sql
+  - apps/web/components/demo/propuestas/LigaBonificacion.tsx
+  - apps/web/lib/test/bonificacion.e2e.test.ts
   - apps/web/lib/vallas/venta.ts
   - apps/web/lib/test/vallas-venta-propuesta.e2e.test.ts
   - db/migrations/20261120_propuestas_marca.sql
@@ -126,6 +129,47 @@ Cliente → Propuesta (folio, ítems, comisión) → aprobada
 Desde el 07/10 la campaña nacida de una propuesta lleva **el folio de la
 propuesta** (`PR-2026-0042`), y cada extensión le suma un tramo: `.1`, `.2`…
 Ver «CPS, CPM y el folio de venta» más abajo.
+
+## Bonificación (26/11, rama `feat/bonificacion`, SIN FUSIONAR)
+
+Lo pidió el dueño al ver la pantalla de la competencia («Negocio: VENTA» y una
+campaña «… BONIFICACION»). Decidió: **puede llevar precio**, va **ligada
+obligatoriamente a una campaña pagada**, **solo el Dueño o un Admin la aprueban** y
+en lo comercial **cuenta aparte**.
+
+- **Dato**: una columna, `propuestas.bonifica_campana_id`
+  (`20261127_propuestas_bonificacion.sql`, R3 + R4, solo local). NULL = venta; con
+  valor = bonificación de esa campaña. FK compuesta `(bonifica_campana_id,
+  tenant_id)` con `restrict`: la campaña pagada no se borra mientras tenga
+  bonificaciones. La campaña que nace de una bonificación lo sabe por
+  `campanas.propuesta_id`.
+- **Al crear** (`crearSchema.bonificaCampanaId`; `revisarCampanaBonificada` en
+  `propuestas-repo.ts`, dentro de la transacción): la campaña tiene que existir en la
+  organización (si no 404), no estar CANCELADA, no ser ella misma una bonificación y
+  ser del MISMO cliente que la propuesta (409 en los tres).
+- **Al aprobar** (`PATCH /api/propuestas/[id]`): una bonificación la aprueba solo
+  `esMando` (DUENO o ADMINISTRADOR); el resto, 403 «Solo el Dueño o un Administrador
+  aprueban una bonificación». La liga pública no la acepta
+  (`aceptarPropuestaPublica`, 409). Una venta sigue igual.
+- **Fuera de lo comercial**: `funnelPropuestas` (`lib/data/derive.ts`, embudo y tasa
+  histórica), `dashboardMetrics.valorTentativo`, `pipelineComercial`
+  (`components/demo/inicio/indicadores.ts`), el resumen por periodo
+  (`propuestas-resumen-controller.ts`) y el conteo diario (`filasConteoDiario`).
+  El resumen devuelve aparte `bonificaciones: { aprobadas, valorLista, cobrado }`
+  (valor de lista = tarifa calculada × cantidad de sus renglones) y el Tablero lo
+  pinta en su propia línea.
+- **Lo que NO se filtra, a propósito**: reservas, facturas, cobranza y el ingreso de
+  Finanzas (es dinero real si la bonificación cobra), y el reporte de rentabilidad
+  por pantalla/vendedor (`reportes-repo.ts` / `lib/data/reportes.ts`), que mide
+  ingreso; queda como decisión pendiente si ahí también debe ir aparte. No hay
+  comisión de vendedor en el sistema: `comision_pct` es la de la agencia, y es precio.
+- **Las fichas se nombran**: `LigaBonificacion.tsx` — la propuesta dice «Bonificación
+  de la campaña …» y la campaña pagada lista sus bonificaciones (y la que nació de una
+  bonificación dice de cuál).
+- **Probado**: e2e `bonificacion` (8: crear, los cinco negativos de la liga, el 403
+  del vendedor y el Dueño que sí, la venta normal intacta, la liga pública 409, el
+  resumen y el conteo, el restrict, aislamiento). **Mutada**: sin la puerta de mando,
+  el 403 se pone en rojo.
 
 ## Renglones que venden vallas (26/11)
 

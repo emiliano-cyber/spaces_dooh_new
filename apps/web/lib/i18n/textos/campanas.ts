@@ -29,6 +29,8 @@
 // ============================================================================
 
 export const ES_CAMPANAS = {
+  'campanas.bonificacion.es-de': 'Esta campaña es una bonificación de',
+  'campanas.bonificacion.tiene': 'Bonificaciones de esta campaña:',
   // ── Comun ──
   'campanas.comun.campana': 'Campaña',
   'campanas.comun.ver-menos': 'Ver menos',
@@ -552,6 +554,8 @@ export type ClaveCampanas = keyof typeof ES_CAMPANAS
 // sin espacio («50% delivered»). Glosario en `vault/03-Frontend/idiomas-es-en.md`
 // §11; los terminos nuevos de este lote estan en su subseccion.
 export const EN_CAMPANAS: Record<ClaveCampanas, string> = {
+  'campanas.bonificacion.es-de': 'This campaign is a bonus for',
+  'campanas.bonificacion.tiene': 'Bonuses for this campaign:',
   'campanas.comun.campana': 'Campaign',
   'campanas.comun.ver-menos': 'Show less',
   'campanas.comun.ver-todas': 'Show all ({n})',
@@ -1067,6 +1071,8 @@ export const EN_CAMPANAS: Record<ClaveCampanas, string> = {
 //    millar y coma decimal, con su ejemplo «212.500,50».
 //  · Las comillas del nombre de un creativo son las caporali: «{nombre}».
 export const IT_CAMPANAS: Record<ClaveCampanas, string> = {
+  'campanas.bonificacion.es-de': 'Questa campagna è un omaggio per',
+  'campanas.bonificacion.tiene': 'Omaggi di questa campagna:',
   // ── Comun ──
   'campanas.comun.campana': 'Campagna',
   'campanas.comun.ver-menos': 'Mostra meno',
@@ -1567,6 +1573,8 @@ export const IT_CAMPANAS: Record<ClaveCampanas, string> = {
 // van iguales, salvo dos claves de la galeria que siguen el glosario
 // («comprovação»): gana el lote.
 export const PT_CAMPANAS: Record<ClaveCampanas, string> = {
+  'campanas.bonificacion.es-de': 'Esta campanha é uma bonificação de',
+  'campanas.bonificacion.tiene': 'Bonificações desta campanha:',
   // ── Comun ──
   'campanas.comun.campana': 'Campanha',
   'campanas.comun.ver-menos': 'Ver menos',

@@ -24,6 +24,12 @@ export interface FilaPropuestaResumen {
   vendedor: string | null
   /** Neto congelado al aprobar (`snapshot_economico.neto`), sin IVA. */
   venta: number | null
+  /**
+   * BONIFICACION (26/11) · es una bonificación: no cuenta en lo comercial y
+   * viaja aparte con lo que vale a precio de lista (`valorLista`).
+   */
+  bonificacion: boolean
+  valorLista: number | null
 }
 
 export interface ItemAprobadoResumen {
@@ -52,7 +58,15 @@ export async function filasPropuestasResumen(soloDe: string | null = null): Prom
               p.vendedor_nombre,
               -- P19 (29/10) · si el usuario se borró, el nombre congelado.
               coalesce(u.nombre, p.vendedor_nombre) as vendedor,
-              (p.snapshot_economico->>'neto')::numeric as venta
+              (p.snapshot_economico->>'neto')::numeric as venta,
+              -- BONIFICACION (26/11) · y lo que vale a precio de lista (la
+              -- tarifa calculada de cada renglón por su cantidad; sin tarifa
+              -- calculada, la que se puso).
+              (p.bonifica_campana_id is not null) as bonificacion,
+              case when p.bonifica_campana_id is not null then
+                (select coalesce(sum(coalesce(i.tarifa_calculada, i.tarifa_unitaria, 0) * coalesce(i.cantidad, 1)), 0)
+                   from propuesta_items i where i.propuesta_id = p.id and i.tenant_id = p.tenant_id)
+              end as valor_lista
          from propuestas p
          -- El nombre de quien vende, con el tenant como segunda capa: un id de
          -- usuario de otra organización no le pone nombre a una de ésta.
@@ -86,6 +100,8 @@ export async function filasPropuestasResumen(soloDe: string | null = null): Prom
       vendedorId: r.usuario_id ?? (r.vendedor_nombre ? PREFIJO_BAJA + r.vendedor_nombre : null),
       vendedor: r.vendedor ?? null,
       venta: r.venta != null ? Number(r.venta) : null,
+      bonificacion: r.bonificacion === true,
+      valorLista: r.valor_lista != null ? Number(r.valor_lista) : null,
     })),
     items: items.map((r) => ({
       propuestaId: r.propuesta_id,
@@ -168,6 +184,8 @@ export async function filasConteoDiario(f: {
          left join usuarios u on u.id = p.usuario_id and u.tenant_id = p.tenant_id
         where p.tenant_id = $1
           and ($5::uuid is null or p.usuario_id = $5::uuid)
+          -- BONIFICACION (26/11) · no es venta: no cuenta en el conteo.
+          and p.bonifica_campana_id is null
      )
      select estatus, usuario_id, vendedor_nombre, vendedor,
             to_char(creada, 'YYYY-MM-DD') as creada,

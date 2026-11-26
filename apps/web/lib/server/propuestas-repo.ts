@@ -3,6 +3,8 @@ import { DescuentoSobreTope, descuentoDePropuestaDentroDelTope, mensajeTopeVigen
 import { topeDescuentoDelTenant, vigenciaPropuestaDelTenant } from './config-repo'
 import { randomBytes } from 'crypto'
 import { q, q1, pool, fijarTenant, fijarTenantExplicito, qConTenant, qRaw1 } from './db'
+import type { PoolClient } from 'pg'
+import { AppError } from './errores'
 import { tenantActual } from './tenant'
 import { usuarioActual } from './auth'
 import { folioDocumento } from './folios'
@@ -286,6 +288,10 @@ function armarPropuesta(p: any, items: any[]) {
     vendedorNombre: p.vendedor_nombre ?? null,
     // ADR 0051 · la oportunidad del CRM a la que responde, si se ligó.
     oportunidadId: p.oportunidad_id ?? null,
+    // BONIFICACION (dueño, 26/11) · la campaña pagada a la que bonifica; null =
+    // venta normal. Con valor, no cuenta en lo comercial (embudo, resumen,
+    // conteo, vendedor) y solo el Dueño o un Admin la aprueban.
+    bonificaCampanaId: p.bonifica_campana_id ?? null,
     // PROP-COMPLETA (29/10) · las condiciones de ESTA propuesta y hasta cuándo
     // se puede aceptar. `vencida` sale de `lib/propuesta-vigencia.ts`, la misma
     // función que usa la liga pública para negarse a aceptar.
@@ -977,7 +983,7 @@ export async function aceptarPropuestaPublica(
   const p = (
     await qConTenant<any>(
       tenantId,
-      `select id, tenant_id, folio, nombre, estatus, aceptado_en, aceptado_por,
+      `select id, tenant_id, folio, nombre, estatus, aceptado_en, aceptado_por, bonifica_campana_id,
               to_char(vigente_hasta, 'DD/MM/YYYY') as vigente_hasta_txt,
               (vigente_hasta < $2::date) as vencida
          from propuestas where token_publico = $1 limit 1`,
@@ -998,6 +1004,12 @@ export async function aceptarPropuestaPublica(
   }
   if (p.estatus === 'BORRADOR') {
     throw new PropuestaError('Esta propuesta todavía no está disponible para aceptar')
+  }
+  // BONIFICACION (dueño, 26/11) · una bonificación la aprueban el Dueño o un
+  // Admin, no el cliente por la liga: aceptarla aquí la aprobaría por la puerta
+  // de atrás.
+  if (p.bonifica_campana_id) {
+    throw new PropuestaError(BONIFICACION_LA_APRUEBA_LA_EMPRESA)
   }
   if (p.estatus === 'RECHAZADA') {
     throw new PropuestaError('Esta propuesta ya no está vigente')
@@ -1220,6 +1232,8 @@ export interface PropuestaInput {
   // usar NO viaja aquí: lo decide el controller (`soloDeOportunidad`).
   oportunidadId?: string | null
   agenciaId?: string | null
+  /** BONIFICACION (26/11) · la campaña pagada a la que bonifica; null = venta. */
+  bonificaCampanaId?: string | null
   nombre: string
   comisionPct?: number
   fechaInicio: string
@@ -1409,11 +1423,17 @@ export async function crearPropuesta(
         client, tenantProp, input.oportunidadId, input.clienteId ?? null, opts.soloDeOportunidad ?? null,
       )
     }
+    // BONIFICACION · la campaña bonificada, revisada con ESTE cliente de
+    // transacción: de esta organización, viva, pagada (no otra bonificación)
+    // y del mismo cliente que la propuesta.
+    if (input.bonificaCampanaId) {
+      await revisarCampanaBonificada(client, tenantProp, input.bonificaCampanaId, input.clienteId ?? null)
+    }
     const prop = (
       await client.query(
-        `insert into propuestas (folio, cliente_id, agencia_id, nombre, comision_pct, notas, token_publico, usuario_id, vendedor_nombre, condiciones, tenant_id, oportunidad_id, marca)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning *`,
-        [await folio(), input.clienteId ?? null, input.agenciaId ?? null, input.nombre, input.comisionPct ?? 0, input.notas ?? null, tokenPublico(), vendedorId, vendedor?.nombre ?? null, plantilla, tenantProp, input.oportunidadId ?? null, input.marca?.trim() || null],
+        `insert into propuestas (folio, cliente_id, agencia_id, nombre, comision_pct, notas, token_publico, usuario_id, vendedor_nombre, condiciones, tenant_id, oportunidad_id, marca, bonifica_campana_id)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning *`,
+        [await folio(), input.clienteId ?? null, input.agenciaId ?? null, input.nombre, input.comisionPct ?? 0, input.notas ?? null, tokenPublico(), vendedorId, vendedor?.nombre ?? null, plantilla, tenantProp, input.oportunidadId ?? null, input.marca?.trim() || null, input.bonificaCampanaId ?? null],
       )
     ).rows[0]
     // Siempre asociar la agencia con el cliente: si la propuesta lleva cliente y
@@ -1880,6 +1900,51 @@ export async function actualizarPropuesta(
 // S1-2: aprobar una propuesta con Total $0 (p. ej. descuento 100%) exige
 // confirmación explícita. El route la mapea a un aviso; el UI reconfirma.
 export class PropuestaCeroError extends PropuestaError {}
+
+// ─── BONIFICACIÓN (dueño, 26/11) ─────────────────────────────────────────────
+// Literales: pasan por el catálogo de errores del servidor.
+export const BONIFICACION_CAMPANA_NO_EXISTE = 'Esa campaña no existe'
+export const BONIFICACION_CAMPANA_CANCELADA = 'No se bonifica una campaña cancelada'
+export const BONIFICACION_DE_BONIFICACION = 'Una bonificación se liga a una campaña pagada, no a otra bonificación'
+export const BONIFICACION_OTRO_CLIENTE = 'La bonificación tiene que ser para el mismo cliente que la campaña'
+export const BONIFICACION_LA_APRUEBA_LA_EMPRESA = 'Esta propuesta es una bonificación: la aprueba la empresa, no se acepta por la liga'
+export const BONIFICACION_SOLO_MANDO = 'Solo el Dueño o un Administrador aprueban una bonificación'
+
+/**
+ * La campaña a la que bonifica una propuesta: de esta organización (y
+ * `tenant_id` además de la RLS), no cancelada, PAGADA —no nacida de otra
+ * bonificación— y del mismo cliente que la propuesta (la propuesta tiene que
+ * llevar cliente). Lanza AppError con lo que hay que corregir.
+ */
+export async function revisarCampanaBonificada(
+  client: PoolClient,
+  tenant: string | null,
+  campanaId: string,
+  clienteDePropuesta: string | null,
+): Promise<void> {
+  const { rows } = await client.query(
+    `select c.cliente_id, c.estado_comercial::text as estado,
+            (p.bonifica_campana_id is not null) as es_bonificacion
+       from campanas c
+       left join propuestas p on p.id = c.propuesta_id and p.tenant_id = c.tenant_id
+      where c.id = $1 and c.tenant_id = $2`,
+    [campanaId, tenant],
+  )
+  const c = rows[0]
+  if (!c) throw new AppError(BONIFICACION_CAMPANA_NO_EXISTE, 404)
+  if (c.estado === 'CANCELADA') throw new AppError(BONIFICACION_CAMPANA_CANCELADA, 409)
+  if (c.es_bonificacion) throw new AppError(BONIFICACION_DE_BONIFICACION, 409)
+  if (!clienteDePropuesta || String(c.cliente_id) !== clienteDePropuesta) throw new AppError(BONIFICACION_OTRO_CLIENTE, 409)
+}
+
+/** ¿Es una bonificación? (para la puerta de aprobar). null si no existe. */
+export async function esBonificacion(id: string): Promise<boolean | null> {
+  const r = await q1<{ b: boolean }>(
+    'select (bonifica_campana_id is not null) as b from propuestas where id = $1 and tenant_id = $2',
+    [id, await tenantActual()],
+  )
+  return r ? r.b : null
+}
 
 // PROP-COMPLETA (29/10) · aceptar por la liga una propuesta vencida. Es un
 // `PropuestaError` para que la ruta pública lo conteste 409 como los demás.

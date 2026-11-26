@@ -167,6 +167,9 @@ const crearSchema = z
     notas: z.string().nullish(),
     // ADR 0051 §3 · opcional; quién puede usarla lo decide la ruta.
     oportunidadId: z.string().uuid().nullish(),
+    // BONIFICACION (dueño, 26/11) · la campaña pagada a la que bonifica. La
+    // revisa el repo (`revisarCampanaBonificada`); aprobarla es solo de mando.
+    bonificaCampanaId: z.string().uuid().nullish(),
     // PROP-MARCA (20/11) · la marca que se anuncia, para la competencia de
     // marcas de Vallas. Opcional: vacía → null, que es «cuenta el cliente».
     marca: marcaPropuesta,

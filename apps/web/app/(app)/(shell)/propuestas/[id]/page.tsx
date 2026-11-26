@@ -13,6 +13,7 @@ import { etiquetaCalculadora } from '@/lib/calculadora-spots'
 import { AvisoFranjaCMS } from '@/components/demo/rejilla/AvisoFranjaCMS'
 import { useEffect, useState } from 'react'
 import { listarVallasApi } from '@/lib/data/vallas-api'
+import { BonificacionDePropuesta } from '@/components/demo/propuestas/LigaBonificacion'
 import Link from 'next/link'
 import { rutaListaPropuestas } from '@/components/demo/crm/PestanasCrm'
 import { useRouter } from 'next/navigation'
@@ -448,6 +449,9 @@ export default function PropuestaDetallePage({ params }: { params: { id: string 
           </>
         )}
       </div>
+
+      {/* BONIFICACION (dueño, 26/11) · a qué campaña pagada bonifica. */}
+      <BonificacionDePropuesta bonificaCampanaId={p.bonificaCampanaId} />
 
       {/* Encabezado: nombre de la campaña/propuesta + estatus + acciones */}
       <div className="flex flex-wrap items-start justify-between gap-3">

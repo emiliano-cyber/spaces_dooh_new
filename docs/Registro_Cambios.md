@@ -33,6 +33,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Propuestas: bonificaciones (en una rama aparte, sin publicar)
+
+- Una propuesta nueva puede marcarse como **bonificación de una campaña pagada** del mismo cliente (la que compensa o premia). Puede llevar precio.
+- **Solo el Dueño o un Administrador la aprueban**; un vendedor puede proponerla. El cliente no la puede aceptar por la liga.
+- **No cuenta como venta**: no entra en el embudo, la tasa de cierre, lo ganado por vendedor ni el conteo diario. En el resumen de Propuestas sale aparte, con lo que vale a precio de lista y lo que se cobra. Lo que cobre sí se factura y entra en Finanzas.
+- La ficha de la propuesta dice a qué campaña bonifica, y la ficha de la campaña pagada lista sus bonificaciones.
+
+---
+
 ## 2026-11-26 · Vallas: una valla no se vende dos veces, y la imprenta ve qué imprimir en cada una
 
 - **Dos campañas pueden compartir un sitio de vallas** si toman vallas distintas. Mientras al sitio le queden vallas libres, sigue apareciendo disponible.

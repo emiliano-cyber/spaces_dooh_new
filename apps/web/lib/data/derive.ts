@@ -648,7 +648,8 @@ export function dashboardMetrics(state: DemoState, hoy: Date = new Date(), idiom
   // el NETO, no el `total`: «Confirmadas» suma `reservas.precio`, que es ese
   // mismo neto repartido por pantalla (`propuestas-repo.ts`, `porSitio`); con
   // el total, con IVA, la barra tentativa saldría un 16 % más alta sin serlo.
-  const abiertas = (state.propuestas ?? []).filter((p) => p.estatus === 'BORRADOR' || p.estatus === 'ENVIADA')
+  // BONIFICACION (26/11) · una bonificación no es venta en negociación.
+  const abiertas = (state.propuestas ?? []).filter((p) => (p.estatus === 'BORRADOR' || p.estatus === 'ENVIADA') && !p.bonificaCampanaId)
   const valorTentativo = abiertas.reduce((s, p) => s + (Number(p.neto) || 0), 0)
 
   // Impresión: costo de producir la lona por cada orden de impresión CREADA EN
@@ -1133,6 +1134,9 @@ export interface FunnelPropuestas {
 export function funnelPropuestas(props: Propuesta[]): FunnelPropuestas {
   let borrador = 0, enviadas = 0, aprobadas = 0, rechazadas = 0
   let pipelineValue = 0, ganadoValue = 0, perdidoValue = 0
+  // BONIFICACION (dueño, 26/11) · una bonificación no es venta: no entra en el
+  // embudo, ni en lo ganado, ni en la tasa de cierre.
+  props = props.filter((p) => !p.bonificaCampanaId)
   for (const p of props) {
     switch (p.estatus) {
       case 'BORRADOR': borrador++; pipelineValue += p.total; break
