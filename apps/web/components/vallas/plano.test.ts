@@ -10,9 +10,11 @@ import type { Valla, GrupoVallas } from '@/lib/vallas/tipos'
 //  PLANO DE LAS VALLAS (dueño, 20/11) · se rinde el componente REAL, en los
 //  cuatro idiomas, con el boceto que aprobó el dueño:
 //
-//    Sitio: Periférico Sur 4500
-//    │ V-001 6x3 Libre │ V-002 6x3 Pepsi │ V-003 12x3 Libre │
-//    └─ G-001 (una imagen) ─┘
+//    Sitio: Periférico Sur 4500          (boceto del dueño, 26/11)
+//    ┌──┬──┬──┐
+//    │P1│P2│P3│   P1, P2, P3 = Pepsi
+//    └──┴──┴──┘   G-001 (Una sola imagen) · V-001, V-002
+//    V-001 V-002 V-003
 //
 //  (Aquí las reservas son por sitio: con Pepsi, el sitio entero sale ocupado.)
 // ============================================================================
@@ -74,18 +76,17 @@ async function pintar(idioma: Idioma, ocupado: boolean): Promise<string> {
 const escapar = (s: string) => s.replace(/'/g, '&#x27;')
 
 describe.each(['es', 'en', 'it', 'pt'] as Idioma[])('el plano de un sitio en %s', (idioma) => {
-  it('dice el sitio, cada número con su medida y «Libre» en TEXTO (no solo color)', async () => {
+  it('dice el sitio y cada número FUERA del cuadro; la medida va en el aria-label, no dibujada', async () => {
     const html = await pintar(idioma, false)
     expect(html).toContain(escapar(TEXTO[idioma].sitio))
-    for (const n of ['V-001', 'V-002', 'V-003']) expect(html).toContain(`>${n}<`)
-    expect(html).toContain('>6 × 3 m<')
-    expect(html).toContain('>12 × 3 m<')
-    expect(html.split(`>${TEXTO[idioma].libre}<`).length - 1).toBe(3)
+    for (const n of ['V-001', 'V-002', 'V-003']) expect(html).toMatch(new RegExp(`<span aria-hidden="true"[^>]*>${n}</span>`))
+    expect(html).not.toContain('>6 × 3 m<')
   })
 
-  it('marca el grupo con su número y su modo', async () => {
+  it('marca el grupo con su número y su modo (marco y leyenda)', async () => {
     const html = await pintar(idioma, false)
-    expect(html).toContain(escapar(TEXTO[idioma].modo))
+    expect(html).toContain(`role="group" aria-label="${escapar(TEXTO[idioma].modo)}"`)
+    expect(html.split(escapar(TEXTO[idioma].modo)).length - 1).toBeGreaterThanOrEqual(2)
   })
 
   it('cada cuadro lleva aria-label con número, medida y estado', async () => {
@@ -93,20 +94,30 @@ describe.each(['es', 'en', 'it', 'pt'] as Idioma[])('el plano de un sitio en %s'
     expect(await pintar(idioma, true)).toContain(`aria-label="${escapar(TEXTO[idioma].ocupada)}"`)
   })
 
-  it('ocupado: la primera marca y «+n»', async () => {
+  it('ocupado: el código de la marca adentro (P1, P2, P3) y la leyenda «P1, P2, P3 = Pepsi»', async () => {
     const html = await pintar(idioma, true)
-    expect(html).toContain('>Pepsi<')
-    expect(html).toContain('>+1<')
-    expect(html).not.toContain(`>${TEXTO[idioma].libre}<`)
+    for (const c of ['P1', 'P2', 'P3']) expect(html).toContain(`>${c}</span>`)
+    expect(html).toContain('>P1, P2, P3 = Pepsi<')
+  })
+
+  it('NEGATIVO · libre: el cuadro va vacío, sin código y sin leyenda de marca', async () => {
+    const html = await pintar(idioma, false)
+    expect(html).not.toMatch(/>P\d<\/span>/)
+    expect(html).not.toContain(' = ')
   })
 })
 
-describe('el cuadro se dibuja a escala', () => {
-  it('el ancho de cada cuadro va en proporción a sus metros', async () => {
+describe('los cuadros son iguales (boceto del dueño, 26/11)', () => {
+  it('todos del mismo tamaño aunque midan distinto, y pegados en fila', async () => {
     const html = await pintar('es', false)
-    // V-001 y V-002 miden 6 m; V-003, 12: el doble de crecimiento.
-    expect(html).toMatch(/flex-grow:6[^"]*"[^>]*aria-label="Valla V-001/)
-    expect(html).toMatch(/flex-grow:12[^"]*"[^>]*aria-label="Valla V-003/)
+    const estilos = [...html.matchAll(/data-cuadro="(V-\d+)"[^>]*style="left:(\d+)px;top:(\d+)px;width:(\d+)px;height:(\d+)px"/g)].map((m) => m.slice(1))
+    expect(estilos.map((e) => e[0])).toEqual(['V-001', 'V-002', 'V-003'])
+    // V-003 mide 12 m y V-001 6 m: mismo cuadro.
+    expect(new Set(estilos.map((e) => `${e[3]}x${e[4]}`)).size).toBe(1)
+    // Misma altura, y cada uno a un paso del anterior (bordes encimados).
+    expect(new Set(estilos.map((e) => e[2])).size).toBe(1)
+    const izq = estilos.map((e) => Number(e[1]))
+    expect(izq[1] - izq[0]).toBe(izq[2] - izq[1])
   })
 })
 
@@ -153,49 +164,53 @@ describe('PlanoVallas con sitios y fechas fijos (la propuesta)', () => {
 })
 
 // ============================================================================
-//  ESQUINAS (dueño, 20/11): la valla que dobla sigue siendo un cuadro normal;
-//  entre tramos va un separador con la etiqueta de la esquina, el tramo
-//  siguiente se dibuja girado en perspectiva, y el aria-label del cuadro lo
-//  dice. La última valla que dobla deja la marca al final.
+//  ESQUINAS (dueño, 20/11; dibujo del 26/11): la pared dobla DE VERDAD. El
+//  cuadro de después de la esquina queda debajo (derecha) o encima
+//  (izquierda) del que dobla, en L, como en el boceto: 9-8-7-6-5 y abajo
+//  4-3-2-1. El aria-label del cuadro lo sigue diciendo.
 // ============================================================================
 describe.each([
-  ['es', 'Esquina · dobla a la derecha', 'Esquina · dobla a la izquierda', 'Valla E-002, 6 × 3 m, Libre, en esquina, dobla a la derecha', 'dobla la esquina'],
-  ['en', 'Corner · turns right', 'Corner · turns left', 'Poster panel E-002, 6 × 3 m, Free, on a corner, turns right', 'turns the corner'],
-] as const)('la esquina en el plano (%s)', (idioma, rotuloDerecha, rotuloIzquierda, aria, cruza) => {
+  ['es', 'Valla E-002, 6 × 3 m, Libre, en esquina, dobla a la derecha'],
+  ['en', 'Poster panel E-002, 6 × 3 m, Free, on a corner, turns right'],
+] as const)('la esquina en el plano (%s)', (idioma, aria) => {
   async function pintarEsquina(vallas: Valla[], grupos: GrupoVallas[] = []) {
     const { PlanoDeSitio } = await import('./PlanoVallas')
     const [sitio] = armarPlano({ vallas, grupos, sitios: SITIOS, ocupaciones: [] })
     return renderToStaticMarkup(createElement(ProveedorIdioma, { idioma }, createElement(PlanoDeSitio, { sitio })))
   }
+  const lugar = (html: string, n: string) => {
+    const m = html.match(new RegExp(`data-cuadro="${n}"[^>]*style="left:(\\d+)px;top:(\\d+)px`))!
+    return { x: Number(m[1]), y: Number(m[2]) }
+  }
 
-  it('separador con la etiqueta, tramo girado y aria-label del cuadro', async () => {
+  it('a la derecha: el siguiente queda DEBAJO del de la esquina, y el aria-label lo dice', async () => {
     const html = await pintarEsquina([
       v({ id: 'e1', numero: 'E-001' }),
       v({ id: 'e2', numero: 'E-002', dobla: 'derecha' }),
       v({ id: 'e3', numero: 'E-003' }),
     ])
-    expect(html).toContain(`>${rotuloDerecha}<`)
     expect(html).toContain(`aria-label="${escapar(aria)}"`)
-    // El tramo de después va girado (perspectiva) y lo dice en un atributo.
-    expect(html).toMatch(/data-gira="derecha"[^>]*style="[^"]*rotateY\(-/)
-    // Los tres cuadros siguen ahí, con su número.
-    for (const n of ['E-001', 'E-002', 'E-003']) expect(html).toContain(`>${n}<`)
-    expect(html.split(`>${rotuloDerecha}<`).length - 1).toBe(1)
+    const [a, b, c] = ['E-001', 'E-002', 'E-003'].map((n) => lugar(html, n))
+    expect(b.y).toBe(a.y)
+    expect(b.x).toBeGreaterThan(a.x)
+    expect(c.x).toBe(b.x)
+    expect(c.y).toBeGreaterThan(b.y)
   })
 
-  it('a la izquierda gira al revés', async () => {
+  it('a la izquierda: el siguiente queda ENCIMA', async () => {
     const html = await pintarEsquina([v({ id: 'e1', numero: 'E-001', dobla: 'izquierda' }), v({ id: 'e2', numero: 'E-002' })])
-    expect(html).toContain(`>${rotuloIzquierda}<`)
-    expect(html).toMatch(/data-gira="izquierda"[^>]*style="[^"]*rotateY\(\d/)
+    const [a, b] = ['E-001', 'E-002'].map((n) => lugar(html, n))
+    expect(b.x).toBe(a.x)
+    expect(b.y).toBeLessThan(a.y)
   })
 
-  it('la última valla que dobla deja la marca de esquina al final', async () => {
+  it('NEGATIVO · la última valla que dobla no mueve nada: fila recta', async () => {
     const html = await pintarEsquina([v({ id: 'e1', numero: 'E-001' }), v({ id: 'e2', numero: 'E-002', dobla: 'derecha' })])
-    expect(html).toContain(`>${rotuloDerecha}<`)
-    expect(html).not.toContain('data-gira=')
+    const [a, b] = ['E-001', 'E-002'].map((n) => lugar(html, n))
+    expect(b.y).toBe(a.y)
   })
 
-  it('un grupo que cruza la esquina se marca en los dos tramos y lo dice', async () => {
+  it('un grupo que cruza la esquina lleva un marco por cada lado de la L', async () => {
     const html = await pintarEsquina(
       [
         v({ id: 'e1', numero: 'E-001', grupoId: 'g1', posicion: 1, dobla: 'derecha' }),
@@ -203,49 +218,55 @@ describe.each([
       ],
       GRUPOS,
     )
-    expect(html.split(escapar(cruza)).length - 1).toBeGreaterThanOrEqual(2)
     expect(html.split('role="group"').length - 1).toBe(2)
-  })
-
-  it('sin esquinas no hay separador ni giro', async () => {
-    const html = await pintarEsquina(VALLAS, GRUPOS)
-    expect(html).not.toContain(rotuloDerecha)
-    expect(html).not.toContain('rotateY')
   })
 })
 
 // ============================================================================
-//  TOCAR Y FLECHAS (dueño, 24/11). Con acciones (la pantalla de Vallas, quien
-//  puede escribir) cada cuadro es un botón y lleva dos flechas; en la orilla
-//  la flecha sale DESHABILITADA. Sin acciones (propuesta, liga del cliente) el
-//  plano sigue siendo un dibujo, sin un solo botón.
+//  TOCAR (dueño, 24/11; dibujo del 26/11). Tocar un cuadro dice abajo su
+//  número, su medida y su estado. Con acciones (la pantalla de Vallas, quien
+//  puede escribir) ahí mismo están «Editar» y las dos flechas; en la orilla la
+//  flecha sale DESHABILITADA. Sin acciones (propuesta, liga del cliente) solo
+//  se lee.
 // ============================================================================
 describe('plano con acciones', () => {
-  async function pintarCon(acciones: boolean) {
+  async function pintarCon(acciones: boolean, elegidoInicial: string | null) {
     const { PlanoDeSitio } = await import('./PlanoVallas')
     const [sitio] = armarPlano({ vallas: VALLAS, grupos: GRUPOS, sitios: [{ id: 'S1', nombre: 'Periférico Sur 4500' }], ocupaciones: [] })
-    const props = acciones ? { sitio, acciones: { editar: () => {}, mover: () => {} } } : { sitio }
+    const props = acciones ? { sitio, elegidoInicial, acciones: { editar: () => {}, mover: () => {} } } : { sitio, elegidoInicial }
     return renderToStaticMarkup(createElement(ProveedorIdioma, { idioma: 'es' as Idioma }, createElement(PlanoDeSitio, props)))
   }
   const botones = (html: string) =>
     [...html.matchAll(/<button[^>]*?(disabled="")?[^>]*aria-label="([^"]+)"/g)].map((m) => ({ label: m[2], deshabilitado: /disabled=""/.test(m[0]) }))
+  const flecha = (html: string, l: string) => botones(html).find((x) => x.label === l)!
 
-  it('sin acciones no hay botones (propuesta y liga del cliente)', async () => {
-    expect(await pintarCon(false)).not.toContain('<button')
+  it('sin tocar nada no hay detalle', async () => {
+    expect(await pintarCon(true, null)).not.toContain('role="status"')
   })
 
-  it('cada cuadro se edita tocándolo', async () => {
-    const b = botones(await pintarCon(true))
-    expect(b.filter((x) => x.label.startsWith('Editar')).map((x) => x.label.split('.')[0])).toEqual(['Editar V-001', 'Editar V-002', 'Editar V-003'])
+  it('tocado: número, medida y estado debajo del dibujo', async () => {
+    const html = await pintarCon(false, 'c')
+    expect(html).toMatch(/role="status"[\s\S]*>V-003<[\s\S]*12 × 3 m[\s\S]*Libre/)
+  })
+
+  it('NEGATIVO · sin acciones (propuesta y liga): ni Editar ni flechas', async () => {
+    const html = await pintarCon(false, 'a')
+    expect(html).not.toContain('Editar')
+    expect(html).not.toContain('Mover ')
+  })
+
+  it('con acciones, «Editar» del cuadro tocado', async () => {
+    const b = botones(await pintarCon(true, 'b'))
+    expect(b.filter((x) => x.label.startsWith('Editar')).map((x) => x.label)).toEqual(['Editar V-002'])
   })
 
   it('las flechas de la orilla están deshabilitadas: de la fila y del grupo', async () => {
-    const b = botones(await pintarCon(true))
-    const flecha = (l: string) => b.find((x) => x.label === l)!
-    expect(flecha('Mover V-001 a la izquierda').deshabilitado).toBe(true) // orilla del grupo
-    expect(flecha('Mover V-001 a la derecha').deshabilitado).toBe(false)
-    expect(flecha('Mover V-002 a la derecha').deshabilitado).toBe(true) // orilla del grupo
-    expect(flecha('Mover V-003 a la izquierda').deshabilitado).toBe(false) // salta el grupo
-    expect(flecha('Mover V-003 a la derecha').deshabilitado).toBe(true) // orilla de la fila
+    const a = await pintarCon(true, 'a')
+    expect(flecha(a, 'Mover V-001 a la izquierda').deshabilitado).toBe(true) // orilla del grupo
+    expect(flecha(a, 'Mover V-001 a la derecha').deshabilitado).toBe(false)
+    expect(flecha(await pintarCon(true, 'b'), 'Mover V-002 a la derecha').deshabilitado).toBe(true) // orilla del grupo
+    const c = await pintarCon(true, 'c')
+    expect(flecha(c, 'Mover V-003 a la izquierda').deshabilitado).toBe(false) // salta el grupo
+    expect(flecha(c, 'Mover V-003 a la derecha').deshabilitado).toBe(true) // orilla de la fila
   })
 })

@@ -1631,12 +1631,13 @@ describe('liga · «Así se ven tus vallas»', () => {
     return texto(pintar('es', createElement(Pagina, { params: { id: 'p1' } })))
   }
 
-  it('con dos vallas: la tarjeta, cada cuadro «Tu valla», sin Libre/Ocupada', async () => {
+  it('con dos vallas: la tarjeta, cada cuadro con su número y «Tu valla» en la leyenda, sin Libre/Ocupada', async () => {
     const t = await pagina({ planoVallas: PLANO })
     expect(t).toContain('Así se ven tus vallas')
     expect(t).toContain('>V-101<')
     expect(t).toContain('>V-102<')
-    expect(t.split('>Tu valla<').length - 1).toBe(2)
+    expect(t.split('>Tu valla<').length - 1).toBe(1)
+    expect(t.split(', Tu valla"').length - 1).toBe(2)
     expect(t).not.toContain('>Libre<')
     expect(t).not.toContain('Ocupada')
   })
