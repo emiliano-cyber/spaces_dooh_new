@@ -10,6 +10,8 @@ import { BandaLicencia } from '@/components/demo/shell/BandaLicencia'
 import { NovedadesDeVersion } from '@/components/demo/shell/NovedadesDeVersion'
 import { avisoDeLicencia } from '@/lib/licencia'
 import { idiomaDeLaPeticion } from '@/lib/i18n/servidor'
+import { vallasActivas } from '@/lib/entorno'
+import { FuncionesProvider } from '@/components/demo/shell/FuncionesContext'
 
 const RUTA_LICENCIA = process.env.LICENCIA_JSON ?? '/etc/space-os/licencia/licencia.json'
 
@@ -82,6 +84,8 @@ export default async function ShellLayout({ children }: { children: React.ReactN
   const aviso = await leerAvisoDeLicencia()
   return (
     <SesionProvider>
+      {/* Lo que la instancia enciende con su `.env` (Vallas, 26/11). */}
+      <FuncionesProvider funciones={{ vallas: vallasActivas() }}>
       <MenuMovilProvider>
         <HidratarSitios />
         {/* Notificaciones en vivo. Solo dentro del shell: sin sesión no hay a
@@ -105,6 +109,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           </div>
         </div>
       </MenuMovilProvider>
+      </FuncionesProvider>
     </SesionProvider>
   )
 }

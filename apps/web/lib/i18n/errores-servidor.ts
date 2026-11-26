@@ -752,6 +752,8 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'One of those billboards is a gap: it is not sold.',
   'Un grupo de una sola imagen se vende completo.':
     'A single-image group is sold whole.',
+  'La venta por valla no está encendida en esta instancia.':
+    'Selling by billboard is not turned on in this instance.',
   'Ya existe una valla con ese número':
     'A billboard with that number already exists',
   'Grupo de vallas no encontrado':
@@ -1463,6 +1465,8 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'Uno di quei cartelloni è una pausa: non si vende.',
   'Un grupo de una sola imagen se vende completo.':
     'Un gruppo a immagine unica si vende intero.',
+  'La venta por valla no está encendida en esta instancia.':
+    'La vendita per cartellone non è attiva in questa istanza.',
   'Ya existe una valla con ese número':
     'Esiste già un cartellone con questo numero',
   'Grupo de vallas no encontrado':
@@ -1941,6 +1945,8 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'Um desses painéis é um silêncio: não é vendido.',
   'Un grupo de una sola imagen se vende completo.':
     'Um grupo de imagem única é vendido inteiro.',
+  'La venta por valla no está encendida en esta instancia.':
+    'A venda por painel não está ativada nesta instância.',
   'Ya existe una valla con ese número':
     'Já existe um painel com esse número',
   'Grupo de vallas no encontrado':

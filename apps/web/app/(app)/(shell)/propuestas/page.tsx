@@ -74,6 +74,7 @@ import { AvisoCompetenciaPropuesta } from '@/components/demo/propuestas/AvisoCom
 import { AvisoMarcaCliente } from '@/components/demo/propuestas/MarcaPropuesta'
 import { DibujarPlanoPropuesta } from '@/components/demo/propuestas/DibujarPlanoPropuesta'
 import { listarVallasApi } from '@/lib/data/vallas-api'
+import { useFunciones } from '@/components/demo/shell/FuncionesContext'
 import { tarifaDeVallas, opcionesDeVenta, UNIDAD_VALLAS } from '@/lib/vallas/venta'
 import type { Valla, GrupoVallas } from '@/lib/vallas/tipos'
 import { crearPropuestaApi, agregarSitiosPropuestaApi, cambiarEstatusPropuestaApi, aprobarItemPropuestaApi, generarCampanaDesdePropuestaApi, ConfirmacionCeroError, CodigoPendienteApiError } from '@/lib/data/estado-api'
@@ -890,8 +891,14 @@ function NuevaPropuestaDialog({
   // VALLAS-VENTA · las vallas y grupos, para ofrecer vender por valla. Sin
   // ellas (o sin permiso de inventario) solo se vende el sitio entero, como
   // siempre: no es un error que deba verse.
+  //
+  // Y solo con la función ENCENDIDA (`VALLAS=1`, 26/11): el dueño pidió que
+  // lo de vallas no sea usable todavía por quien ya usa el sistema. Apagada,
+  // no se leen ni se ofrecen, y la propuesta es exactamente la de antes.
+  const { vallas: vallasEncendidas } = useFunciones()
   const [vyg, setVyg] = useState<{ vallas: Valla[]; grupos: GrupoVallas[] }>({ vallas: [], grupos: [] })
   useEffect(() => {
+    if (!vallasEncendidas) return
     let vivo = true
     listarVallasApi()
       .then((r) => {
@@ -901,8 +908,8 @@ function NuevaPropuestaDialog({
     return () => {
       vivo = false
     }
-  }, [])
-  const opcionesVallasDe = (s: any) => opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos })
+  }, [vallasEncendidas])
+  const opcionesVallasDe = (s: any) => (vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos }) : [])
   const ventaVallasDe = (s: any) => {
     const ids = cfgDe(s).vallaIds
     return ids ? tarifaDeVallas({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: ids }) : null

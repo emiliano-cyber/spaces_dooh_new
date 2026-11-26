@@ -13,6 +13,7 @@ import { DICCIONARIOS as DIC, type ClaveTexto } from '@/lib/i18n/diccionario'
 import { useSesionCtx } from './SesionContext'
 import { NAV, GRUPOS, claveDeTexto, hrefActivo, rutasDe } from './nav'
 import { useMenuMovil } from './MenuMovilContext'
+import { conFunciones, useFunciones } from './FuncionesContext'
 import { TONO } from '@/components/demo/admin/Chip'
 
 // Globo con el nombre de la opción, para el sidebar colapsado. Va por el portal
@@ -77,7 +78,9 @@ function SidebarContent({
   const rol = sesion?.usuario.rol ?? 'DUENO'
 
   // Cliente externo: no ve módulos internos, sólo su portal.
-  const items = NAV.filter((n) => n.roles.includes(rol))
+  // Y sin lo que la instancia no encendió (Vallas, 26/11: `VALLAS=1`).
+  const funciones = useFunciones()
+  const items = conFunciones(NAV.filter((n) => n.roles.includes(rol)), funciones)
 
   // El menú va por fases del proceso (ver `nav.ts`). Se arma aquí y no en el
   // arreglo para que un grupo SIN ítems visibles no deje su título colgando:

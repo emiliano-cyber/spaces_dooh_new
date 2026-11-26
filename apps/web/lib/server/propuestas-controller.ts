@@ -290,6 +290,12 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
   // que corregir primero. Las vallas se leen UNA vez y solo si alguien las usa:
   // la base instalada vende sitios enteros.
   const conVallas = d.items.some((it) => (it.vallaIds?.length ?? 0) > 0)
+  // Con la función APAGADA (sin `VALLAS=1`, 26/11) no se vende por valla: el
+  // dueño pidió que no sea usable todavía. La pantalla ni lo ofrece; esto es
+  // para que tampoco entre por la API.
+  if (conVallas && !(await import('@/lib/entorno')).vallasActivas()) {
+    throw new AppError('La venta por valla no está encendida en esta instancia.', 400)
+  }
   // Import diferido: `vallas-repo` arrastra la sesión y el tenant, y quien
   // vende sitios enteros (casi todos, y las pruebas unitarias de este
   // controlador) no tiene por qué cargarlo.

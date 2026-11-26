@@ -29,6 +29,9 @@ let sitio2: string
 const V: Record<string, string> = {}
 
 beforeAll(async () => {
+  // La venta por valla va detrás de `VALLAS=1` (26/11): el servidor de pruebas
+  // hereda `process.env`, así que se enciende aquí.
+  process.env.VALLAS = '1'
   await recrearEsquema()
   await asegurarPermisos()
   await poolTest().query(

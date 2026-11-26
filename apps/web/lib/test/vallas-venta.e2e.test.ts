@@ -201,3 +201,20 @@ describe('aislamiento', () => {
     await poolTest().query('delete from reserva_vallas')
   })
 })
+
+describe('con la función apagada (sin VALLAS=1)', () => {
+  it('NEGATIVO · una propuesta que vende por valla es 400 y no nace', async () => {
+    const a = await alta(dueno, valla('F-1', { tarifaMensual: 1000 }))
+    const r = await dueno.pedir('/api/propuestas/', {
+      cuerpo: {
+        nombre: 'Apagada',
+        fechaInicio: '2027-01-01',
+        fechaFin: '2027-01-31',
+        items: [{ sitioId: org.sitioId, unidad: 'mensual', tarifaUnitaria: 1000, vallaIds: [a.datos.id] }],
+      },
+    })
+    expect(r.status).toBe(400)
+    expect(r.datos.error).toMatch(/no está encendida/)
+    expect((await poolTest().query("select count(*)::int n from propuestas where nombre = 'Apagada'")).rows[0].n).toBe(0)
+  })
+})
