@@ -86,22 +86,13 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   // antes de 3865c4e: el servidor pedía algo y la interfaz no tenía puerta.
   const rutaLimpia = (pathname ?? '').replace(/\/spaces-dooh/, '').replace(/\/$/, '')
   const debeCambiar = !!sesion?.usuario.debeCambiarPassword
-  // ADR 0028 · B2. El servidor ya CORTA con 403 mientras falten los códigos
-  // (`exigir()`); esto es lo que evita que el usuario se coma ese 403 sin saber
-  // por qué. Mismo problema que tenía la contraseña temporal antes de 3865c4e:
-  // el servidor pedía algo y la interfaz no tenía puerta.
-  //
-  // El booleano viene DERIVADO del servidor (`/api/auth/me`) y no se calcula
-  // aquí: la regla la decide `exigir()`, y una copia en el cliente divergiría.
-  const debeGuardarCodigos = !!sesion?.usuario.debeGuardarCodigos
-
   // Las DOS mitades de la compuerta —adónde se manda al usuario y qué se le
   // pinta— salen de aquí y no de dos escaleras de `if` escritas por separado.
   // Escribirlas por separado es lo que produjo el encierro del 08/09 en el
-  // PADRE: el ADR 0028 añadió la redirección a los códigos y no la exención de
-  // render, así que la única pantalla que resolvía el 403 quedaba tapada por
+  // PADRE: el ADR 0028 añadió la redirección a los códigos (ya retirados) y no
+  // la exención de render, así que la única pantalla que resolvía el 403 quedaba tapada por
   // «No se pudieron cargar los datos». Ver `compuerta.ts`.
-  const salida = salidaObligatoria({ debeGuardarCodigos, debeCambiarPassword: debeCambiar })
+  const salida = salidaObligatoria({ debeCambiarPassword: debeCambiar })
 
   useEffect(() => {
     if (sesion === undefined) return
@@ -135,7 +126,6 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   //  · sin estado bloqueante, el store vacío NO se pinta como datos: mostraría
   //    "0 de 0" y "No hay campañas" como si fueran ciertos (hallazgo C1).
   switch (decidirPantalla({
-    debeGuardarCodigos,
     debeCambiarPassword: debeCambiar,
     ruta: rutaLimpia,
     noAutorizado,

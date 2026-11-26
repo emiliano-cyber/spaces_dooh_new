@@ -38,7 +38,7 @@ vi.mock('@/lib/server/db', () => ({
       activo: true, password_hash: db.hash, tenant_id: 'T1',
     }
   }),
-  qConTenant: vi.fn(async () => [{ solo_google: false }]),
+  qConTenant: vi.fn(async () => [{ idioma_preferido: null }]),
   q: vi.fn(async () => []),
   q1: vi.fn(async () => null),
   qRaw: vi.fn(async () => []),

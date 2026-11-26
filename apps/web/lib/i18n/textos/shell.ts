@@ -50,7 +50,6 @@ export const ES_SHELL = {
   'shell.topbar.sin-notificaciones': 'Sin notificaciones',
   'shell.topbar.cuenta': 'Cuenta',
   'shell.topbar.configuracion': 'Configuración',
-  'shell.topbar.codigos': 'Códigos de recuperación',
   'shell.topbar.cerrar-sesion': 'Cerrar sesión',
 
   // ── Una notificacion de la campanita (`ItemNotificacion`) ──
@@ -142,7 +141,6 @@ export const EN_SHELL: Record<ClaveShell, string> = {
   'shell.topbar.cuenta': 'Account',
   // Igual que `admin.cuenta.titulo` (la pantalla a la que lleva).
   'shell.topbar.configuracion': 'Account settings',
-  'shell.topbar.codigos': 'Recovery codes',
   'shell.topbar.cerrar-sesion': 'Sign out',
 
   'shell.notificacion.borrar-aria': 'Delete the notification {titulo}',
@@ -224,7 +222,6 @@ export const IT_SHELL: Record<ClaveShell, string> = {
   'shell.topbar.sin-notificaciones': 'Nessuna notifica',
   'shell.topbar.cuenta': 'Account',
   'shell.topbar.configuracion': 'Impostazioni dell’account',
-  'shell.topbar.codigos': 'Codici di recupero',
   'shell.topbar.cerrar-sesion': 'Esci',
 
   'shell.notificacion.borrar-aria': 'Elimina la notifica {titulo}',
@@ -305,7 +302,6 @@ export const PT_SHELL: Record<ClaveShell, string> = {
   'shell.topbar.sin-notificaciones': 'Nenhuma notificação',
   'shell.topbar.cuenta': 'Conta',
   'shell.topbar.configuracion': 'Configurações da conta',
-  'shell.topbar.codigos': 'Códigos de recuperação',
   'shell.topbar.cerrar-sesion': 'Sair',
   'shell.notificacion.borrar-aria': 'Apagar a notificação {titulo}',
   'shell.notificacion.borrar-title': 'Apagar esta notificação',

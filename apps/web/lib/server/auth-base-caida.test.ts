@@ -97,11 +97,6 @@ describe('rutas de auth con la base caída', () => {
     expect(falla).not.toHaveBeenCalled()
   })
 
-  it('POST /api/auth/codigo responde 503 con JSON', async () => {
-    const { POST } = await import('@/app/api/auth/codigo/route')
-    await esperar503(await POST(peticion('/api/auth/codigo/', { codigo: 'abcd-efgh' })))
-  })
-
   it('GET /api/auth/me con cookie de sesión responde 503 con JSON', async () => {
     const { GET } = await import('@/app/api/auth/me/route')
     await esperar503(await GET())

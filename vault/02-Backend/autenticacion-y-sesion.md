@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: verificado
-actualizado: 2026-11-04
+actualizado: 2026-11-26
 tags: [backend, auth, seguridad, rojo]
 archivos:
   - apps/web/app/api/auth/forgot/route.ts
@@ -174,6 +174,15 @@ Con `revoke execute … from public` y `grant` solo al rol de la app, más un
 > agosto**, no la de julio. Ver [[migraciones]].
 
 ## Las tres llaves del Dueño — ADR 0028 (B1, B2, B3)
+
+> [!danger] 2026-11-26 · RETIRADO: ya no hay códigos de recuperación ni candado `solo_google`
+> [ADR 0053](../../docs/adr/0053-sin-codigos-de-recuperacion-y-el-dueno-con-contrasena.md), decisión de Emiliano. Se quitaron la pantalla
+> `/codigos-recuperacion`, el enlace del menú, `POST /api/auth/codigo` y
+> `/api/perfil/codigos-recuperacion`; el login **ya no** rechaza con 403 las
+> cuentas `solo_google` —el Dueño también entra con contraseña— y quien pierde
+> el acceso usa [[flujo-recuperar-contrasena]]. La tabla y las columnas se
+> quedan en la base sin uso. Lo de abajo es historia: describe cómo era hasta el 26/11.
+
 
 Desde el 07/09 una cuenta puede tener **cerrada la puerta de la contraseña**, y
 por eso hicieron falta las tres piezas a la vez. Cerrar una sin abrir la otra

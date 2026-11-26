@@ -57,7 +57,7 @@ export async function POST(req: Request) {
   // traduce a un 503 con mensaje legible y sin detalles de la conexión.
   //
   // No cambia NADA de lo que se decide: credenciales inválidas siguen siendo
-  // 401 con el mismo texto, `solo_google` sigue siendo 403, y un fallo que no
+  // 401 con el mismo texto, y un fallo que no
   // sea de disponibilidad sigue siendo 500 (ahora con cuerpo): no entra nadie.
   try {
     return await entrar(email, password)
@@ -85,50 +85,23 @@ async function entrar(email: string, password: string): Promise<NextResponse> {
   }
   olvidar(claveCuenta(email))
 
-  // ADR 0028 · B3 — esta cuenta no entra con contraseña.
+  // ─── `solo_google` YA NO CIERRA la entrada (26/11) ─────────────────────────
+  // Hasta el 26/11 aquí se contestaba 403 a las cuentas marcadas `solo_google`
+  // (ADR 0028 · B3): el Dueño entraba SOLO con Google y, si perdía esa cuenta,
+  // le quedaban los códigos de recuperación. Decisión de Emiliano del 26/11:
+  // «el dueño también debe de tener contraseña» y los códigos se quitan; quien
+  // pierde el acceso usa «¿Olvidaste tu contraseña?» por correo. La columna se
+  // queda en la base sin uso: quitarla sería una migración y no hace falta.
   //
-  // ─── Por qué va DESPUÉS de verificarla, y no antes ───────────────────────
-  // Porque decir «esta cuenta entra con Google» a quien NO sabe la contraseña
-  // sería confirmarle que la cuenta existe: enumeración gratis. Puesto aquí,
-  // solo lo oye quien ya demostró tener la credencial — y a ése no se le revela
-  // nada que no supiera, mientras que callárselo lo dejaría convencido de que se
-  // equivocó al teclear.
-  //
-  // La contraseña SIGUE valiendo para lo suyo: el punto 4 del ADR exige teclearla
-  // para CAMBIAR cosas, aunque se haya entrado con Google. Este candado dice que
-  // con ella no se ENTRA; no la borra ni la invalida.
-  // La bandera se lee APARTE y no sale de `auth_usuario_por_email()`: añadirle
-  // una columna de retorno obligaría a editar `20260720_hard1_usuarios_rls.sql`,
-  // que es una migración ya aplicada en producción (R3) y rompería el guard de
-  // checksums de toda la flota. Ver la cabecera de `20260907_solo_google.sql`.
-  //
-  // Aquí ya se conoce el tenant —lo devolvió la función— así que va por
-  // `qConTenant` con la RLS puesta. Y va DESPUÉS de verificar la contraseña, así
-  // que un intento fallido no cuesta ni esta consulta.
-  // `usuarios.tenant_id` es NOT NULL —comprobado contra la base, no supuesto—,
-  // así que esto no lleva guarda por si viniera vacío: la llevaría para FALLAR
-  // ABIERTO, y un candado que se abre solo cuando el dato falta no es un candado.
-  // Si algún día llegara null, `qConTenant` revienta y el login da 500. Es la
-  // respuesta correcta: no entra nadie hasta que se sepa por qué.
-  // `idioma_preferido` viaja en ESTA misma consulta (IDIOMA-USUARIO, 03/11):
-  // el login no paga una consulta más por la preferencia de idioma.
-  const [banderas] = await qConTenant<{ solo_google: boolean; idioma_preferido: string | null }>(
+  // El idioma preferido se lee aquí, con el tenant que devolvió la función y la
+  // RLS puesta. Va DESPUÉS de verificar la contraseña: un intento fallido no
+  // cuesta ni esta consulta. `usuarios.tenant_id` es NOT NULL; si llegara null,
+  // `qConTenant` revienta y el login da 500 — no entra nadie hasta saber por qué.
+  const [banderas] = await qConTenant<{ idioma_preferido: string | null }>(
     u.tenant_id,
-    `select solo_google, idioma_preferido from usuarios where id = $1 and tenant_id = $2`,
+    `select idioma_preferido from usuarios where id = $1 and tenant_id = $2`,
     [u.id, u.tenant_id],
   )
-
-  if (banderas?.solo_google) {
-    return NextResponse.json(
-      {
-        error:
-          'Esta cuenta entra con Google. Usa el botón de Google, o un código de ' +
-          'recuperación si perdiste el acceso a esa cuenta.',
-        soloGoogle: true,
-      },
-      { status: 403 },
-    )
-  }
 
   const token = await crearSesion(u.id, 'password')
   const permisos = await permisosDeRol(u.rol)

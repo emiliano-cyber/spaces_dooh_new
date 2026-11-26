@@ -30,10 +30,6 @@ export interface UsuarioSesion {
   // dejar fijar la primera contraseña sin teclear la anterior — solo si se
   // entró con Google.
   metodoSesion: MetodoSesion
-  // ADR 0028 · B2: cuándo vio y CONFIRMÓ sus códigos de recuperación. `null` =
-  // todavía no. Mientras lo sea y la sesión se haya abierto con Google,
-  // `exigir()` cierra todo salvo la propia pantalla de los códigos.
-  codigosVistosEn: string | null
 }
 
 // ─── Contraseñas ────────────────────────────────────────────────────────────
@@ -130,32 +126,12 @@ export async function usuarioActual(): Promise<UsuarioSesion | null> {
   const u = await q1<UsuarioSesion>(
     `select id, nombre, email, cargo, rol, activo, tenant_id as "tenantId",
             debe_cambiar_password as "debeCambiarPassword",
-            metodo as "metodoSesion",
-            codigos_vistos_en as "codigosVistosEn"
+            metodo as "metodoSesion"
        from auth_usuario_por_sesion($1)`,
     [token],
   )
   if (!u || !u.activo) return null
   return u
-}
-
-/**
- * ¿A este usuario le falta guardar sus códigos de recuperación?  (ADR 0028 · B2)
- *
- * **Solo mira a quien entró con Google**, porque es el único caso en el que la
- * contraseña ha dejado de ser una puerta: si pierde esa cuenta, los códigos son
- * lo único que le queda. Quien entra con contraseña ya tiene con qué volver.
- *
- * Vive aquí y en un solo sitio a propósito: la usan el guard de `exigir()` —que
- * cierra la aplicación— y `/api/auth/me` —que es lo que hace que la interfaz
- * lleve al usuario a la pantalla—. Si divergieran, el servidor cortaría por una
- * razón y la interfaz llevaría a otra parte.
- */
-export function debeGuardarCodigos(u: {
-  metodoSesion: MetodoSesion
-  codigosVistosEn: string | null
-}): boolean {
-  return u.metodoSesion === 'google' && !u.codigosVistosEn
 }
 
 // ─── Permisos ───────────────────────────────────────────────────────────────
@@ -206,34 +182,6 @@ export async function exigir(
       ok: false,
       status: 403,
       error: 'Tienes una contraseña temporal. Cámbiala en Configuración antes de seguir.',
-    }
-  }
-  // ADR 0028 · B2 — quien entró con Google todavía no tiene otra puerta.
-  // La condición vive en `debeGuardarCodigos()`, arriba: la usan este guard Y
-  // `/api/auth/me`, y dos copias de la misma regla divergen.
-  //
-  // Con el ADR 0028, el Dueño de una instancia entra SOLO con Google: si pierde
-  // esa cuenta, sus códigos de recuperación son lo único que le queda. Y solo le
-  // sirven si los tiene: dejarle usar la aplicación antes de habérselos enseñado
-  // es tener la puerta y perder la llave.
-  //
-  // Se corta igual que con la contraseña temporal, y la salida es la misma:
-  // `/api/auth/me` y `/api/perfil/**` resuelven con `usuarioActual()` y no pasan
-  // por aquí, así que la pantalla de los códigos es alcanzable.
-  //
-  // ─── Por qué SOLO si se entró con Google ─────────────────────────────────
-  // Porque es el único caso en el que la contraseña ha dejado de ser una puerta.
-  // Quien entra con contraseña ya tiene con qué volver, así que cortarle sería
-  // molestarle sin darle nada. Y tiene una consecuencia práctica que hace este
-  // cambio seguro de desplegar hoy: en producción **todavía nadie entra con
-  // Google**, así que esto no encierra a ningún usuario existente.
-  if (debeGuardarCodigos(usuario)) {
-    return {
-      ok: false,
-      status: 403,
-      error:
-        'Guarda tus códigos de recuperación antes de seguir: son la única forma de entrar ' +
-        'si pierdes el acceso a tu cuenta de Google.',
     }
   }
   if (modulo && accion && !(await tienePermiso(usuario.rol, modulo, accion))) {

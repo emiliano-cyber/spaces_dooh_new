@@ -98,7 +98,7 @@ describe('guardarIdiomaDeCuenta · guarda EN LA CUENTA', () => {
 describe('Topbar · el menú de la cuenta lleva el selector', () => {
   it('monta <IdiomaMenu /> dentro del menú de la cuenta', () => {
     const fuente = readFileSync(join(__dirname, 'Topbar.tsx'), 'utf8')
-    const menuCuenta = fuente.slice(fuente.indexOf("t('shell.topbar.codigos')"), fuente.indexOf("t('shell.topbar.cerrar-sesion')"))
+    const menuCuenta = fuente.slice(fuente.indexOf("t('shell.topbar.configuracion')"), fuente.indexOf("t('shell.topbar.cerrar-sesion')"))
     expect(menuCuenta).toContain('<IdiomaMenu />')
   })
 })
