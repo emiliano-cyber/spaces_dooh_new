@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { LayoutGrid } from 'lucide-react'
 import { Button } from '@/components/demo/ui/Button'
 import { usePuede } from '@/components/demo/shell/SesionContext'
+import { useFunciones } from '@/components/demo/shell/FuncionesContext'
 import { PlanoVallas } from '@/components/vallas/PlanoVallas'
 import { listarVallasApi } from '@/lib/data/vallas-api'
 import { useIdioma } from '@/lib/i18n/contexto'
@@ -45,11 +46,13 @@ export function DibujarPlanoPropuesta({
 }) {
   const { t } = useIdioma()
   const puedeVer = usePuede('inventario', 'ver')
+  // Oculto sin `VALLAS=1` en la instancia (dueño, 26/11).
+  const { vallas } = useFunciones()
   const [abierto, setAbierto] = useState(false)
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  if (!puedeVer) return null
+  if (!puedeVer || !vallas) return null
 
   function alternar() {
     const abrir = !abierto

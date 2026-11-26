@@ -5,6 +5,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Vallas queda oculto mientras se termina
+
+- El módulo **Vallas** y sus **planos** dejan de verse: ya no aparecen en el menú de Comercial, ni el botón «Dibujar plano» en las propuestas, ni el plano en la liga que se le manda al cliente. Si alguien abre la dirección `/vallas`, sale «no encontrado».
+- No se borra nada: las vallas capturadas, sus grupos y la competencia de marcas siguen guardados. Se volverá a mostrar cuando el módulo esté terminado, encendiéndolo en la configuración del servidor (`VALLAS=1`), sin publicar otra versión.
+- La pestaña «Vallas» de Inventario sigue igual: solo filtra los sitios de tipo valla.
+- Pedido de Emiliano: guardar los planos sin que los usuarios actuales puedan usarlos todavía.
+
+---
+
 ## 2026-11-26 · Ya no hay códigos de recuperación, y el Dueño también entra con contraseña
 
 - Se quitan los **códigos de recuperación**: ya no aparece la pantalla que obligaba a guardarlos al entrar con Google, ni la opción «Códigos de recuperación» en el menú de la cuenta.

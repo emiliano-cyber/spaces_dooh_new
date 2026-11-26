@@ -4,6 +4,8 @@ estado: en-curso
 actualizado: 2026-11-26
 tags: [backend, vallas, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
+  - apps/web/components/demo/shell/FuncionesContext.tsx
+  - apps/web/components/demo/shell/vallas-ocultas.test.ts
   - db/migrations/20261119_vallas_esqueleto.sql
   - db/migrations/20261119_vallas_sembrar_competencia_por_omision.sql
   - db/migrations/20261120_vallas_esquina.sql
@@ -76,6 +78,25 @@ archivos:
 ---
 
 # Vallas (esqueleto, 19/11)
+
+> [!important] 26/11 · OCULTAS por omisión: se encienden con `VALLAS=1`
+> Pedido del dueño: «júntalos en main, pero estos planos que aún no tenemos
+> contemplados guárdalos de tal forma que aún no sea usable por los usuarios
+> actuales». El código está en `main` (con la venta por valla fase 1), pero sin
+> `VALLAS=1` en el `.env` de la instancia **nadie ve**: la entrada del menú
+> (`conFunciones`, `components/demo/shell/FuncionesContext.tsx`), la página
+> `/vallas` (da 404, `app/(app)/(shell)/vallas/page.tsx`), «Dibujar plano» en la
+> propuesta (`DibujarPlanoPropuesta.tsx`) ni el plano en la liga del cliente
+> (`app/api/propuestas/publica/[id]/route.ts`). La bandera es `vallasActivas()`
+> en `lib/entorno.ts`: **solo `1` enciende**, como `AUTOREGISTRO`.
+>
+> **Lo que NO se apaga, a propósito:** las rutas `/api/vallas/**` (siguen
+> pidiendo sesión y permiso de inventario; sin pantalla nadie las llama), la
+> pestaña «Vallas» de Inventario (solo filtra sitios tipo `VALLA`, que existían
+> antes) y la regla de competencia de marcas en la propuesta. **Las migraciones
+> sí corren** al actualizar: solo agregan, y quedan sin uso hasta encender.
+> Para verlas en local: `VALLAS=1` en `apps/web/.env.local` y reiniciar.
+> Pruebas: `components/demo/shell/vallas-ocultas.test.ts`.
 
 Pedido del dueño el 2026-11-19: un módulo propio para las **vallas publicitarias**,
 al estilo de Imprenta/imprentas, donde se irán metiendo **más reglas de negocio**.

@@ -127,6 +127,8 @@ beforeAll(async () => {
     [k.rows[0].id, alfa.sitioId, enDias(100), enDias(120), alfa.id],
   )
 
+  // Instancia con las vallas ENCENDIDAS (26/11: ocultas sin `VALLAS=1`).
+  process.env.VALLAS = '1'
   await arrancarServidor()
   const dueno = new Cliente()
   const duenoBeta = new Cliente()
@@ -138,6 +140,7 @@ beforeAll(async () => {
 }, 180_000)
 
 afterAll(async () => {
+  delete process.env.VALLAS
   await pararServidor()
   await cerrarPool()
 })
