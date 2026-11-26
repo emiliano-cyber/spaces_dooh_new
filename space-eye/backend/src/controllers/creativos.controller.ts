@@ -11,7 +11,7 @@ import { Request, Response } from 'express';
 import { pool } from '../config/database';
 import { leerStored } from '../services/photoStorage.service';
 import {
-  enderezarPantalla, medirPantalla, bloquesDe, parecidoPorBloques, type Medida, type Gris,
+  enderezarPantalla, medirPantalla, bloquesDe, parecidoPorBloques, type Medida, type Gris, type Punto,
 } from '../utils/enderezar';
 import { calcular } from '../utils/huella';
 import { equipoAjeno } from '../utils/dueno';
@@ -20,6 +20,7 @@ import { firmarFilas } from '../utils/firmaArchivos';
 import { encuadreDe } from './dashboard.controller';
 import { ordenarEquipo } from '../utils/espejo';
 import { PARECIDO_OBSTRUIDO, PARECIDO_ES_LA_MISMA } from '../utils/obstruccion';
+import { anotarVuelta, type Pasadas } from './auditoria.controller';
 
 /** Bits distintos entre dos huellas de 256 bits en hexadecimal. */
 export function distancia(a: string, b: string): number {
@@ -121,44 +122,6 @@ export async function paraElEquipo(req: Request, res: Response) {
   });
 }
 
-/**
- * El resultado de un recorrido, que llega pegado al reporte de estado.
- *
- * `vistas` son huellas del catalogo que se volvieron a ver (solo refrescan la
- * fecha, para saber que sigue en rotacion). `nuevas` son las que el equipo no
- * reconocio; de esas normalmente ya viene la foto por su cuenta.
- */
-// --- La auditoria por DIA (migracion 033) -----------------------------------
-//
-// El equipo reporta en cada vuelta las huellas que reconocio. Ese dato se
-// estaba sumando a un contador de por vida, que no sirve para auditar: no dice
-// si el anuncio estuvo en rotacion AYER. Aqui se guarda por dia, y con su
-// denominador.
-//
-// `revisiones` sube una vez por vuelta para TODOS los creativos que el catalogo
-// tiene ese dia, no solo para los vistos: el denominador de «salio en 37 de 96»
-// tiene que ser el mismo para los dos anuncios que se comparan, o la cuenta
-// miente a favor del que se vio mas.
-async function anotarElDia(deviceId: number, vistos: string[], catalogo: string[]) {
-  if (!catalogo.length) return;
-  // Una sola sentencia para los dos contadores: la fila del dia se crea sola la
-  // primera vez que ese creativo aparece en el reporte.
-  const filas = catalogo.map(() => '(?, ?, CURDATE(), 0, 0)').join(', ');
-  await pool.query(
-    `INSERT INTO device_creative_dias (device_id, phash, dia, apariciones, revisiones)
-     VALUES ${filas}
-     ON DUPLICATE KEY UPDATE revisiones = revisiones + 1`,
-    catalogo.flatMap((h) => [deviceId, h]));
-  // `revisiones` no sube en el INSERT de la fila nueva (empieza en 0 y la
-  // primera vuelta cuenta), asi que se pone a 1 a las recien creadas.
-  await pool.query(
-    `UPDATE device_creative_dias SET revisiones = 1
-      WHERE device_id = ? AND dia = CURDATE() AND revisiones = 0`, [deviceId]);
-  if (!vistos.length) return;
-  await pool.query(
-    `UPDATE device_creative_dias SET apariciones = apariciones + 1
-      WHERE device_id = ? AND dia = CURDATE() AND phash IN (?)`, [deviceId, vistos]);
-}
 
 /**
  * Cuantas fotos de auditoria diaria lleva PEDIDAS hoy este equipo.
@@ -206,11 +169,27 @@ async function pedirFotoDelDia(deviceId: number, vistos: string[], topeDia: numb
   await ordenarEquipo(deviceId, 'TAKE_PHOTO', { ...(await encuadreDe(deviceId)), motivo: 'refoto' });
 }
 
+/**
+ * El resultado de un recorrido, que llega pegado al reporte de estado.
+ *
+ * `vistas` son huellas del catalogo que se volvieron a ver (refrescan la fecha,
+ * para saber que sigue en rotacion). `nuevas` son las que el equipo no
+ * reconocio; de esas normalmente ya viene la foto por su cuenta. `pasadas` es
+ * el detalle de la bitacora -cuantas veces y a que hora-, que solo mandan los
+ * equipos actualizables.
+ *
+ * Lo que esta funcion decide es QUE ES CADA HUELLA; lo que se hace con eso una
+ * vez decidido -la cuenta del dia, la bitacora por hora- vive en
+ * auditoria.controller.
+ */
 export async function registrarRecorrido(
   deviceId: number,
   vistas: string[],
   nuevas: string[],
   aprendiendo: boolean,
+  // El detalle de la bitacora (036), cuando el equipo sabe contarlo. Los
+  // telefonos no lo mandan y no lo van a mandar: su APK ya esta en la calle.
+  pasadas?: Pasadas | null,
 ) {
   const limpias = (lista: string[]) =>
     [...new Set((lista || []).filter((h) => HUELLA.test(h)).map((h) => h.toLowerCase()))].slice(0, 60);
@@ -255,9 +234,10 @@ export async function registrarRecorrido(
     );
   }
 
-  // La cuenta del dia, y la foto del dia. Ninguna de las dos puede tumbar el
-  // reporte del equipo: es lo que trae tambien la salud de la pantalla.
-  await anotarElDia(deviceId, [...refrescar], catalogo).catch((err) =>
+  // La auditoria del dia -la cuenta, y la bitacora por hora- y la foto del
+  // dia. Ninguna de las dos puede tumbar el reporte del equipo: es lo que trae
+  // tambien la salud de la pantalla.
+  await anotarVuelta(deviceId, [...refrescar], catalogo, pasadas).catch((err) =>
     console.error('[creativos] no se pudo anotar el dia:', err?.message));
   await pedirFotoDelDia(deviceId, [...refrescar], Number(cfg?.fotos_dia ?? 6)).catch((err) =>
     console.error('[creativos] no se pudo pedir la foto del dia:', err?.message));
@@ -300,6 +280,10 @@ export async function registrarRecorrido(
          sin_foto = IF(photo_id IS NULL, COALESCE(sin_foto, VALUES(sin_foto)), NULL)`,
       [deviceId, h, aprendiendo ? 1 : 0, sinFoto]
     );
+    // De quien es, si su arte esta registrado como campana (035). Va aqui y no
+    // donde llega la foto porque la huella basta: un creativo que nunca
+    // consiguio foto -los del aprendizaje- tambien queda identificado.
+    await identificarYGuardar(deviceId, h);
     catalogo.push(h);
   }
 }
@@ -544,12 +528,15 @@ export async function enderezarDeEquipo(deviceId: number, jpeg: Buffer): Promise
 export async function medirPantallaEnFoto(
   deviceId: number,
   jpeg: Buffer,
-): Promise<(Medida & { phash: string | null }) | null> {
+): Promise<(Medida & { phash: string | null; gris: Gris }) | null> {
   const gris = await enderezarDeEquipo(deviceId, jpeg);
   if (!gris) return null;
   // Sin huella no hay creativo: lente tapada o noche cerrada. Es la misma regla
   // con la que el equipo decide no gastar una foto.
-  return { ...medirPantalla(gris), phash: calcular(gris.datos, gris.ancho, gris.alto) };
+  //
+  // La foto enderezada SALE con la medida para que nadie tenga que volver a
+  // enderezarla: es lo caro de este camino y da siempre lo mismo.
+  return { ...medirPantalla(gris), phash: calcular(gris.datos, gris.ancho, gris.alto), gris };
 }
 
 export async function reconocerEnFoto(
@@ -579,15 +566,161 @@ export async function reconocerEnFoto(
  * una vez cada `refoto_h` horas-. Devolver solo la segunda dejaba la
  * obstruccion abierta para siempre: casi ninguna foto toca refresco.
  */
-export async function refrescarConFoto(
+/** Lo que resulto ensenar una foto cualquiera del sitio. */
+export type Catalogada = {
+  /** El creativo del catalogo: el de siempre, o el que se acaba de registrar. */
+  phash: string;
+  /** No estaba en el catalogo y lo encontro el servidor en ESTA foto. */
+  nuevo: boolean;
+  /** Ademas quedo como la foto de «ahora» de ese creativo. */
+  refrescada: boolean;
+};
+
+/**
+ * Deja apuntado en la foto QUE creativo salio en ella (migracion 034).
+ *
+ * Es una linea de SQL y es la que hace posible sacar los comprobantes de una
+ * campana sin abrir las fotos una por una. El dato ya se calculaba en cada
+ * subida desde la migracion 029 -hay que enderezar la pantalla y sacar la
+ * huella para decidir si tocaba refoto- y se tiraba en cuanto se respondia.
+ */
+async function etiquetarFoto(photoId: number, phash: string) {
+  await pool.query(`UPDATE photos SET creativo = ? WHERE id = ?`, [phash, photoId]).catch(() => null);
+}
+
+/**
+ * La foto de HOY de ese creativo, si todavia no tenia una.
+ *
+ * `COALESCE` y no `VALUES`: la del dia es la PRIMERA buena del dia y no cambia
+ * a lo largo de la tarde. Una fila que se repisa con cada foto hace que el
+ * cuadro del dia ensene algo distinto cada vez que alguien lo abre, y que un
+ * comprobante que ya se mando deje de corresponder con lo que se ve. El
+ * refresco explicito -cada `creative_refoto_h` horas- si la cambia, porque
+ * para eso existe.
+ *
+ * No cuesta datos moviles: la foto ya estaba subida y pagada. Es lo que hace
+ * que un creativo tenga su foto de cada dia aunque nadie pida una refoto.
+ */
+async function fotoDelDiaSiFalta(deviceId: number, phash: string, photoId: number) {
+  await pool.query(
+    `INSERT INTO device_creative_dias (device_id, phash, dia, photo_id)
+     VALUES (?, ?, CURDATE(), ?)
+     ON DUPLICATE KEY UPDATE photo_id = COALESCE(photo_id, VALUES(photo_id))`,
+    [deviceId, phash, photoId]).catch(() => null);
+}
+
+// Freno de emergencia, no una politica.
+//
+// Un sitio con programatica puede sacar decenas de creativos distintos en un
+// dia y TODOS deben contarse: es justo lo que se pidio. Este tope solo existe
+// para que una camara movida o una noche con reflejos no metan mil filas de
+// basura mientras nadie mira. Si se alcanza se dice en el registro: es una
+// senal de que algo esta mal en el sitio, no un limite que ajustar.
+const NUEVOS_POR_DIA_TOPE = 100;
+
+/**
+ * Un creativo que NO estaba en el catalogo y aparecio en una foto por horario.
+ *
+ * POR QUE HACE FALTA. El equipo detecta cambios por esquinas (ORB) y eso se le
+ * va con la programatica: Hivestack cambia el loop solo, y entre dos anuncios
+ * distintos puede no haber esquinas que casar. La foto por horario SI lo
+ * retrata, pero hasta ahora nadie la miraba contra el catalogo, asi que ese
+ * anuncio no existia para el sistema: no se contaba, no tenia ficha y no
+ * aparecia en ningun comprobante. Lo reporto el dueno el 24-nov-2026.
+ *
+ * No cuesta una sola foto nueva: la que se mira es la que ya llego.
+ *
+ * Antes de registrarlo se comprueba que lo que cambio este EN la pantalla y no
+ * DELANTE. Sin eso, el primer camion que se estacione enfrente entraria al
+ * catalogo como un anuncio -que es el bug que se arreglo el 23-nov para las
+ * fotos de hallazgo, y seria el mismo bug otra vez por otra puerta-.
+ */
+async function registrarDeFoto(
   deviceId: number,
   jpeg: Buffer,
   photoId: number,
-): Promise<{ phash: string; refrescada: boolean } | null> {
-  const r = await reconocerEnFoto(deviceId, jpeg);
-  if (!r) return null;
-  const { conocida } = r;
-  if (!tocaRefoto(conocida, r.refoto_h)) return { phash: conocida.phash, refrescada: false };
+  phash: string,
+  aprendiendo: boolean,
+  yaDerecha: Gris,
+): Promise<Catalogada | null> {
+  const obs = await obstruccionEnFoto(deviceId, jpeg, yaDerecha).catch(() => null);
+  if (obs?.obstruido) {
+    await pool.query(
+      `INSERT INTO device_logs (device_id, level, category, message) VALUES (?, 'warning', 'creative', ?)`,
+      // Lo que se sabe y nada mas. Que la pantalla se parezca a un creativo
+      // conocido y que su huella NO case admite dos lecturas -algo delante, o
+      // el mismo anuncio con otra luz- y el registro no puede elegir una: lo
+      // unico seguro es que esto no entra al catalogo como anuncio nuevo.
+      [deviceId, `Foto del sitio NO catalogada: el ${Math.round(obs.parecido * 100)}% de la pantalla sigue siendo `
+        + `un creativo conocido, pero su huella no casa. Puede ser algo delante de la pantalla, o el mismo `
+        + `anuncio con otra luz. No se registra como nuevo.`]
+    ).catch(() => null);
+    return null;
+  }
+
+  const [cuenta] = await pool.query<any[]>(
+    `SELECT COUNT(*) AS n FROM device_creatives
+      WHERE device_id = ? AND descubierto = 'servidor' AND DATE(primera_vez) = CURDATE()`,
+    [deviceId]);
+  if (Number((cuenta as any[])[0]?.n ?? 0) >= NUEVOS_POR_DIA_TOPE) {
+    await pool.query(
+      `INSERT INTO device_logs (device_id, level, category, message) VALUES (?, 'error', 'creative', ?)`,
+      [deviceId, `Freno: ${NUEVOS_POR_DIA_TOPE} creativos nuevos encontrados en fotos HOY. Dejo de catalogar `
+        + `en este sitio hasta manana; revisa el encuadre de la camara.`]
+    ).catch(() => null);
+    return null;
+  }
+
+  await pool.query(
+    `INSERT INTO device_creatives (device_id, phash, photo_id, aprendido, descubierto)
+     VALUES (?, ?, ?, ?, 'servidor')
+     ON DUPLICATE KEY UPDATE vistas = vistas + 1, ultima_vez = NOW(),
+       photo_id = COALESCE(photo_id, VALUES(photo_id)), sin_foto = NULL`,
+    [deviceId, phash, photoId, aprendiendo ? 1 : 0]);
+  await etiquetarFoto(photoId, phash);
+  await fotoDelDiaSiFalta(deviceId, phash, photoId);
+  // Y de paso, de quien es: si su arte esta registrado como campana, el
+  // anuncio queda identificado sin que nadie teclee nada.
+  const dequien = await identificarYGuardar(deviceId, phash);
+  await pool.query(
+    `INSERT INTO device_logs (device_id, level, category, message) VALUES (?, 'info', 'creative', ?)`,
+    [deviceId, 'Creativo nuevo encontrado por el servidor en una foto del sitio (el equipo no lo reporto)'
+      + (dequien ? `. Es de la campana «${dequien.nombre}» (${dequien.bits} bits).` : '')]
+  ).catch(() => null);
+  return { phash, nuevo: true, refrescada: true };
+}
+
+/**
+ * Mira una foto cualquiera del sitio, dice que creativo ensena y lo guarda.
+ *
+ * Devuelve null solo si no se puede decir nada: el sitio no vigila, la pantalla
+ * se ve apagada, o lo que cambio estaba delante de ella. En cualquier otro caso
+ * la foto QUEDA ETIQUETADA con su creativo, que es lo que permite juntar
+ * despues todos los comprobantes de una campana.
+ *
+ * Quien llama necesita las tres respuestas por separado -cual, si es nuevo y si
+ * ademas tocaba refoto-, porque son tres preguntas distintas sobre la misma
+ * foto. Devolver solo la ultima dejaba las obstrucciones abiertas para siempre:
+ * casi ninguna foto toca refresco.
+ */
+export async function catalogarFoto(
+  deviceId: number,
+  jpeg: Buffer,
+  photoId: number,
+): Promise<Catalogada | null> {
+  const cfg = await configDe(deviceId);
+  if (!cfg?.vigilar) return null;
+
+  const m = await medirPantallaEnFoto(deviceId, jpeg);
+  if (!m?.phash || m.apagada) return null;
+
+  const conocida = await yaConocida(deviceId, m.phash);
+  if (!conocida) return registrarDeFoto(deviceId, jpeg, photoId, m.phash, cfg.aprendiendo, m.gris);
+
+  // Lo primero, y pase lo que pase despues: esta foto ensena este creativo.
+  await etiquetarFoto(photoId, conocida.phash);
+  await fotoDelDiaSiFalta(deviceId, conocida.phash, photoId);
+  if (!tocaRefoto(conocida, cfg.refoto_h)) return { phash: conocida.phash, nuevo: false, refrescada: false };
 
   await ligarFoto(deviceId, conocida.phash, photoId);
   // Y la fila de HOY se queda con ella: la de ayer sigue en la fila de ayer,
@@ -606,7 +739,7 @@ export async function refrescarConFoto(
     `INSERT INTO device_logs (device_id, level, category, message) VALUES (?, 'info', 'creative', ?)`,
     [deviceId, `Creativo puesto al dia con una foto del sitio (${conocida.bits} bits de diferencia)`]
   ).catch(() => null);
-  return { phash: conocida.phash, refrescada: true };
+  return { phash: conocida.phash, nuevo: false, refrescada: true };
 }
 
 /** Se volvio a ver: solo refresca la fecha y la cuenta. */
@@ -644,6 +777,126 @@ export async function ligarFoto(deviceId: number, phash: string, photoId: number
        ultima_vez = NOW(), sin_foto = NULL`,
     [deviceId, phash.toLowerCase(), photoId]
   );
+  // Y la foto se queda sabiendo a QUE creativo pertenece (034). Va aqui y no en
+  // cada uno de los tres sitios que ligan: ligar una foto a un creativo es
+  // exactamente la afirmacion «en esta foto sale este anuncio», y tenerla en un
+  // solo lugar es lo que evita que el cuarto sitio que ligue se olvide.
+  await etiquetarFoto(photoId, phash.toLowerCase());
+}
+
+// ─── De quien es un creativo ────────────────────────────────────────────────
+//
+// La camara ve la pantalla, no la factura: sabe QUE anuncio esta puesto, no de
+// quien es. Pero el dato ya esta en la base -cada campana trae su creatividad
+// de referencia y su anunciante- y lo unico que faltaba era comparar.
+//
+// Se compara con lo que ya hay y sin gastar nada: la creatividad pasa por el
+// MISMO normalizador que la pantalla enderezada -320 px de ancho, en gris- y
+// de ahi sale la misma huella de 256 bits. Ni un servicio nuevo, ni una llave,
+// ni una llamada a internet.
+
+// Una creatividad ya viene de frente: su «pantalla» es la imagen entera.
+const IMAGEN_ENTERA: Punto[] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+
+// MEDIDO el 25-nov-2026 contra los creativos de las pantallas DEMO: los que
+// eran de una campana casaron a 1-10 bits y el que no era de ninguna salio a
+// 85. Esa separacion es la de un caso facil -la foto se hizo del mismo arte-,
+// asi que el umbral se queda MUY por debajo de la tolerancia normal (24): en
+// campo hay reflejos, angulo y noche, y lo que esta en duda se deja sin
+// identificar. Un anunciante equivocado en un comprobante es peor que ninguno.
+const IDENTIFICAR_BITS = 20;
+
+// Y tiene que ganar por diferencia. Entre dos artes distintas a 18 y 19 bits no
+// se puede elegir, y elegir mal pone a un cliente en el comprobante de otro.
+// Dos campanas que comparten el MISMO arte no cuentan como empate: es la misma
+// imagen, y da igual cual de las dos se apunte.
+const VENTAJA_MINIMA = 6;
+
+// Las huellas de las creatividades, recordadas.
+//
+// CON CADUCIDAD, al contrario que las zonas de las fotos: una foto guardada no
+// cambia nunca, pero una creatividad vive siempre en la misma ruta
+// (/storage/creatividades/<id>/referencia.jpg) y se reemplaza cuando el cliente
+// manda otro arte. Sin caducidad, el catalogo seguiria casando contra el arte
+// viejo hasta que alguien reiniciara el contenedor.
+const ARTE_VIGENCIA_MS = 30 * 60_000;
+const artesRecordadas = new Map<string, { phash: string | null; en: number }>();
+
+async function huellaDeArte(ruta: string): Promise<string | null> {
+  const ya = artesRecordadas.get(ruta);
+  if (ya && Date.now() - ya.en < ARTE_VIGENCIA_MS) return ya.phash;
+  let phash: string | null = null;
+  try {
+    const g = await enderezarPantalla(await leerStored(ruta), IMAGEN_ENTERA, 0);
+    if (g) phash = calcular(g.datos, g.ancho, g.alto);
+  } catch { phash = null; }
+  artesRecordadas.set(ruta, { phash, en: Date.now() });
+  return phash;
+}
+
+export type Identificada = {
+  campaign_id: number;
+  bits: number;
+  nombre: string;
+  anunciante: string | null;
+};
+
+/**
+ * A que campana pertenece este creativo, o null si no se puede afirmar.
+ *
+ * No hace falta la foto: `phash` es la huella de la pantalla enderezada, que
+ * es justo lo que se compara. Por eso un creativo que nunca consiguio foto
+ * -los del aprendizaje, los que no se pudieron subir- tambien se identifica.
+ */
+export async function identificarCreativo(phash: string): Promise<Identificada | null> {
+  if (!HUELLA.test(phash || '')) return null;
+  const [campanas] = await pool.query<any[]>(
+    `SELECT id, name, advertiser, creative_path FROM campaigns
+      WHERE creative_path IS NOT NULL
+      ORDER BY active DESC, end_date DESC
+      LIMIT 300`
+  );
+
+  let mejor: (Identificada & { arte: string }) | null = null;
+  let segundo: { bits: number; arte: string } | null = null;
+  for (const c of campanas as any[]) {
+    const h = await huellaDeArte(String(c.creative_path));
+    if (!h) continue;
+    const bits = distancia(phash.toLowerCase(), h);
+    if (!mejor || bits < mejor.bits) {
+      if (mejor && mejor.arte !== h) segundo = { bits: mejor.bits, arte: mejor.arte };
+      mejor = { campaign_id: Number(c.id), bits, nombre: String(c.name), anunciante: c.advertiser ?? null, arte: h };
+    } else if (h !== mejor.arte && (!segundo || bits < segundo.bits)) {
+      segundo = { bits, arte: h };
+    }
+  }
+
+  if (!mejor || mejor.bits > IDENTIFICAR_BITS) return null;
+  if (segundo && segundo.bits - mejor.bits < VENTAJA_MINIMA) return null;
+  const { arte: _arte, ...sinArte } = mejor;
+  return sinArte;
+}
+
+/**
+ * Lo de arriba, y lo deja apuntado en el catalogo.
+ *
+ * Nunca pisa el `nombre` que escribio una persona: eso es una correccion, y la
+ * maquina no corrige a quien la corrigio. Tampoco tumba nada si falla.
+ */
+export async function identificarYGuardar(deviceId: number, phash: string) {
+  try {
+    const id = await identificarCreativo(phash);
+    if (!id) return null;
+    await pool.query(
+      `UPDATE device_creatives SET campaign_id = ?, campana_bits = ?
+        WHERE device_id = ? AND phash = ?`,
+      [id.campaign_id, Math.min(255, id.bits), deviceId, phash.toLowerCase()]
+    );
+    return id;
+  } catch (err) {
+    console.error('[creativos] no se pudo identificar la campana:', (err as any)?.message);
+    return null;
+  }
 }
 
 // --- Dashboard --------------------------------------------------------------
@@ -655,24 +908,104 @@ export async function listarDeEquipo(req: Request, res: Response) {
   // Dos LEFT JOIN a `photos`: la del hallazgo y la mas reciente. Las columnas
   // de la segunda van con prefijo `ultima_` para no pisar a las de la primera,
   // que es lo que la ficha ya pintaba.
+  // El nombre de la campana se LEE de la campana, no se copia al catalogo: si
+  // se copiara, renombrarla dejaria el catalogo diciendo lo de antes (035).
   const [filas] = await pool.query<any[]>(
     `SELECT c.*, p.thumbnail_path, p.storage_path, p.taken_at,
             u.thumbnail_path AS ultima_thumbnail_path,
             u.storage_path  AS ultima_storage_path,
-            u.taken_at      AS ultima_taken_at
+            u.taken_at      AS ultima_taken_at,
+            k.name AS campana_nombre, k.advertiser AS campana_anunciante
      FROM device_creatives c
      LEFT JOIN photos p ON p.id = c.photo_id
      LEFT JOIN photos u ON u.id = c.photo_id_ultima
+     LEFT JOIN campaigns k ON k.id = c.campaign_id
      WHERE c.device_id = ?
      ORDER BY c.ultima_vez DESC`,
     [did]
   );
 
+  // La auditoria por dia (migracion 033), pegada a cada creativo.
+  //
+  // Catorce dias y no mas: es lo que cabe en una tira que se lee de un vistazo,
+  // y el historial completo de un sitio con cien anuncios serian miles de filas
+  // por cada vez que alguien abre la ficha. El dia que haga falta un mes, se
+  // pide con un parametro; hoy nadie lo ha pedido.
+  const DIAS_A_LA_VISTA = 14;
+  const [porDia] = await pool.query<any[]>(
+    `SELECT d.phash, d.dia, d.apariciones, d.revisiones,
+            p.thumbnail_path, p.storage_path
+       FROM device_creative_dias d
+       LEFT JOIN photos p ON p.id = d.photo_id
+      WHERE d.device_id = ? AND d.dia >= CURDATE() - INTERVAL ? DAY
+      ORDER BY d.dia DESC`,
+    [did, DIAS_A_LA_VISTA - 1]
+  );
+  const dias = new Map<string, any[]>();
+  for (const f of firmarFilas(porDia as any[])) {
+    const lista = dias.get(f.phash) ?? [];
+    lista.push({
+      dia: typeof f.dia === 'string' ? f.dia.slice(0, 10) : new Date(f.dia).toISOString().slice(0, 10),
+      apariciones: Number(f.apariciones) || 0,
+      revisiones: Number(f.revisiones) || 0,
+      foto: f.storage_path ?? null,
+      miniatura: f.thumbnail_path ?? f.storage_path ?? null,
+    });
+    dias.set(f.phash, lista);
+  }
+
+  // Cuantas fotos hay de cada creativo, y entre que fechas.
+  //
+  // Es el numero que convierte la ficha en comprobantes: «este anuncio tiene 37
+  // fotos entre el 2 y el 24» es lo que se le manda a un cliente, y desde ahi
+  // se abren todas juntas en la galeria. Solo cuenta las etiquetadas (034), asi
+  // que en un sitio recien actualizado empieza en 1 y sube: las de antes no
+  // dicen que ensenaban y contarlas seria inventar.
+  const [cuentas] = await pool.query<any[]>(
+    `SELECT creativo, COUNT(*) AS fotos, MIN(taken_at) AS desde, MAX(taken_at) AS hasta
+       FROM photos
+      WHERE device_id = ? AND creativo IS NOT NULL
+      GROUP BY creativo`,
+    [did]
+  );
+  const porCreativo = new Map<string, any>();
+  for (const f of cuentas as any[]) porCreativo.set(String(f.creativo), f);
+
+  // Cuantos creativos nuevos lleva el sitio, y cuantos los encontro el servidor
+  // en fotos que ya estaban pagadas (los de la programatica, que el equipo no
+  // ve). Las dos cuentas juntas porque la segunda sin la primera no se puede
+  // leer: lo que importa es que proporcion del loop esta entrando por ahi.
+  const [resumen] = await pool.query<any[]>(
+    `SELECT
+       SUM(DATE(primera_vez) = CURDATE())                       AS hoy,
+       SUM(primera_vez >= CURDATE() - INTERVAL 6 DAY)           AS semana,
+       SUM(descubierto = 'servidor')                            AS del_servidor,
+       COUNT(*)                                                 AS total
+     FROM device_creatives WHERE device_id = ? AND descartado = 0`,
+    [did]
+  );
+  const r = (resumen as any[])[0] ?? {};
+
   const config = await configDe(did);
   res.json({
     config,
+    nuevos: {
+      hoy: Number(r.hoy) || 0,
+      semana: Number(r.semana) || 0,
+      del_servidor: Number(r.del_servidor) || 0,
+      total: Number(r.total) || 0,
+    },
     fotos_hoy: await fotosDeHoy(did),
-    creativos: firmarFilas(filas as any[]),
+    // `dias` viene ordenado del mas reciente al mas viejo, igual que lo pide la
+    // consulta: la tira de la ficha se lee de izquierda a derecha empezando por
+    // hoy, y reordenarlo en el navegador seria hacer dos veces el mismo trabajo.
+    creativos: firmarFilas(filas as any[]).map((c: any) => ({
+      ...c,
+      dias: dias.get(c.phash) ?? [],
+      fotos: Number(porCreativo.get(c.phash)?.fotos) || 0,
+      fotos_desde: porCreativo.get(c.phash)?.desde ?? null,
+      fotos_hasta: porCreativo.get(c.phash)?.hasta ?? null,
+    })),
   });
 }
 
@@ -721,15 +1054,34 @@ export async function configurar(req: Request, res: Response) {
   res.json({ ok: true, config: await configDe(Number(req.params.id)) });
 }
 
-/** "Esto no era un creativo nuevo": deja de contarlo como hallazgo. */
-export async function descartar(req: Request, res: Response) {
-  const schema = z.object({ descartado: z.boolean() });
+/**
+ * Lo que una persona puede cambiarle a un creativo.
+ *
+ *   descartado  «esto no era un creativo nuevo»: deja de contarlo como hallazgo
+ *   nombre      de quien es, para poder nombrar sus comprobantes
+ *
+ * Los dos en el mismo sitio porque son la misma frase -«lo que decide una
+ * persona mirando la tarjeta»- y porque un segundo endpoint para un VARCHAR
+ * seria una ruta mas que proteger con el mismo permiso.
+ */
+export async function editarCreativo(req: Request, res: Response) {
+  const schema = z.object({
+    descartado: z.boolean().optional(),
+    // Vacio BORRA el nombre: es como se quita, y hace falta que se pueda.
+    nombre: z.string().trim().max(120).optional(),
+  });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'invalid_input' });
 
+  const campos: string[] = [];
+  const valores: any[] = [];
+  if (parsed.data.descartado !== undefined) { campos.push('descartado = ?'); valores.push(parsed.data.descartado); }
+  if (parsed.data.nombre !== undefined) { campos.push('nombre = ?'); valores.push(parsed.data.nombre || null); }
+  if (!campos.length) return res.status(400).json({ error: 'no_fields' });
+
   await pool.query(
-    `UPDATE device_creatives SET descartado = ? WHERE id = ?`,
-    [parsed.data.descartado, req.params.id]
+    `UPDATE device_creatives SET ${campos.join(', ')} WHERE id = ?`,
+    [...valores, req.params.id]
   );
   res.json({ ok: true });
 }
@@ -765,6 +1117,10 @@ export async function reaprender(req: Request, res: Response) {
 // anuncios de verdad caian en la banda. Por eso la decision de DESCARTAR vive
 // en `utils/obstruccion.ts` y por omision solo se anota. Aqui se mide.
 // `obstruido` dice si cayo en la banda; que se haga con eso no es asunto de aqui.
+// (La rama de fotos rapidas traia una medida LOCAL del 24/11 —9 creativos de
+// TLALPAN, 36 pares: mediana 0.078, p90 0.250, maximo 0.547, 1 de 36 sobre
+// 0.45—. La de g500 de arriba es la que manda: alli la mitad de los anuncios
+// reales caia en la banda.)
 // Cuantos creativos del catalogo se comparan. Los mas vistos primero: el que
 // estaba en pantalla cuando paso el camion es, casi siempre, uno de ellos.
 const CATALOGO_A_COMPARAR = 6;
@@ -800,8 +1156,19 @@ async function zonasDeFotoGuardada(deviceId: number, ruta: string) {
  * ¿Lo que cambio esta delante de la pantalla? Devuelve null si no se puede
  * decidir (sin pantalla marcada, sin catalogo con fotos, foto ilegible).
  */
-export async function obstruccionEnFoto(deviceId: number, jpeg: Buffer): Promise<Obstruccion | null> {
-  const gris = await enderezarDeEquipo(deviceId, jpeg);
+export async function obstruccionEnFoto(
+  deviceId: number,
+  jpeg: Buffer,
+  // La foto ya enderezada, si quien llama acaba de hacerlo.
+  //
+  // Enderezar es deformar la perspectiva de un JPEG entero y es LO CARO de
+  // todo esto: medido en la instancia local, segundos por foto. Quien viene de
+  // `catalogarFoto` ya la enderezo para sacarle la huella, y volver a hacerlo
+  // aqui duplicaba el tiempo de cada subida -con el equipo esperando en una red
+  // movil- para llegar exactamente al mismo mapa de bits.
+  yaDerecha?: Gris | null,
+): Promise<Obstruccion | null> {
+  const gris = yaDerecha ?? (await enderezarDeEquipo(deviceId, jpeg));
   if (!gris) return null;
   const ahora = bloquesDe(gris);
 

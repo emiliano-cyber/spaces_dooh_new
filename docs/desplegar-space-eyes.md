@@ -62,7 +62,7 @@ Tres cosas que cuestan una hora si no se saben:
 **Si solo se cambia `EYES_IMAGEN` y no se corre el guion**, el despliegue ocurre
 igual, pero a las **4:27 AM** por cron, sin nadie mirando. Mejor correrlo.
 
-## 3 · Las migraciones: 031, 032 y 033
+## 3 · Las migraciones: 031 a 036
 
 **En las instancias se aplican solas.** `update-eyes.sh` las corre con la imagen
 NUEVA, en un contenedor desechable, **antes** de cambiar de versión; si una
@@ -72,12 +72,106 @@ mano.
 En el **`:4000` de producción sí van a mano**: ahí no corre ese guion.
 
 ```
-031_avisos_por_correo.sql     avisos por correo
-032_foto_al_recuperar.sql     la foto cuando una persona marca la falla
-033_creativo_por_dia.sql      la auditoría diaria de creativos
+031_avisos_por_correo.sql        avisos por correo
+032_foto_al_recuperar.sql        la foto cuando una persona marca la falla
+033_creativo_por_dia.sql         la auditoría diaria de creativos
+034_foto_de_que_creativo.sql     qué creativo enseña cada foto
+035_creativo_de_que_campana.sql  de qué campaña es cada creativo
+036_bitacora_de_pasadas.sql      cuántas veces salió cada uno y a qué hora
 ```
 
 La tabla de control es **`_migrations`**, no `migrations`.
+
+### Después de la 034: etiquetar las fotos de antes (opcional)
+
+La 034 hace que **cada foto nueva** quede marcada con el creativo que enseña, y
+eso es lo que permite juntar los comprobantes de una campaña de un clic. Las
+fotos **anteriores** quedan sin marcar, que es la verdad: nadie miró qué
+enseñaban. El reconocimiento hacia atrás va aparte, **equipo por equipo**:
+
+```
+# Primero en ENSAYO: no escribe nada, solo dice cuántas reconocería.
+docker compose -p space-eyes exec api node dist/etiquetar-fotos.js <device_id> --tope=200
+
+# Y si el resultado convence:
+docker compose -p space-eyes exec api node dist/etiquetar-fotos.js <device_id> --tope=200 --aplicar
+```
+
+**Va despacio a propósito**: hay que decodificar y enderezar cada JPEG, y
+medido en la instancia local sale a **varios segundos por foto**. Con 3 000
+fotos son horas. Por eso lleva `--tope` y se corre por equipo, fuera de las
+horas de más subidas. No estorba a nada: si se corta a la mitad, lo etiquetado
+se queda etiquetado y se puede seguir otro día.
+
+Lo que **no** hace es registrar creativos que no estén ya en el catálogo. En
+vivo sí los registra -ahí la foto acaba de llegar y se sabe de cuándo es-, pero
+en lote, sobre meses de historia, llenaría el catálogo de anuncios que ya no
+existen con fecha de hoy.
+
+**Antes de correrlo, el equipo necesita la pantalla marcada.** Sin las esquinas
+no se puede enderezar nada y no hay nada que comparar; el guion lo comprueba y
+se planta en vez de pasarse horas para decir «ilegibles».
+
+### Después de la 035: de quién es cada creativo (recomendado)
+
+Esto es lo que pone nombre a los anuncios **sin que nadie teclee nada y sin
+costar un peso**: compara cada creativo del catálogo con la creatividad que
+Operaciones ya subió para su campaña. Mismo normalizador, misma huella de 256
+bits, cero llamadas a internet.
+
+```
+# Toda la flota, en ENSAYO:
+docker compose -p space-eyes exec api node dist/identificar-creativos.js
+
+# Un solo equipo:
+docker compose -p space-eyes exec api node dist/identificar-creativos.js <device_id>
+
+# Y cuando el resultado convenza:
+docker compose -p space-eyes exec api node dist/identificar-creativos.js --aplicar
+```
+
+Va rápido: compara huellas ya calculadas, no vuelve a leer fotos. En vivo cada
+creativo nuevo se identifica solo al registrarse, así que esto solo hace falta
+**una vez** para el catálogo que ya existe, y después de que Operaciones suba
+campañas nuevas (lo que ya se había visto en pantalla queda identificado hacia
+atrás).
+
+Medido el 25-nov-2026 en el ensayo local: 43 de 324 creativos casaron, a 0-10
+bits; los 281 restantes son de un sitio sin campañas registradas y se quedan
+sin identificar, que es la respuesta correcta. El umbral está deliberadamente
+corto (20 bits, contra los 24 de tolerancia normal): lo dudoso se deja sin
+nombre, porque un anunciante equivocado en un comprobante es peor que
+ninguno.
+
+## 3 bis · Lo que cambia de comportamiento con la 034
+
+Dos cosas que conviene saber ANTES de desplegar, porque se notan solas:
+
+1. **El catálogo de creativos va a crecer.** Hasta ahora un anuncio solo
+   entraba si el equipo lo detectaba por esquinas (ORB), y con programática
+   -Hivestack- eso se pierde casi siempre. Ahora el servidor mira también las
+   fotos por horario y registra lo que no conocía, marcándolo como
+   `descubierto='servidor'`. En un sitio con programática eso pueden ser
+   decenas al día: no es un error, es lo que ya estaba pasando en la pantalla
+   y no se contaba. Hay un freno de 100 al día por equipo, y si se alcanza lo
+   dice en el registro del equipo: eso sí es señal de que algo está mal
+   (cámara movida, encuadre perdido).
+
+2. **No cuesta datos móviles.** Ni una foto más: todo sale de las que ya
+   llegaban. Lo que cuesta es CPU del droplet en cada subida, y no es nueva:
+   el servidor ya enderezaba cada foto para decidir si tocaba refoto.
+
+## 3 ter · Lo que cambia de comportamiento con la 035
+
+**El número de fotos de una campaña va a subir.** Hasta ahora eran solo las que
+se pidieron PARA ella; ahora también cuentan todas en las que salió su anuncio,
+aunque la foto fuera por horario. Eso es exactamente lo que se pidió -«en fotos
+programadas sale un creativo de la campaña»- y es el número que aparece en la
+tarjeta y al que lleva el enlace, así que los dos dicen lo mismo.
+
+Ese número solo crece para las fotos que estén **etiquetadas** (034). Las
+viejas no lo están hasta que se corra `etiquetar-fotos`, así que en los
+primeros días la cuenta subirá poco a poco.
 
 ## 4 · El agente de Raspberry
 
@@ -86,9 +180,18 @@ corresponde al paquete que hay. El de la rama sí:
 
 ```
 space-eye/pi-agent/dist/space-eye-pi-agent.tar.gz
-    versión 0.7.11 · 742 843 bytes
-    sha256 69d92200faf01ff81554955b283e8835716fa346f08b857f18509350c80acf80
+    versión 0.7.12 · 746 564 bytes
+    sha256 ab7d3c927ae4df2f332193b3ad7d25888222a34c28e278f1f84bf413d91ed5b9
 ```
+
+**El paquete viaja EN LA RAMA y la imagen lo mete dentro**
+(`Dockerfile.instancia:39` lo copia a `/app/agentes/`). Si alguien cambia el
+código del agente y no vuelve a correr `npm run empaquetar` en `pi-agent/`, la
+rama sigue llevando el paquete anterior y se construye una imagen con el agente
+viejo: el cambio no llega a ninguna Raspberry y nada avisa, porque el build no
+falla. Al tocar `pi-agent/`, los tres pasos van juntos: subir la versión en
+`package.json` **y** en `src/index.js` (el empaquetador se planta si no
+coinciden), empaquetar, y commitear `dist/`.
 
 Se copian los dos al `frontend/public/` del servidor, el **manifiesto al final**:
 
@@ -102,6 +205,63 @@ no está y rechazan la actualización.
 Esta versión lleva el arreglo de la cámara movida. **En los teléfonos ese mismo
 arreglo no entra**: necesita APK, y las que hay están en la calle. Por eso el
 servidor lleva su propio filtro.
+
+## 3 quater · Lo que cambia de comportamiento con la 036
+
+**El equipo empieza a contar las veces, no solo a decir qué vio.** Hasta ahora
+reportaba las huellas reconocidas como un conjunto, así que doce apariciones
+dentro de una vuelta de cinco minutos se guardaban como una. Desde la 036 la
+Raspberry cuenta cada mirada, la mete en su hora, y al cambiar el día manda un
+cierre con su total.
+
+**Los teléfonos no mandan nada de esto y no lo van a mandar**: su APK ya está
+en la calle. Esos equipos conservan la resolución que tenían -la vuelta- y
+siguen dentro de la auditoría; cada fila declara con qué vara se midió
+(`medida` = `vuelta` o `vistazo`) y de dónde salió la hora (`zona` = `equipo` o
+`servidor`). Un reporte que mezcle las dos sin decirlo es un reporte que no se
+puede defender, así que la vara de un periodo es la **peor** de sus días.
+
+**Esto no son reproducciones.** Una cámara que mira cada tantos segundos puede
+decir en cuántas de SUS MIRADAS estaba el anuncio, no cuántas veces lo sacó el
+reproductor. Por eso ningún número sale sin su denominador y la palabra no
+aparece en el código.
+
+**El cierre es una suma de comprobación.** El equipo manda el total del día; lo
+que no cuadre con lo que fue llegando queda en `device_dias.perdidos`. En el
+registro sale como:
+
+```
+[auditoria] equipo 900000022 cerro 2026-11-26 con 14 miradas que nunca
+            llegaron (guardadas 1826)
+```
+
+Un día con huecos sigue sirviendo; lo que no puede es no saberse.
+
+**La pantalla sale el primer día con la historia que ya hay.** La auditoría se
+ve en dos sitios: la pestaña «Auditoría» de cada equipo y el desplegable
+«Dónde y cuándo salió» de cada tarjeta de campaña, las dos por el pasamanos
+(`/api/devices/:id/auditoria` y `/api/campaigns/:id/auditoria`).
+
+Lo que enseña el primer día NO es una pantalla vacía. `device_dias` -las
+miradas- nace con la 036 y empieza de cero, pero la 033 lleva meses guardando
+los recorridos de cada día, y el reporte se apoya en las DOS tablas: un equipo
+con historia aparece con sus recorridos desde el minuto uno y sus miradas van
+entrando a partir del despliegue. El titular cambia solo -«1 277 recorridos»
+mientras no haya miradas, «1 840 miradas» cuando las haya- y el sello dice con
+qué vara se midió cada día.
+
+**Comprobarlo despues de desplegar:**
+
+```
+docker exec -it <contenedor> node dist/prueba-auditoria.js
+```
+
+Solo lee. Avisa si algun equipo con historia saldria «sin nada medido», si
+algun anuncio aparece mas veces que recorridos tuvo el dia, y si la cuenta de
+una campana se pasa de los recorridos de su pantalla. Tambien dice si esa
+ultima comprobacion pudo fallar con los datos que miro: donde ninguna campana
+tiene dos artes en la misma pantalla, sale verde aunque el codigo este roto, y
+mas vale saberlo que leer un «ok» como una garantia.
 
 ## 5 · Comprobar que quedó
 
