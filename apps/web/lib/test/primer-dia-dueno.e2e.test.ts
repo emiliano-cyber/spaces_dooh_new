@@ -28,8 +28,8 @@ import {
 //
 //  El recorrido, en el orden en que le ocurre a una persona:
 //
-//    1. entra con Google (única puerta: `solo_google`)
-//    2. el cerrojo de B2 lo manda a guardar sus códigos
+//    1. entra con Google (el alta lo deja así)
+//    2. (hasta el 26/11: guardar los códigos de recuperación — ya no existen)
 //    3. fija su primera contraseña sin teclear la temporal (ADR 0018)
 //    4. desbloquea los cambios con ESA contraseña
 //    5. y el cambio de dinero pasa
@@ -122,32 +122,21 @@ describe('el primer día del Dueño, de punta a punta', () => {
     // ── 1. Entra con Google ────────────────────────────────────────────────
     const c = await entrarConGoogle()
 
-    // ── 2. El cerrojo de B2 lo tiene cortado hasta que guarde sus códigos ──
-    const cortado = await c.pedir('/api/estado/')
-    expect(cortado.status).toBe(403)
-
-    const lote = await c.pedir('/api/perfil/codigos-recuperacion/', { cuerpo: {} })
-    expect(lote.status).toBe(201)
-    expect(lote.datos.codigos).toHaveLength(10)
-    await c.pedir('/api/perfil/codigos-recuperacion/?ya=1', { cuerpo: {} })
-
-    // Confirmar los códigos NO abre la aplicación: queda el otro cerrojo, el de
-    // la contraseña temporal. Se comprueba por el MENSAJE y no solo por el 403,
-    // porque los dos cerrojos devuelven 403 y confundirlos dejaría esta prueba
-    // en verde con el de los códigos todavía cerrado.
+    // ── 2. Sin códigos (26/11): el único cerrojo es la contraseña temporal ──
+    // Se comprueba por el MENSAJE y no solo por el 403: un 403 a secas también
+    // saldría si la sesión no valiera nada.
     const aunCerrado = await c.pedir('/api/estado/')
     expect(aunCerrado.status).toBe(403)
     expect(aunCerrado.datos.error).toContain('temporal')
 
     // ── 3. Fija su primera contraseña SIN teclear la temporal (ADR 0018) ───
     // Este es el eslabón que sostiene todo: la contraseña que generó el
-    // operador del alta el Dueño no la conoce, y con `solo_google` tampoco le
-    // sirve para entrar. Sin esta excepción, el paso 4 le pediría algo que no
+    // operador del alta el Dueño no la conoce. Sin esta excepción, el paso 4 le pediría algo que no
     // existe para él.
     const fijar = await c.pedir('/api/perfil/', { metodo: 'PATCH', cuerpo: { password: MIA } })
     expect(fijar.status).toBe(200)
 
-    // Con los dos cerrojos abiertos, la aplicación por fin responde.
+    // Con el cerrojo abierto, la aplicación por fin responde.
     expect((await c.pedir('/api/estado/')).status).toBe(200)
 
     // ── El candado de dinero está PUESTO, y esto es lo que hay que ver ─────
@@ -173,16 +162,16 @@ describe('el primer día del Dueño, de punta a punta', () => {
     expect(despues.status).not.toBe(403)
   })
 
-  it('y la contraseña que fijó SIGUE sin abrirle la puerta, porque el candado de B3 no se movió', async () => {
-    // Fijar la primera contraseña es para CAMBIAR cosas, no para ENTRAR. Son las
-    // dos preguntas del ADR 0028, y confundirlas aquí devolvería en silencio la
-    // puerta que B3 cerró.
+  it('y con la contraseña que fijó TAMBIÉN puede entrar (26/11: el Dueño tiene contraseña)', async () => {
+    // Hasta el 26/11 esto esperaba 403: el candado B3 del ADR 0028 no dejaba
+    // entrar con contraseña al Dueño. Decisión de Emiliano: el Dueño también
+    // tiene contraseña, y si la olvida la recupera por correo.
     const r = await fetch(`${BASE}/api/auth/login/`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.11.0.9' },
       body: JSON.stringify({ email: org.usuarioEmail, password: MIA }),
       redirect: 'manual',
     })
-    expect(r.status).toBe(403)
+    expect(r.status).toBe(200)
   })
 })
