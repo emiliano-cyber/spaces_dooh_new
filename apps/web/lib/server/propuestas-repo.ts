@@ -90,6 +90,11 @@ async function agenciaBloqueada(
 
 const IVA_PCT = 16
 const iso = (v: any) => (v instanceof Date ? v.toISOString() : v)
+// VALLAS-VENTA (26/11) · las vallas que vende un renglón, para las consultas
+// que lo necesitan (la lista y el congelado). Vacío = el sitio entero.
+const VALLAS_DEL_ITEM = `(select coalesce(array_agg(pv.valla_id::text order by pv.valla_id), '{}')
+         from propuesta_item_vallas pv
+        where pv.propuesta_item_id = i.id and pv.tenant_id = i.tenant_id) as valla_ids`
 // Folio de propuesta: PR-2026-0001. Antes 3 bytes aleatorios sobre una columna
 // UNIQUE (`propuestas.folio`); ahora consecutivo atómico (`lib/server/folios.ts`).
 const folio = () => folioDocumento('propuesta')
@@ -128,6 +133,9 @@ function rowToItem(r: any) {
         ? `${r.franja_hora_inicio}–${r.franja_hora_fin}`
         : null,
     aprobado: !!r.aprobado,
+    // VALLAS-VENTA · solo cuando la consulta las trajo (`VALLAS_DEL_ITEM`);
+    // donde no, queda `undefined` y nadie lo confunde con «sitio entero».
+    ...(r.valla_ids !== undefined ? { vallaIds: (r.valla_ids ?? []) as string[] } : {}),
     // PRECIO-01 · la tarifa que calculó el servidor y quién se apartó de ella.
     // INTERNOS: `obtenerPropuestaPublica` arma su objeto campo por campo y no
     // los copia, así que el cliente ve solo el precio final. `null` en todo lo
@@ -397,7 +405,7 @@ export async function congelarSnapshotEconomico(propuestaId: string, tenantId?: 
   // —toda la base instalada—, y un `join` interno los dejaría fuera del
   // snapshot. Ese fallo no daría error: la propuesta se aprobaría con un bruto
   // de cero.
-  const SEL_ITEMS = `select i.*,
+  const SEL_ITEMS = `select i.*, ${VALLAS_DEL_ITEM},
             f.nombre      as franja_nombre,
             f.hora_inicio as franja_hora_inicio,
             f.hora_fin    as franja_hora_fin
@@ -441,6 +449,10 @@ export async function congelarSnapshotEconomico(propuestaId: string, tenantId?: 
     // la fila de la rejilla. Para ella se nombra la temporada solo si nadie
     // ajustó el precio (una prima de Roadblock también es un ajuste), y se
     // declara como residuo: no se puede volver a comprobar sin el loop.
+    // VALLAS-VENTA · una línea de vallas no se tarifa con la rejilla de la
+    // pantalla: ninguna temporada puso su precio, y una coincidencia de cifras
+    // no lo convierte en «precio de temporada».
+    if ((it.valla_ids ?? []).length) return null
     const deCalculadora = it.espacios_comprados != null
     const r = tarifaCalculada({
       sitio: datosTarifa.sitios.get(String(it.sitio_id)) ?? {},
@@ -1186,7 +1198,7 @@ export async function listarPropuestas(soloDe: string | null = null) {
   // usuario de otra organización no le pone nombre a un ajuste de ésta.
   const items = await q(
     `select i.*, f.nombre as franja_nombre, f.hora_inicio as franja_hora_inicio,
-            f.hora_fin as franja_hora_fin,
+            f.hora_fin as franja_hora_fin, ${VALLAS_DEL_ITEM},
             (select u.nombre from usuarios u
               where u.id = i.precio_ajustado_por and u.tenant_id = i.tenant_id) as precio_ajustado_por_nombre
        from propuesta_items i
@@ -1251,6 +1263,8 @@ export interface PropuestaInput {
     horasDia?: number | null
     roadblock?: boolean
     primaRoadblockPct?: number | null
+    /** VALLAS-VENTA (26/11) · las vallas que vende la línea; vacía o ausente = el sitio entero. */
+    vallaIds?: string[] | null
   }[]
   notas?: string | null
   // PROP-MARCA (20/11) · la marca que se anuncia; null = cuenta el cliente.
@@ -1272,7 +1286,7 @@ export function validarRangoFechas(inicio?: string | null, fin?: string | null) 
 // olvide de una columna (PROP-COMPLETA).
 type ItemInput = PropuestaInput['items'][number]
 async function insertarItem(
-  client: { query: (sql: string, params?: unknown[]) => Promise<unknown> },
+  client: { query: (sql: string, params?: unknown[]) => Promise<any> },
   propuestaId: string,
   fechaInicio: string,
   fechaFin: string,
@@ -1280,13 +1294,14 @@ async function insertarItem(
   tId: string | null,
   vendedorId: string | null,
 ) {
-  await client.query(
+  const r = await client.query(
     `insert into propuesta_items
        (propuesta_id, sitio_id, fecha_inicio, fecha_fin, precio, unidad, cantidad, tarifa_unitaria, spots_por_dia, tenant_id,
         renta_monto, renta_periodicidad, renta_arrendador_id, franja_id,
         descuento_volumen_pct, volumen_desde, tarifa_calculada, precio_ajustado_por,
         espacios_comprados, horas_dia, roadblock, prima_roadblock_pct)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::periodicidad_pago,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::periodicidad_pago,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
+     returning id`,
     [
       propuestaId, it.sitioId, fechaInicio, fechaFin, it.precio ?? 0,
       it.unidad ?? 'mensual', it.cantidad ?? 1, it.tarifaUnitaria ?? (it.precio ?? 0),
@@ -1323,6 +1338,20 @@ async function insertarItem(
       it.primaRoadblockPct ?? null,
     ],
   )
+  // VALLAS-VENTA (26/11) · las vallas que vende la línea, en la MISMA
+  // transacción. Sin vallas no se escribe nada: la línea vende el sitio
+  // entero, como siempre. La FK compuesta (valla_id, tenant_id) es la red: una
+  // valla de otra organización revienta aquí aunque el controller no la
+  // hubiera visto. Que sean del sitio de la línea ya lo comprobó el controller.
+  const vallaIds = [...new Set(it.vallaIds ?? [])]
+  if (vallaIds.length) {
+    const itemId = (r as { rows: { id: string }[] }).rows[0].id
+    await client.query(
+      `insert into propuesta_item_vallas (tenant_id, propuesta_item_id, valla_id)
+       select $1, $2, unnest($3::uuid[])`,
+      [tId, itemId, vallaIds],
+    )
+  }
 }
 
 export async function crearPropuesta(

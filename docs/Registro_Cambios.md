@@ -24,6 +24,16 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Propuestas: vender vallas sueltas o el grupo de una sola imagen
+
+- Al armar una propuesta, en un sitio que tiene vallas aparece **«Sitio entero / Elegir vallas»**. «Sitio entero» es lo de siempre, con la tarifa del sitio.
+- Con **«Elegir vallas»** salen las casillas de cada valla con su precio al mes. Un **grupo de una sola imagen es una sola casilla** y se cobra a su **precio único** (no a la suma de sus vallas). No se puede vender media imagen ni un silencio.
+- El precio del renglón es la suma de lo elegido por los meses del periodo. Como con cualquier pantalla, **el vendedor solo puede cotizar ese precio**; un gerente o superior puede ajustarlo y queda anotado. Si una valla no tiene tarifa, solo un gerente le pone precio.
+- En la ficha de la propuesta, la contratación dice qué vallas se venden («Vallas: B-6, B-7, B-8, B-9»). Duplicar una propuesta copia sus vallas.
+- Los descuentos, códigos, volumen, comisión e IVA se aplican igual que siempre. Todavía no cambia la campaña: pasar las vallas a la reserva y elegir la imagen de cada una viene en la siguiente fase.
+
+---
+
 ## 2026-11-26 · Vallas: silencios, tarifa por valla y precio único del grupo
 
 - **Silencio**: en el alta de una valla hay una casilla «Es un silencio». Es un espacio de la pared sin valla: en el plano sale **negro y sin número**, no se vende, no se reserva y no lleva imagen.

@@ -598,8 +598,36 @@ código, paquete, comisión, IVA) no cambia: solo cambia de dónde sale la tarif
   vallas del sitio de la primera elegida.
 - **Una valla vendida no se borra**: el `restrict` sale como 409 con el porqué.
 
-**Fases que faltan**: 2 · en la propuesta, elegir sitio entero / grupos / vallas y
-calcular la tarifa base; 3 · al generar la campaña, pasar las vallas a la reserva,
+**Fase 2 — hecha (26/11, `feat/vallas-venta-propuesta`):**
+
+- **La regla, pura y compartida**: `lib/vallas/venta.ts` — `tarifaDeVallas` (precio
+  único del grupo `una_imagen` + tarifa de cada suelta o de grupo `separadas`) y
+  `opcionesDeVenta` (lo que se ofrece, en el orden de la pared). La usan la pantalla y
+  el servidor, como `tarifa-calculada.ts`: si calcularan distinto, la venta se
+  bloquearía sin que nadie tocara nada.
+- **Problemas** (400 en el servidor, y la pantalla los dice antes con el número de la
+  valla): media imagen (`grupo-incompleto`), un silencio, una valla de otro sitio o de
+  baja (`ajena`), ninguna elegida (`vacia`).
+- **Servidor** (`prepararLineas`, `propuestas-controller.ts`): `vallaIds` por línea.
+  Una línea de vallas es **mensual** (las tarifas lo son), sin franja y sin
+  calculadora; su tarifa base es la de `tarifaDeVallas` y la decide la MISMA
+  `decidirPrecioItem`: un vendedor solo cotiza la calculada (403 si no), un gerente
+  puede ajustar y queda anotado. Una valla sin tarifa = «sin tarifa calculada». El repo
+  de vallas se importa en diferido: quien vende sitios enteros no lo carga.
+- **Repo**: `insertarItem` escribe `propuesta_item_vallas` en la misma transacción;
+  la lista (`listarPropuestas`) y el congelado traen `vallaIds` (`VALLAS_DEL_ITEM`). El
+  congelado no le atribuye a una temporada el precio de una línea de vallas.
+- **Pantalla** (`propuestas/page.tsx`): en cada sitio con vallas, «Sitio entero /
+  Elegir vallas»; al elegir, las casillas con su precio (el grupo una_imagen es UNA
+  casilla), unidad fija en mensual y sin franja. Duplicar copia las vallas. La ficha
+  dice «Vallas: B-6, B-7…» en la contratación del renglón.
+- **Probado**: 13 unitarias de la regla; e2e `vallas-venta-propuesta` (35 000 = grupo +
+  suelta, el vendedor no cotiza otro precio ni la suma del grupo, media imagen /
+  silencio / otro sitio / otra unidad / franja → 400, sin tarifa solo el gerente,
+  borrar en cascada) y las 18 e2e de propuestas y precios sin cambio (301). En Chrome:
+  G-B (25 000) + B-9 (15 000) = 40 000 al mes, 120 000 por tres meses.
+
+**Fases que faltan**: 3 · al generar la campaña, pasar las vallas a la reserva,
 elegir la imagen de cada una y que el plano muestre la marca por cuadro; 4 ·
 disponibilidad por valla (otra campaña toma las libres de un sitio vendido en parte;
 al generar la campaña se impide tomar una valla ya ocupada).

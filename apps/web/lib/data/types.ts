@@ -490,6 +490,8 @@ export type EstPropuesta = 'BORRADOR' | 'ENVIADA' | 'APROBADA' | 'RECHAZADA'
 export interface PropuestaItem {
   id: string
   propuestaId: string
+  /** VALLAS-VENTA (26/11) · las vallas que vende; vacía = el sitio entero. Solo viene en la lista. */
+  vallaIds?: string[]
   sitioId: string
   fechaInicio: string
   fechaFin: string

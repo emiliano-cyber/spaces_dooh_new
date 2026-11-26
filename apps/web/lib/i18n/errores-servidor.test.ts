@@ -398,6 +398,19 @@ describe('GUARDIA · ningun mensaje de error puede quedarse fuera EN SILENCIO', 
       'Solo se puede acomodar una fila: un sitio y una cara',
       'Falta acomodar alguna valla de esa fila; recarga e intenta de nuevo',
       'Un grupo de vallas no se puede partir',
+      // VALLAS-VENTA (26/11): constantes de vallas-repo.ts, mensajes de zod de
+      // vallas-controller.ts y `MENSAJE_VENTA` de propuestas-controller.ts
+      // (viajan por variable). Que lleguen con su status lo vigilan
+      // `vallas-venta.e2e.test.ts` y `vallas-venta-propuesta.e2e.test.ts`.
+      'Un grupo de vallas tiene que estar en un solo sitio',
+      'Un silencio no puede ir en un grupo: no lleva imagen',
+      'Esa valla ya está en una propuesta o una campaña: dala de baja en lugar de borrarla',
+      'La tarifa no puede ser negativa',
+      'Tarifa fuera de rango',
+      'Elige al menos una valla.',
+      'Alguna de esas vallas no es de ese sitio o está dada de baja.',
+      'Una de esas vallas es un silencio: no se vende.',
+      'Un grupo de una sola imagen se vende completo.',
       'Categoría de competencia no encontrada',
       'Ya existe una categoría de competencia con ese nombre',
       'Solo el Dueño puede editar las marcas que compiten',

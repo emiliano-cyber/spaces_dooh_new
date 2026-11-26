@@ -6,6 +6,9 @@ tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
 
+> [!success] 2026-11-26 · **venta por valla, fase 2: la propuesta vende sitio entero, grupos o vallas** (ROJO R4, sin migraciones) · zona tomada: ninguna
+> `feat/vallas-venta-propuesta`, sin empujar. Falta fusionar en `main` (las Vallas ahí van tras `VALLAS=1`). Detalle en [[2026-11-26]].
+
 > [!success] 2026-11-26 · **venta por valla, fase 1: silencio, tarifas y grupo en un solo sitio** (ROJO R3 + R4, aprobado para local) · zona tomada: ninguna
 > Dos migraciones aplicadas solo a `spaces_hoy`; servidores pendientes. Fases 2 a 4 (propuesta, campaña con imagen por valla, disponibilidad por valla) sin empezar. Detalle en [[2026-11-26]] y [[02-Backend/vallas]].
 

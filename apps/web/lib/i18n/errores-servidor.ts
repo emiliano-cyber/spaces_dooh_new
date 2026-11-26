@@ -725,6 +725,33 @@ export const CATALOGO_ERRORES: Record<string, string> = {
   // VALLAS (19/11) · vallas-controller.ts / vallas-repo.ts
   'Valla no encontrada':
     'Billboard not found',
+  // VALLAS-VENTA (26/11) · silencio, tarifas y venta por valla
+  'Un grupo de vallas tiene que estar en un solo sitio':
+    'A billboard group has to be on a single site',
+  'Un silencio no puede ir en un grupo: no lleva imagen':
+    'A gap cannot go in a group: it has no image',
+  'Esa valla ya está en una propuesta o una campaña: dala de baja en lugar de borrarla':
+    'That billboard is already in a proposal or a campaign: deactivate it instead of deleting it',
+  'La tarifa no puede ser negativa':
+    'The rate can’t be negative',
+  'Tarifa fuera de rango':
+    'Rate out of range',
+  'Una línea de vallas no usa la calculadora de spots.':
+    'A billboard line does not use the spot calculator.',
+  'Una línea de vallas no lleva franja horaria.':
+    'A billboard line has no time slot.',
+  'Las vallas se venden por mes.':
+    'Billboards are sold by the month.',
+  'Falta la tarifa de la línea de vallas.':
+    'The billboard line is missing its rate.',
+  'Elige al menos una valla.':
+    'Choose at least one billboard.',
+  'Alguna de esas vallas no es de ese sitio o está dada de baja.':
+    'One of those billboards is not on that site or is deactivated.',
+  'Una de esas vallas es un silencio: no se vende.':
+    'One of those billboards is a gap: it is not sold.',
+  'Un grupo de una sola imagen se vende completo.':
+    'A single-image group is sold whole.',
   'Ya existe una valla con ese número':
     'A billboard with that number already exists',
   'Grupo de vallas no encontrado':
@@ -1409,6 +1436,33 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
   // VALLAS (19/11) · vallas-controller.ts / vallas-repo.ts
   'Valla no encontrada':
     'Cartellone non trovato',
+  // VALLAS-VENTA (26/11) · silencio, tarifas y venta por valla
+  'Un grupo de vallas tiene que estar en un solo sitio':
+    'Un gruppo di cartelloni deve stare in un solo sito',
+  'Un silencio no puede ir en un grupo: no lleva imagen':
+    'Una pausa non può stare in un gruppo: non ha immagine',
+  'Esa valla ya está en una propuesta o una campaña: dala de baja en lugar de borrarla':
+    'Quel cartellone è già in una proposta o in una campagna: disattivalo invece di eliminarlo',
+  'La tarifa no puede ser negativa':
+    'La tariffa non può essere negativa',
+  'Tarifa fuera de rango':
+    'Tariffa fuori intervallo',
+  'Una línea de vallas no usa la calculadora de spots.':
+    'Una riga di cartelloni non usa il calcolatore di spot.',
+  'Una línea de vallas no lleva franja horaria.':
+    'Una riga di cartelloni non ha fascia oraria.',
+  'Las vallas se venden por mes.':
+    'I cartelloni si vendono al mese.',
+  'Falta la tarifa de la línea de vallas.':
+    'Manca la tariffa della riga di cartelloni.',
+  'Elige al menos una valla.':
+    'Scegli almeno un cartellone.',
+  'Alguna de esas vallas no es de ese sitio o está dada de baja.':
+    'Uno di quei cartelloni non è di quel sito o è disattivato.',
+  'Una de esas vallas es un silencio: no se vende.':
+    'Uno di quei cartelloni è una pausa: non si vende.',
+  'Un grupo de una sola imagen se vende completo.':
+    'Un gruppo a immagine unica si vende intero.',
   'Ya existe una valla con ese número':
     'Esiste già un cartellone con questo numero',
   'Grupo de vallas no encontrado':
@@ -1860,6 +1914,33 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
   // VALLAS (19/11) · vallas-controller.ts / vallas-repo.ts
   'Valla no encontrada':
     'Painel não encontrado',
+  // VALLAS-VENTA (26/11) · silencio, tarifas y venta por valla
+  'Un grupo de vallas tiene que estar en un solo sitio':
+    'Um grupo de painéis tem que estar em um só ponto',
+  'Un silencio no puede ir en un grupo: no lleva imagen':
+    'Um silêncio não pode ir em um grupo: não leva imagem',
+  'Esa valla ya está en una propuesta o una campaña: dala de baja en lugar de borrarla':
+    'Esse painel já está em uma proposta ou campanha: desative-o em vez de excluí-lo',
+  'La tarifa no puede ser negativa':
+    'A tarifa não pode ser negativa',
+  'Tarifa fuera de rango':
+    'Tarifa fora do intervalo',
+  'Una línea de vallas no usa la calculadora de spots.':
+    'Uma linha de painéis não usa a calculadora de spots.',
+  'Una línea de vallas no lleva franja horaria.':
+    'Uma linha de painéis não tem faixa horária.',
+  'Las vallas se venden por mes.':
+    'Os painéis são vendidos por mês.',
+  'Falta la tarifa de la línea de vallas.':
+    'Falta a tarifa da linha de painéis.',
+  'Elige al menos una valla.':
+    'Escolha pelo menos um painel.',
+  'Alguna de esas vallas no es de ese sitio o está dada de baja.':
+    'Um desses painéis não é desse ponto ou está desativado.',
+  'Una de esas vallas es un silencio: no se vende.':
+    'Um desses painéis é um silêncio: não é vendido.',
+  'Un grupo de una sola imagen se vende completo.':
+    'Um grupo de imagem única é vendido inteiro.',
   'Ya existe una valla con ese número':
     'Já existe um painel com esse número',
   'Grupo de vallas no encontrado':

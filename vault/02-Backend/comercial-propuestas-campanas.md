@@ -1,9 +1,11 @@
 ---
 tipo: modulo
 estado: verificado
-actualizado: 2026-11-20
+actualizado: 2026-11-26
 tags: [backend, comercial, propuestas, campanas, amarillo, precio, extension, contrato]
 archivos:
+  - apps/web/lib/vallas/venta.ts
+  - apps/web/lib/test/vallas-venta-propuesta.e2e.test.ts
   - db/migrations/20261120_propuestas_marca.sql
   - apps/web/lib/propuesta-marca.ts
   - apps/web/lib/server/propuestas-competencia.ts
@@ -124,6 +126,15 @@ Cliente → Propuesta (folio, ítems, comisión) → aprobada
 Desde el 07/10 la campaña nacida de una propuesta lleva **el folio de la
 propuesta** (`PR-2026-0042`), y cada extensión le suma un tramo: `.1`, `.2`…
 Ver «CPS, CPM y el folio de venta» más abajo.
+
+## Renglones que venden vallas (26/11)
+
+Un renglón puede vender el **sitio entero** (sin vallas, lo de siempre) o **vallas
+elegidas** (`propuesta_item_vallas`): un grupo de una sola imagen a su precio único y
+cada suelta a su tarifa, por mes. La tarifa base la calcula `lib/vallas/venta.ts` en
+la pantalla y en el servidor, y la decide la misma `decidirPrecioItem` que a cualquier
+pantalla. El renglón sigue siendo uno por sitio. Detalle en [[02-Backend/vallas]] §
+«Venta por valla».
 
 ## Archivos
 
