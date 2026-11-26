@@ -1777,6 +1777,7 @@ function NuevaPropuestaDialog({
                       <ListaVallasVenta
                         opciones={opcionesVallasDe(s)}
                         ocupadas={ocupadasDe(s)}
+                        unidad={unidadVallasDe(s)}
                         elegidas={c.vallaIds}
                         alCambiar={(ids) => setCfgSitio(s.id, { vallaIds: ids })}
                         idioma={idioma}
@@ -2423,6 +2424,7 @@ function FunnelRow({ label, n, bar }: { label: string; n: number; bar: React.Rea
 function ListaVallasVenta({
   opciones,
   ocupadas,
+  unidad,
   elegidas,
   alCambiar,
   idioma,
@@ -2430,6 +2432,8 @@ function ListaVallasVenta({
   opciones: ReturnType<typeof opcionesDeVenta>
   /** Fase 4 · valla → campaña que ya la ocupa en esas fechas. */
   ocupadas: Map<string, string>
+  /** VALLAS-CATORCENA · los precios que se enseñan son de esta unidad. */
+  unidad: 'mensual' | 'catorcenal'
   elegidas: string[]
   alCambiar: (ids: string[]) => void
   idioma: Idioma
@@ -2439,7 +2443,7 @@ function ListaVallasVenta({
   const idsDe = (o: (typeof opciones)[number]) => (o.tipo === 'grupo' ? o.vallaIds : [o.vallaId])
   return (
     <fieldset className="order-last basis-full rounded border border-border bg-surface-2 p-2">
-      <legend className="px-1 text-[11px] text-muted">{t('propuestas.alta.vallas.cuales')}</legend>
+      <legend className="px-1 text-[11px] text-muted">{t(unidad === 'catorcenal' ? 'propuestas.alta.vallas.cuales-catorcena' : 'propuestas.alta.vallas.cuales')}</legend>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {opciones.map((o) => {
           const ids = idsDe(o)
@@ -2461,7 +2465,9 @@ function ListaVallasVenta({
               <span className="demo-num">{o.numero}</span>
               {o.tipo === 'grupo' && <span className="text-muted">{t('propuestas.alta.vallas.grupo', { n: o.vallaIds.length })}</span>}
               <span className="demo-num text-muted">
-                {o.tarifa != null ? t('propuestas.alta.vallas.al-mes', { monto: formatMonto(o.tarifa, idioma) }) : t('propuestas.alta.vallas.sin-tarifa')}
+                {o.tarifa != null
+                  ? t(unidad === 'catorcenal' ? 'propuestas.alta.vallas.por-catorcena' : 'propuestas.alta.vallas.al-mes', { monto: formatMonto(o.tarifa, idioma) })
+                  : t('propuestas.alta.vallas.sin-tarifa')}
               </span>
               {ocupa && <span>{t('propuestas.alta.vallas.ocupada', { campana: ocupa })}</span>}
             </label>
