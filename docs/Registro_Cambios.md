@@ -37,7 +37,7 @@ La entrada más reciente va arriba.
 
 - Una propuesta nueva puede marcarse como **bonificación de una campaña pagada** del mismo cliente (la que compensa o premia). Puede llevar precio.
 - **Solo el Dueño o un Administrador la aprueban**; un vendedor puede proponerla. El cliente no la puede aceptar por la liga.
-- **No cuenta como venta**: no entra en el embudo, la tasa de cierre, lo ganado por vendedor ni el conteo diario. En el resumen de Propuestas sale aparte, con lo que vale a precio de lista y lo que se cobra. Lo que cobre sí se factura y entra en Finanzas.
+- **No cuenta como venta**: no entra en el embudo, la tasa de cierre, lo ganado por vendedor ni el conteo diario. En Reportes › Rentabilidad por vendedor sale en su propia fila, «Bonificaciones», al final, y no se le suma a quien la creó. En el resumen de Propuestas sale aparte, con lo que vale a precio de lista y lo que se cobra. Lo que cobre sí se factura y entra en Finanzas.
 - La ficha de la propuesta dice a qué campaña bonifica, y la ficha de la campaña pagada lista sus bonificaciones.
 
 ---

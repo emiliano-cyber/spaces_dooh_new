@@ -20,6 +20,7 @@ import { arrancarServidor, pararServidor, Cliente } from './servidor-e2e'
 //      diario; va aparte en `bonificaciones`.
 //   6. Borrar la campaña pagada que tiene bonificaciones colgando se impide.
 //   7. Aislamiento: sin tenant, cero filas.
+//   8. El reporte por vendedor no se la cuenta a nadie: va a su propia fila.
 // ============================================================================
 
 let org: Awaited<ReturnType<typeof sembrarTenant>>
@@ -166,6 +167,29 @@ describe('no cuenta como venta', () => {
     const suma = (xs: number[]) => xs.reduce((x, y) => x + y, 0)
     expect(suma(c.datos.conteo.total.creadas)).toBe(1)
     expect(suma(c.datos.conteo.total.aprobadas)).toBe(1)
+  })
+})
+
+describe('el reporte por vendedor', () => {
+  it('NEGATIVO · lo que cobra una bonificación no se le cuenta a quien la creó: va a su fila «Bonificaciones»', async () => {
+    const venta = await crear(dueno, {}, 'Venta')
+    await dueno.pedir(`/api/propuestas/${venta.datos.id}/`, { metodo: 'PATCH', cuerpo: { estatus: 'APROBADA' } })
+    const bonif = await crear(dueno, { bonificaCampanaId: pagada })
+    await dueno.pedir(`/api/propuestas/${bonif.datos.id}/`, { metodo: 'PATCH', cuerpo: { estatus: 'APROBADA' } })
+
+    const r = await dueno.pedir(
+      `/api/reportes/rentabilidad/?${new URLSearchParams({ desde: '2027-02-01', hasta: '2027-02-28', dimension: 'vendedor', granularidad: 'mes' })}`,
+    )
+    expect(r.status, JSON.stringify(r.datos)).toBe(200)
+    const filas = r.datos.filas as { clave: string; ingreso: number }[]
+    const t = await tarifa()
+    expect(filas.find((f) => f.clave === 'bonificacion')?.ingreso).toBe(t)
+    // El Dueño creó las dos: a su nombre solo va la venta.
+    const delDueno = filas.filter((f) => f.clave !== 'bonificacion' && f.clave !== '')
+    expect(delDueno).toHaveLength(1)
+    expect(delDueno[0].ingreso).toBe(t)
+    expect(filas.at(-1)!.clave).toBe('bonificacion')
+    expect(filas.reduce((x, f) => x + f.ingreso, 0)).toBe(r.datos.totales.ingreso)
   })
 })
 

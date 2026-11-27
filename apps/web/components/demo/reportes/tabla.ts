@@ -748,6 +748,12 @@ export function textoDeFila(
       detalle: traducir(idioma, 'reportes.fila.sin-vendedor.detalle'),
     }
   }
+  if (f.clave === 'bonificacion' && dimension === 'vendedor') {
+    return {
+      etiqueta: traducir(idioma, 'reportes.fila.bonificaciones'),
+      detalle: traducir(idioma, 'reportes.fila.bonificaciones.detalle'),
+    }
+  }
   if (dimension === 'trimestre') {
     return { etiqueta: etiquetaDePeriodo(f, idioma), detalle: f.detalle }
   }

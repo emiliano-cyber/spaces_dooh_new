@@ -150,6 +150,8 @@ export const ES_REPORTES = {
   'reportes.fila.sin-asignar.detalle': 'Sin razón social en el dato de origen',
   'reportes.fila.sin-vendedor': 'Sin vendedor',
   'reportes.fila.sin-vendedor.detalle': 'Campañas de Comercial y propuestas anteriores al 2026-09-28',
+  'reportes.fila.bonificaciones': 'Bonificaciones',
+  'reportes.fila.bonificaciones.detalle': 'No son venta: no cuentan para ningún vendedor',
 
   // ── Cuantas filas (`cuenta`, `subtituloDeConteo`) ──
   'reportes.cuenta.pantalla.uno': '{n} pantalla',
@@ -374,6 +376,8 @@ export const EN_REPORTES: Record<ClaveReportes, string> = {
   'reportes.fila.sin-asignar.detalle': 'No legal entity in the source data',
   'reportes.fila.sin-vendedor': 'No sales rep',
   'reportes.fila.sin-vendedor.detalle': 'Campaigns from Sales and proposals before 2026-09-28',
+  'reportes.fila.bonificaciones': 'Bonuses',
+  'reportes.fila.bonificaciones.detalle': 'Not sales: they don’t count for any sales rep',
 
   // ── Row counts ──
   'reportes.cuenta.pantalla.uno': '{n} screen',
@@ -593,6 +597,8 @@ export const IT_REPORTES: Record<ClaveReportes, string> = {
   'reportes.fila.sin-asignar.detalle': 'Nessuna ragione sociale nel dato di origine',
   'reportes.fila.sin-vendedor': 'Nessun commerciale',
   'reportes.fila.sin-vendedor.detalle': 'Campagne da Vendite e proposte precedenti al 2026-09-28',
+  'reportes.fila.bonificaciones': 'Omaggi',
+  'reportes.fila.bonificaciones.detalle': 'Non sono vendite: non contano per nessun commerciale',
   'reportes.cuenta.pantalla.uno': '{n} impianto',
   'reportes.cuenta.pantalla.otros': '{n} impianti',
   'reportes.cuenta.trimestre.uno': '{n} trimestre',
@@ -812,6 +818,8 @@ export const PT_REPORTES: Record<ClaveReportes, string> = {
   'reportes.fila.sin-asignar.detalle': 'Sem razão social no dado de origem',
   'reportes.fila.sin-vendedor': 'Sem vendedor',
   'reportes.fila.sin-vendedor.detalle': 'Campanhas do Comercial e propostas anteriores a 2026-09-28',
+  'reportes.fila.bonificaciones': 'Bonificações',
+  'reportes.fila.bonificaciones.detalle': 'Não são venda: não contam para nenhum vendedor',
 
   // ── Cuantas filas ──
   'reportes.cuenta.pantalla.uno': '{n} ponto',

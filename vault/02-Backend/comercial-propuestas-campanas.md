@@ -160,13 +160,21 @@ en lo comercial **cuenta aparte**.
   pinta en su propia línea.
 - **Lo que NO se filtra, a propósito**: reservas, facturas, cobranza y el ingreso de
   Finanzas (es dinero real si la bonificación cobra), y el reporte de rentabilidad
-  por pantalla/vendedor (`reportes-repo.ts` / `lib/data/reportes.ts`), que mide
-  ingreso; queda como decisión pendiente si ahí también debe ir aparte. No hay
+  por pantalla y por emisora.
+- **Reporte por vendedor** (dueño, 26/11, segunda vuelta): lo que cobra una
+  bonificación NO se le cuenta a quien la creó ni a «Sin vendedor». El repo marca la
+  campaña (`(p.bonifica_campana_id is not null) as bonificacion` en el puente
+  campaña → vendedor de `reportes-repo.ts`, viaja como `campanasBonificacion`), y
+  `matriz()` de `lib/data/reportes.ts` la manda a la fila `CLAVE_BONIFICACION`
+  («Bonificaciones»), que va al final y fuera del ranking, como «Sin vendedor». Va en
+  fila propia y no se borra para que las filas sigan sumando el total del negocio.
+  Tampoco cuenta en la cobertura de vendedores. Unitaria en
+  `reportes.vendedor.test.ts` y e2e en `bonificacion`, las dos mutadas. No hay
   comisión de vendedor en el sistema: `comision_pct` es la de la agencia, y es precio.
 - **Las fichas se nombran**: `LigaBonificacion.tsx` — la propuesta dice «Bonificación
   de la campaña …» y la campaña pagada lista sus bonificaciones (y la que nació de una
   bonificación dice de cuál).
-- **Probado**: e2e `bonificacion` (8: crear, los cinco negativos de la liga, el 403
+- **Probado**: e2e `bonificacion` (9; la novena es el reporte por vendedor. 8 originales: crear, los cinco negativos de la liga, el 403
   del vendedor y el Dueño que sí, la venta normal intacta, la liga pública 409, el
   resumen y el conteo, el restrict, aislamiento). **Mutada**: sin la puerta de mando,
   el 403 se pone en rojo.
