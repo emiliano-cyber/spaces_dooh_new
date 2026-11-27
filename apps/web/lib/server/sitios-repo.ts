@@ -1,4 +1,5 @@
 import 'server-only'
+import { excepcionesPorSitio } from './sitio-excepciones-repo'
 import { randomBytes } from 'crypto'
 import { pool, q, q1, fijarTenant, withTenantTx } from './db'
 import { tenantActual } from './tenant'
@@ -297,8 +298,13 @@ export async function listarSitios(): Promise<any[]> {
   const rej = await q('select sitio_id, unidad, franja_id, temporada_id, tarifa_publicada from sitio_tarifas')
   const rejPorSitio = new Map<string, any[]>()
   for (const t of rej) (rejPorSitio.get(t.sitio_id) ?? rejPorSitio.set(t.sitio_id, []).get(t.sitio_id)!).push(t)
+  // SITIO-EXCEPCIONES (26/11) · viajan con el sitio para que el selector de
+  // la propuesta y la ficha sepan lo mismo que el servidor.
+  const excepciones = await excepcionesPorSitio()
   return sitios.map((r) => {
     const base = rowToSitio(r, porSitio.get(r.id) ?? [], false, rejPorSitio.get(r.id) ?? [])
+    const exc = excepciones.get(r.id)
+    if (exc?.length) base.excepciones = exc
     // Slots de digitales: 1 slot = 1 campaña. Disponibles = total − nº de campañas
     // con reserva activa. Se calcula por conteo (no del contador almacenado, que
     // se desincroniza si una reserva no traía cantidad de spots).

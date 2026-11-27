@@ -4,6 +4,7 @@ estado: verificado
 actualizado: 2026-11-26
 tags: [datos, migraciones, despliegue, rojo]
 archivos:
+  - db/migrations/20261128_sitio_excepciones.sql
   - db/migrations/20261126_vallas_silencio.sql
   - db/migrations/20261126_vallas_venta_por_valla.sql
   - db/migrations/20261120_z_creatividades_origen.sql
@@ -73,6 +74,7 @@ archivos:
 > [!important] 2026-10-05 · puesta al día — ninguna de las de abajo está ya «sin fusionar»
 > Medido hoy con `node scripts/recuentos.mjs` sobre el árbol de
 > `integra/riesgos-presentacion-14-oct` (salida de `main` en `09c65ca2`):
+> **144 migraciones y 79 tablas** (26/11, rama `feat/excepciones-sitio` con `20261128_sitio_excepciones.sql` —la tabla `sitio_excepciones`—; medido con `recuentos.mjs`. Ojo: `feat/vallas-catorcenas` y `feat/bonificacion` también dan 144 cada una con OTRA migración; las tres juntas serán 146).
 > **143 migraciones y 78 tablas** (26/11, `feat/vallas-venta-por-valla` con `20261126_vallas_silencio.sql` —una columna— y `20261126_vallas_venta_por_valla.sql` —dos columnas de tarifa y las tablas `propuesta_item_vallas` y `reserva_vallas`—, VALLAS-VENTA; medido con `recuentos.mjs`).
 > **141 migraciones y 76 tablas** (20/11, `feat/creativo-origen` con `20261120_z_creatividades_origen.sql`, CREA-ORIGEN: tres columnas en `creatividades`, ninguna tabla; medido con `recuentos.mjs`).
 > **140 migraciones y 76 tablas** (20/11, `main` con `20261120_vallas_esquina.sql` y `20261120_impresion_fecha_especial.sql` juntas).
@@ -88,6 +90,7 @@ archivos:
 >
 > | Migración | Decía | Entró en `main` |
 > |---|---|---|
+> | `20261128_sitio_excepciones.sql` | rama `feat/excepciones-sitio` (SITIO-EXCEPCIONES), **aprobada por el dueño para LOCAL el 26/11** (ROJO R3 + R4); servidores pendiente | **Sin fusionar ni publicar.** Lo que un sitio tiene permitido por excepción |
 > | `20261126_vallas_venta_por_valla.sql` | rama `feat/vallas-venta-por-valla` (VALLAS-VENTA), **aprobada por el dueño para LOCAL el 26/11** (ROJO R3 + R4); servidores pendiente | **Sin publicar.** Tarifas de valla y de grupo, y qué vallas vende un renglón y ocupa una reserva. Ver la sección de abajo |
 > | `20261126_vallas_silencio.sql` | rama `feat/vallas-venta-por-valla`, **aprobada por el dueño para LOCAL el 26/11** (ROJO R3); servidores pendiente | **Sin publicar.** La columna `vallas.silencio` (hueco de la pared). Ver la sección de abajo |
 > | `20261120_z_creatividades_origen.sql` | rama `feat/creativo-origen` (CREA-ORIGEN), **aprobada por el dueño para LOCAL el 20/11** (ROJO R3); servidores pendiente | **Sin publicar.** Quién subió cada creativo: `creatividades.origen`, `subido_por` y `subido_por_nombre`. Ver la sección de abajo |

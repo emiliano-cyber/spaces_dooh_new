@@ -5,6 +5,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Excepciones por sitio (en una rama aparte, sin publicar)
+
+- En la ficha de cada sitio aparece **«Excepciones del sitio»**, con dos permisos:
+  - **Se vende aunque el contrato esté incompleto.** Hasta hoy, un sitio con el contrato de arrendamiento a medio capturar no se podía vender.
+  - **Permite marcas de la misma categoría.** En ese sitio deja de salir el aviso de competencia, por ejemplo en una plaza donde conviven varias marcas de refresco.
+- **Solo el Dueño o un Administrador** las ponen o las quitan, y siempre con un motivo. La ficha dice quién la autorizó, cuándo y por qué, y queda en Actividad.
+
+---
+
 ## 2026-11-26 · Vallas queda oculto mientras se termina
 
 - El módulo **Vallas** y sus **planos** dejan de verse: ya no aparecen en el menú de Comercial, ni el botón «Dibujar plano» en las propuestas, ni el plano en la liga que se le manda al cliente. Si alguien abre la dirección `/vallas`, sale «no encontrado».

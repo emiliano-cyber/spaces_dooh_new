@@ -330,6 +330,8 @@ necesita más datos, ampliar `ContextoVallas` y llenarlo en `contextoParaVerific
 
 ## Regla 1 · exclusión de competencia de marcas
 
+> [!note] 26/11, rama `feat/excepciones-sitio`: un sitio con la excepción `MISMA_CATEGORIA` no da este aviso. Ver [[arrendadores-y-contratos]] § «Excepciones por sitio».
+
 Dos marcas compiten si comparten una categoría **activa**. Chocan si la candidata
 (marca + fechas + vallas) cae en la zona de una valla ya ocupada por la otra marca con
 fechas que se solapan (**inclusivas**: tocarse un día ya es solape). Las marcas se

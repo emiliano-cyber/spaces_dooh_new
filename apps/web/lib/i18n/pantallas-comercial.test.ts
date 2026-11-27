@@ -126,7 +126,7 @@ vi.mock('@/components/demo/MapView', () => ({ MapView: () => createElement('div'
 vi.mock('@/components/demo/comercial-opex/SelectorUbicacion', () => ({
   SelectorUbicacion: () => createElement('div', null, '[selector]'),
 }))
-vi.mock('@/components/demo/shell/SesionContext', () => ({ usePuede: () => true }))
+vi.mock('@/components/demo/shell/SesionContext', () => ({ usePuede: () => true, useSesionCtx: () => ({ sesion: { usuario: { rol: 'DUENO' } } }) }))
 
 // ─── Datos de prueba ────────────────────────────────────────────────────────
 const SITIO_DIGITAL = {

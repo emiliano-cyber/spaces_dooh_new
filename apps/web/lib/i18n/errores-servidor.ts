@@ -756,6 +756,14 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'Selling by billboard is not turned on in this instance.',
   'Esa reserva no es de esta campaña':
     'That booking is not part of this campaign',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Only the Owner or an Administrator can add or remove an exception',
+  'Esa excepción no existe':
+    'That exception doesn’t exist',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Write the reason for the exception (3 to 500 characters)',
+  'La pantalla no tenía esa excepción':
+    'The screen didn’t have that exception',
   'Esa valla no está en la reserva':
     'That billboard is not in the booking',
   'Ese creativo no es de esta campaña o ya no se puede usar':
@@ -1475,6 +1483,14 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'La vendita per cartellone non è attiva in questa istanza.',
   'Esa reserva no es de esta campaña':
     'Quella prenotazione non è di questa campagna',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Solo il Titolare o un Amministratore aggiungono o tolgono un’eccezione',
+  'Esa excepción no existe':
+    'Quell’eccezione non esiste',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Scrivi il motivo dell’eccezione (da 3 a 500 caratteri)',
+  'La pantalla no tenía esa excepción':
+    'Lo schermo non aveva quell’eccezione',
   'Esa valla no está en la reserva':
     'Quel cartellone non è nella prenotazione',
   'Ese creativo no es de esta campaña o ya no se puede usar':
@@ -1961,6 +1977,14 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'A venda por painel não está ativada nesta instância.',
   'Esa reserva no es de esta campaña':
     'Essa reserva não é desta campanha',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Só o Dono ou um Administrador adicionam ou removem uma exceção',
+  'Esa excepción no existe':
+    'Essa exceção não existe',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Escreva o motivo da exceção (de 3 a 500 caracteres)',
+  'La pantalla no tenía esa excepción':
+    'A tela não tinha essa exceção',
   'Esa valla no está en la reserva':
     'Esse painel não está na reserva',
   'Ese creativo no es de esta campaña o ya no se puede usar':

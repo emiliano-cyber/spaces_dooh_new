@@ -4,6 +4,9 @@ estado: verificado
 actualizado: 2026-11-02
 tags: [backend, arrendadores, contratos, dinero, rojo]
 archivos:
+  - db/migrations/20261128_sitio_excepciones.sql
+  - apps/web/lib/server/sitio-excepciones-repo.ts
+  - apps/web/components/demo/comercial/ExcepcionesSitio.tsx
   - apps/web/lib/server/arrendadores-repo.ts
   - apps/web/lib/server/arrendadores-controller.ts
   - apps/web/lib/server/firmas-repo.ts
@@ -181,6 +184,38 @@ La pantalla es `components/demo/arrendadores/CambiosContrato.tsx`, dentro de
 `lib/test/contrato-cambios.e2e.test.ts` (historial, envío anulado con el enlace
 muerto, firmado intocable y aislamiento entre organizaciones), con dos
 mutantes del repo que mueren. Tabla en [[04-Datos/esquema]].
+
+## Excepciones por sitio (26/11, rama `feat/excepciones-sitio`, SIN FUSIONAR)
+
+Lo pidió el dueño al ver la pantalla de la competencia («permitir misma categoría»,
+«permitir contrato vencido», con quién lo autorizó). Aquí un contrato VENCIDO ya se
+vendía, así que la excepción que vale es la del **INCOMPLETO**. Decidió:
+
+- **`CONTRATO_INCOMPLETO`**: el sitio se vende aunque su contrato esté incompleto.
+  `exigirContratoCompleto` (`lib/server/contratos-sitio.ts`) lo da por cubierto si
+  existe la excepción, igual que a una pantalla propia; su espejo en la pantalla,
+  `sitiosSinContratoCompleto` (`lib/data/derive.ts`), también.
+- **`MISMA_CATEGORIA`**: el aviso de competencia de marcas no sale en ese sitio. Se
+  quita en `verificarCompetencia` (`lib/server/vallas-controller.ts`), la puerta única,
+  así que el verificador de Vallas y la propuesta dicen lo mismo. La regla sigue sin
+  bloquear nunca.
+- **Solo el Dueño o un Administrador** (`esMando`) las ponen o las quitan:
+  `PUT·DELETE /api/sitios/[id]/excepciones`, con motivo de 3 a 500 letras; los demás,
+  403. Queda quién (nombre congelado) y cuándo, y un renglón en la bitácora.
+- **Dato**: tabla `sitio_excepciones` (`20261128_sitio_excepciones.sql`, R3 + R4, solo
+  local), una fila por sitio y tipo, RLS forzada, FK compuesta a `sitios` con
+  `cascade`. Viaja en el estado como `sitio.excepciones`
+  (`lib/server/sitio-excepciones-repo.ts`, `lib/sitio-excepciones.ts`).
+- **Pantalla**: el bloque «Excepciones del sitio» de la ficha
+  (`components/demo/comercial/ExcepcionesSitio.tsx`). Todos ven las que hay; solo
+  mando ve los botones.
+- **Ojo, descubierto al probarlo**: con el contrato incompleto la propuesta SÍ se
+  aprueba (200) y lo que no nace es la campaña (`campanaGenerada: null`); el 409 se
+  queda dentro. Es lo de antes, no lo cambia esta rama.
+- **Probado**: e2e `sitio-excepciones` (7: la campaña no nace sin la excepción y sí con
+  ella, quitarla la vuelve a frenar, la competencia calla solo con la suya, el 403 del
+  vendedor, los 400/404 de forma, el estado y el aislamiento). **Mutadas** las tres
+  reglas (contrato, competencia, puerta de mando) con build: las tres en rojo.
 
 ## Predio vs pantalla suelta
 
