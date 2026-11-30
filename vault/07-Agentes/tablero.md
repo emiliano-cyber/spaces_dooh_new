@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-11-26
+actualizado: 2026-11-30
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!note] 2026-11-30 · **vallas en la API de Network: diseño, sin código** · zona tomada: ninguna
+> Solo documentación en [[02-Backend/network-api]]; esperan cuatro decisiones del dueño. Y los avisos de Space Eye por correo se configuran en su panel (Fallas → Avisos por correo), no en SPACE OS. Detalle en [[2026-11-30]].
 
 > [!success] 2026-11-26 · **venta por valla, fase 4: una valla no se vende dos veces, y la impresión por valla** (sin migraciones ni rutas) · zona tomada: ninguna
 > `feat/vallas-disponibilidad-impresion`, sin empujar. Detrás de `VALLAS=1`. Detalle en [[2026-11-26]].

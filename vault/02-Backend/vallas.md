@@ -886,4 +886,4 @@ que 90° (ochavo)? Hoy solo izquierda/derecha.
 Liga del cliente (20/11): como la reserva es **por sitio**, la liga enseña como «Tu valla» **todas** las vallas activas de cada sitio de la propuesta. Cuando la reserva sepa en qué cuadro cae, ¿solo las contratadas? ¿Y el cliente debería ver también las fechas o la medida del grupo para el arte?
 
 ## Relacionadas
-[[02-Backend/_indice]] · [[inventario-y-sitios]] · [[operaciones-y-ot]] · [[MOC-Proyecto]]
+[[02-Backend/_indice]] · [[inventario-y-sitios]] · [[operaciones-y-ot]] · [[network-api]] (vallas en Network: diseño del 30/11, sin código) · [[MOC-Proyecto]]
