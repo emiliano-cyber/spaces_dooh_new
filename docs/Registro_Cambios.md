@@ -9,6 +9,7 @@ La entrada más reciente va arriba.
 
 - En la campaña, en «Imagen de cada valla», las vallas salen en el orden en que están en la pared y entre dos seguidas aparece **«Una sola imagen con…»**: desde ahí llevan una imagen que las cruza. **«Separar»** las devuelve a una imagen cada una.
 - En **Imprenta**, una imagen que cruza varias vallas (las que juntó la campaña o un grupo de una sola imagen) trae su **diagrama de corte**: a qué medida se diseña la imagen, qué medida se imprime en cada valla con el margen de la imprenta en cada corte, y qué franja cae en el marco y no se imprime. El botón **«Descargar piezas cortadas»** baja cada pieza ya recortada (con PDF o TIFF solo queda el diagrama).
+- La revisión del arte en Imprenta mide cada imagen contra la pieza donde va (la valla, el grupo o el tramo), no contra el sitio entero: debajo de la miniatura dice cuál, y la ventana de revisión pide el arte en esa proporción.
 - En **Vallas**, cada valla tiene «Separación con la siguiente (cm)»: el marco o poste. Si falta, se calcula como 0 y la imprenta ve el aviso.
 - Todo sigue dentro de Vallas, oculto mientras no se encienda (`VALLAS=1`). Necesita una migración nueva, aprobada por Emiliano, que **todavía no se aplica** en ningún servidor.
 - Pedido de Emiliano: que con las vallas la imagen pueda dividirse en varios cuadros.

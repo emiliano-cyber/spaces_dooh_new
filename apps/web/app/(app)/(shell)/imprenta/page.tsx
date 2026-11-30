@@ -56,6 +56,7 @@ import {
   type Priorizada,
 } from '@/lib/prioridad-imprenta'
 import { medidaDeOrden } from '@/lib/proporcion-pantalla'
+import { medidaDeArteEnVallas } from '@/lib/vallas/medida-arte'
 import { ArteEnSitio, MiniaturaArte, TextoMedida, esHtml, medidaEnIdioma } from '@/components/operaciones/ArteEnSitio'
 import { RevisionArte, pixelesDeImagen } from '@/components/operaciones/ValoracionArte'
 import { valorarArte } from '@/lib/valoracion-arte'
@@ -510,6 +511,12 @@ function FilaOrden({
   const digital = o.alto === 0 && o.ancho === 0
   const enFinal = idx >= PROCESO.length - 1
   const proporcion = o.medida ? o.medida.ancho / o.medida.alto : null
+  // VALLAS-CORTE (30/11): en un sitio de vallas, cada arte se ve en la
+  // proporción de la pieza donde va (valla, grupo o tramo), no del sitio.
+  const proporcionDe = (creativoId: string) => {
+    const m = medidaDeArteEnVallas(o.vallas, creativoId)
+    return m ? m.ancho / m.alto : proporcion
+  }
   return (
     <li className="flex flex-col gap-3 py-3 first:pt-1 last:pb-0">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
@@ -664,7 +671,10 @@ function FilaOrden({
           <div className="flex flex-wrap items-start gap-3">
             {o.arte.map((cr) => (
               <div key={cr.id} className="flex flex-col gap-1">
-                <MiniaturaArte creativo={cr} proporcion={proporcion} onAbrir={() => onAbrirArte(cr.id)} />
+                <MiniaturaArte creativo={cr} proporcion={proporcionDe(cr.id)} onAbrir={() => onAbrirArte(cr.id)} />
+                {/* En un sitio de vallas, contra qué pieza se midió: la medida de
+                    arriba es la del sitio y aquí no aplica. */}
+                {medidaDeArteEnVallas(o.vallas, cr.id) && <TextoMedida medida={medidaDeArteEnVallas(o.vallas, cr.id)} />}
                 <div className="flex max-w-[180px] items-center gap-1">
                   <StatusBadge tono={CREATIVIDAD_TONO[cr.estatusValidacion]}>
                     {t(CLAVE_ESTADO_ARTE[cr.estatusValidacion])}
@@ -844,7 +854,15 @@ function VerArteDialog({
   const t = useTexto()
   const [enviando, setEnviando] = useState(false)
   if (!orden || !creativo) return null
-  const proporcion = orden.medida ? orden.medida.ancho / orden.medida.alto : null
+  // VALLAS-CORTE (30/11): la lona de ESTE arte. En un sitio de vallas, la
+  // pieza donde va (en un tramo, el lienzo con los marcos); si no está puesto
+  // en ninguna, la de la orden o el sitio, como siempre.
+  const medidaDe = (id: string) => medidaDeArteEnVallas(orden.vallas, id) ?? orden.medida
+  const medida = medidaDe(creativo.id)
+  const proporcionDe = (id: string) => {
+    const m = medidaDe(id)
+    return m ? m.ancho / m.alto : null
+  }
   // `esImagen` manda, como en `ArteEnSitio`: una imagen envuelta en HTML se
   // sirve como imagen por `/arte/` y se puede medir.
   const imagen = creativo.esImagen || !esHtml(creativo)
@@ -888,11 +906,11 @@ function VerArteDialog({
           <StatusBadge tono={CREATIVIDAD_TONO[creativo.estatusValidacion]}>
             {t(CLAVE_ESTADO_ARTE[creativo.estatusValidacion])}
           </StatusBadge>
-          <TextoMedida medida={orden.medida} />
+          <TextoMedida medida={medida} />
         </div>
         {/* IMP-VAL · la lona a escala con el arte puesto y si sirve. */}
         <RevisionArte
-          medida={orden.medida}
+          medida={medida}
           src={creativo.archivoUrl ?? null}
           imagen={imagen}
           creativo={creativo}
@@ -913,7 +931,7 @@ function VerArteDialog({
                 className={`rounded-sm ${cr.id === creativo.id ? 'ring-2 ring-accent' : 'opacity-70 hover:opacity-100'}`}
                 title={cr.nombre}
               >
-                <ArteEnSitio creativo={cr} proporcion={proporcion} alto={40} />
+                <ArteEnSitio creativo={cr} proporcion={proporcionDe(cr.id)} alto={40} />
               </button>
             ))}
           </div>

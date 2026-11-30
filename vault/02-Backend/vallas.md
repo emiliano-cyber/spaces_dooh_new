@@ -5,6 +5,7 @@ actualizado: 2026-11-30
 tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
   - apps/web/lib/vallas/corte.ts
+  - apps/web/lib/vallas/medida-arte.ts
   - apps/web/lib/vallas/pared.ts
   - db/migrations/20261130_vallas_corte_de_imagen.sql
   - apps/web/lib/test/vallas-corte.e2e.test.ts
@@ -764,11 +765,14 @@ el de la empresa.
 **Inventario:** el formulario de la valla tiene «Separación con la siguiente
 (cm)» (`huecoCm`, 0–1000, no pide contraseña).
 
-> [!warning] Lo que NO cambió
-> La valoración del arte de la orden («Arte 12.9 × 7.2 m · se recorta…») sigue
-> midiendo contra el **sitio entero**, no contra el lienzo del tramo. Para un
-> sitio de vallas el aviso de proporción puede no corresponder a lo que se va
-> a cortar. Pendiente.
+**La valoración del arte** (proporción y DPI) en un sitio de vallas se mide
+contra la **pieza donde va el arte** —la valla, el grupo o el lienzo del
+tramo con sus marcos—, no contra el sitio entero (`lib/vallas/medida-arte.ts`,
+30/11 tarde, pedido del dueño). Debajo de cada miniatura dice contra cuál
+(«9.5 × 3 m · medida de B-4…B-2»), y la ventana de revisión pide el arte en
+esa proporción. Un arte que no está puesto en ninguna pieza se sigue midiendo
+contra el sitio. Lo que **no** cambió: al **subir** un arte nuevo desde la
+orden todavía no se sabe en qué pieza irá, así que se valora contra el sitio.
 
 Probado: unitarias de `corte`, `pared` e `impresion`; e2e `vallas-corte`
 (11, contra Postgres real; con la regla de contigüidad quitada, 2 en rojo) y
