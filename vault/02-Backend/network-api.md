@@ -89,13 +89,21 @@ segunda capa. Lo fija `lib/test/network-espacios.e2e.test.ts` contra Postgres
 real: dos organizaciones, el switch encendido y apagado, una reserva
 confirmada y una cancelada, la foto y los 401.
 
-## Vallas en Network — diseño para después (30/11, SIN código)
+## Vallas en Network (30/11) — HECHO con las decisiones recomendadas
 
 > [!important] Pedido del dueño el 2026-11-30
 > «Añade lo de las vallas para lo de Network, para que lo tengamos y se pueda
 > implementar después». Esto es **el diseño, no la implementación**: hoy la API
 > no sabe nada de vallas y no se tocó una línea de código. Lo de abajo dice qué
 > cambiar, con qué regla y qué decisiones faltan del dueño antes de programarlo.
+
+> [!success] Implementado el mismo 30/11 (rama `feat/network-vallas`)
+> El dueño pidió correrlo en local con ejemplos, así que se programó con las
+> cuatro decisiones **recomendadas**: sin precio por valla, sin plano, sin
+> catorcenas y las tentativas vencidas **no ocupan** (en todas las pantallas,
+> no solo en las de vallas). Los cuatro se pueden cambiar. Verificado con la
+> e2e (16/16, con mutación de `qRaw`) y recorrido en local; detalle en
+> [[2026-11-30]]. Lo de abajo sigue siendo la referencia de la regla.
 
 ### El problema de hoy, y por qué hay que arreglarlo antes de usar vallas en Network
 
@@ -163,17 +171,18 @@ ese día y que:
 2. **no tiene ninguna fila** en `reserva_vallas` (reserva de antes de las
    vallas, o de `reservar()`): ocupa el sitio **entero**, todas sus vallas.
 
-**Viva** = no `CANCELADA` y, si es `TENTATIVA`, sin vencer (`expira_en`). Ojo:
-la regla de hoy de Network (`network-repo.ts`) cuenta **todas** las no
-canceladas, incluidas las tentativas vencidas. Al implementar hay que decidir
-si se alinea todo con `choqueDeVallas` (lo recomendable: si no, Network marca
-ocupado lo que el alta sí deja vender).
+**Viva** = no `CANCELADA` y, si es `TENTATIVA`, sin vencer (`expira_en`).
+Hasta el 30/11 Network contaba **todas** las no canceladas, incluidas las
+tentativas vencidas; desde el 30/11 usa el criterio de `choqueDeVallas` **en
+todas las pantallas** (si no, Network marcaba ocupado lo que el alta sí deja
+vender).
 
-`periodosLibres` ya es puro; lo natural es reusarlo por valla (capacidad 1,
-como estática) pasándole las reservas que la ocupan según la regla de arriba,
-y sacar el sitio y los grupos `una_imagen` como intersección.
+`libresConVallas` (en `network-disponibilidad.ts`) reusa `periodosLibres` por
+valla (capacidad 1, como estática) con las reservas que la ocupan según la
+regla de arriba, y saca el sitio entero y cada grupo con las reservas que
+ocupan **alguna** de sus vallas.
 
-### Por dónde se implementa (cuando toque)
+### Dónde quedó implementado
 
 | Archivo | Qué |
 |---|---|
@@ -185,7 +194,7 @@ y sacar el sitio y los grupos `una_imagen` como intersección.
 No hace falta migración ni ruta nueva: todo sale de tablas que ya existen y por
 `GET /api/network/espacios`.
 
-### Decisiones del dueño que faltan antes de programarlo
+### Las cuatro decisiones (tomadas con lo recomendado; el dueño puede cambiarlas)
 
 1. **¿Se publica el precio de cada valla?** Hoy el espacio solo publica
    `tarifa_publicada` (la pública) y esconde la mensual interna. Las vallas y
@@ -200,8 +209,8 @@ No hace falta migración ni ruta nueva: todo sale de tablas que ya existen y por
 
 ## Lo que falta
 
-- **Vallas en Network:** diseñado arriba, sin código; espera las cuatro
-  decisiones.
+- **Vallas en Network:** hecho con lo recomendado; si el dueño cambia alguna
+  de las cuatro decisiones, se ajusta (la del precio lleva migración).
 - **La app no existe todavía.** Cuando exista: poner `NETWORK_TOKEN` en el
   `app.env` de cada instancia que quiera publicar (plantilla en
   `infra/env/app.env.example`) y dárselo a la app. El alta (`provision-instancia.sh`,

@@ -94,3 +94,51 @@ export function capacidadDe(tipoMedio: string | null, totalSpots: number | null)
   if (tipoMedio !== 'PANTALLA_DIGITAL') return 1
   return totalSpots == null ? null : Number(totalSpots)
 }
+
+// ─── Vallas (dueño, 30/11) ───────────────────────────────────────────────────
+//  Un sitio con vallas se vende entero o por partes (venta por valla, 26/11),
+//  así que sus días libres ya no son uno solo. La regla es la del alta por
+//  valla, `choqueDeVallas` en `campanas-repo.ts`, y no otra: una reserva ocupa
+//  las vallas que tiene en `reserva_vallas` y, si no tiene NINGUNA (reserva de
+//  antes de las vallas, o de `reservar()`), ocupa el sitio ENTERO. Si aquí se
+//  usara otra regla, la app ofrecería vallas que el alta luego rechaza.
+//  Cada valla es exclusiva (capacidad 1), como una estática.
+
+export interface ReservaDeSitio extends ReservaOcupa {
+  /** Las vallas que ocupa. Vacío = el sitio entero. */
+  vallaIds: string[]
+}
+
+export interface LibresConVallas {
+  /** Libre para venderlo ENTERO: todas sus vallas vendibles libres. */
+  sitio: Periodo[]
+  vallas: Map<string, Periodo[]>
+  /** Libre para vender el grupo completo: todas sus vallas libres. */
+  grupos: Map<string, Periodo[]>
+}
+
+function ocupaAlguna(r: ReservaDeSitio, ids: Set<string>): boolean {
+  return r.vallaIds.length === 0 || r.vallaIds.some((id) => ids.has(id))
+}
+
+export function libresConVallas(
+  desde: string,
+  hasta: string,
+  vallas: { id: string; grupoId: string | null }[],
+  reservas: ReservaDeSitio[],
+): LibresConVallas {
+  const libresDe = (ids: Set<string>) =>
+    periodosLibres(desde, hasta, reservas.filter((r) => ocupaAlguna(r, ids)), 1)
+
+  const porGrupo = new Map<string, Set<string>>()
+  for (const v of vallas) {
+    if (!v.grupoId) continue
+    if (!porGrupo.has(v.grupoId)) porGrupo.set(v.grupoId, new Set())
+    porGrupo.get(v.grupoId)!.add(v.id)
+  }
+  return {
+    sitio: libresDe(new Set(vallas.map((v) => v.id))),
+    vallas: new Map(vallas.map((v) => [v.id, libresDe(new Set([v.id]))])),
+    grupos: new Map([...porGrupo].map(([g, ids]) => [g, libresDe(ids)])),
+  }
+}
