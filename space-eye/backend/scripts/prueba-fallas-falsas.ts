@@ -6,7 +6,9 @@
 //   npm run prueba:fallas-falsas
 //
 // No toca la base de datos ni la red: son cuentas puras.
-import { fueraDeHorario, minutoDelSitio, hhmm, zonaFueContenido } from '../src/utils/fallasFalsas';
+import {
+  fueraDeHorario, minutoDelSitio, hhmm, zonaFueContenido, vueltaConContenido, APAGADA_CAMBIOS_FRACCION,
+} from '../src/utils/fallasFalsas';
 
 let fallos = 0;
 function afirmar(ok: boolean, texto: string) {
@@ -56,6 +58,72 @@ afirmar(!zonaFueContenido('zona_apagada', 771), 'la grua (12 h 51 min): no se to
 afirmar(zonaFueContenido('zona_apagada', 12), 'apagado 12 min: contenido');
 afirmar(!zonaFueContenido('pantalla_apagada', 10), 'una pantalla entera no es un gabinete (tiene su propia regla)');
 afirmar(!zonaFueContenido('zona_congelada', -1), 'sin hora de cierre no se juzga');
+
+// --- Apagones desmentidos por el propio aviso ---------------------------------
+//
+// Las 17 `pantalla_apagada` de g500 que salieron de la revision por vueltas, con
+// el `cambios`/`vistazos` que mando cada equipo y lo que ensena su foto de
+// evidencia. Revisadas una por una el 30-nov-2026.
+const det = (cambios: number, vistazos: number) => JSON.stringify({
+  texto: 'Pantalla apagada en horario', camara: 'OK', cambios, vistazos,
+});
+
+// falla, equipo, hora del sitio, cambios, vistazos
+const FALSAS: [number, string, string, number, number][] = [
+  [900000190, 'AUTOPISTA',   '29-nov 15:19', 13, 14],
+  [900000189, 'PATRIOTISMO', '29-nov 15:19', 12, 16],
+  [900000185, 'AUTOPISTA',   '23-nov 13:17', 13, 14],  // a mano: «la camara no tenia brillo»
+  [900000181, 'AUTOPISTA',   '20-nov 16:06',  9, 15],
+  [900000177, 'AUTOPISTA',   '15-nov 15:17', 15, 16],
+  [900000176, 'TLALPAN',     '15-nov 09:20', 10, 13],
+  [900000156, 'AUTOPISTA',   '04-nov 15:18', 13, 14],  // se dio por apagon real el 11-nov; no lo era
+  [900000154, 'AUTOPISTA',   '03-nov 15:47', 13, 14],
+  [900000151, 'AUTOPISTA',   '02-nov 14:16', 13, 14],
+];
+
+// Las que NO se tocan: las dos reales, y las que quedan por debajo del corte.
+const RESPETADAS: [number, string, string, number, number, string][] = [
+  [900000174, 'TLALPAN',     '14-nov 08:20',  0, 13, 'APAGADA DE VERDAD (salida de video del VIPLEX)'],
+  [900000128, 'PATRIOTISMO', '15-oct 18:36',  9, 17, 'APAGADA DE VERDAD (noche con lluvia)'],
+  [900000191, 'TLALPAN',     '30-nov 09:21',  0, 12, 'a mano: «Reflejo del sol»'],
+  [900000178, 'TLALPAN',     '18-nov 08:21',  0, 17, ''],
+  [900000170, 'PATRIOTISMO', '12-nov 12:18',  3, 17, ''],
+  [900000146, 'TLALPAN',     '31-oct 09:17',  5, 15, ''],
+  [900000125, 'AUTOPISTA',   '15-oct 05:32',  1, 17, ''],
+  [900000108, 'MAGNOCENTRO', '12-oct 16:06',  5, 17, ''],
+];
+
+console.log(`Apagones falsos: la vuelta vio cambiar el contenido (tope ${APAGADA_CAMBIOS_FRACCION})`);
+for (const [id, eq, cuando, c, v] of FALSAS) {
+  afirmar(vueltaConContenido('pantalla_apagada', det(c, v)),
+    `${id} ${eq} ${cuando}: ${c}/${v} = ${(c / v).toFixed(2)} -> se rechaza`);
+}
+
+console.log('Lo que NO se toca');
+for (const [id, eq, cuando, c, v, nota] of RESPETADAS) {
+  afirmar(!vueltaConContenido('pantalla_apagada', det(c, v)),
+    `${id} ${eq} ${cuando}: ${c}/${v} = ${(c / v).toFixed(2)} -> entra${nota ? `  [${nota}]` : ''}`);
+}
+
+console.log('El borde');
+// 0.53 es la apagada de verdad de PATRIOTISMO con lluvia; 0.60, la encendida de
+// AUTOPISTA. Un vistazo de diferencia: por eso hay una segunda condicion
+// (desmentirApagada), que se prueba aparte con npm run prueba:apagada-desmentida.
+afirmar(!vueltaConContenido('pantalla_apagada', det(9, 17)), '9 de 17 (0.53) entra: el apagon real mas parecido');
+afirmar(vueltaConContenido('pantalla_apagada', det(9, 15)), '9 de 15 (0.60) se rechaza: justo en el tope');
+afirmar(!vueltaConContenido('pantalla_apagada', det(8, 15)), '8 de 15 (0.53) entra');
+
+console.log('Lo que esta regla no juzga');
+afirmar(!vueltaConContenido('pantalla_apagada', JSON.stringify({ rapido: true, vistazos: 3 })),
+  'el aviso rapido no trae cambios: pasa de largo');
+afirmar(!vueltaConContenido('pantalla_apagada', JSON.stringify({ vistazos: 3 })), 'sin `cambios` no se juzga');
+afirmar(!vueltaConContenido('pantalla_apagada', JSON.stringify({ cambios: 12, vistazos: 0 })),
+  'sin vistazos no se juzga');
+afirmar(!vueltaConContenido('pantalla_congelada', det(0, 16)), 'una congelada no es una apagada');
+afirmar(!vueltaConContenido('zona_apagada', det(13, 14)), 'un gabinete tampoco');
+afirmar(!vueltaConContenido('pantalla_apagada', 'esto no es json'), 'un detalle roto no se juzga');
+afirmar(!vueltaConContenido('pantalla_apagada', undefined), 'sin detalle no se juzga');
+afirmar(!vueltaConContenido('pantalla_apagada', null), 'con detalle nulo tampoco');
 
 console.log(fallos ? `\n${fallos} FALLA(S)` : '\nTodo en orden');
 process.exit(fallos ? 1 : 0);

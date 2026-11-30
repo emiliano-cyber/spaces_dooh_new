@@ -20,6 +20,7 @@ import { firmarFilas } from '../utils/firmaArchivos';
 import { encuadreDe } from './dashboard.controller';
 import { ordenarEquipo } from '../utils/espejo';
 import { anotarVuelta, type Pasadas } from './auditoria.controller';
+import { desmentirApagada } from '../utils/apagadaDesmentida';
 
 /** Bits distintos entre dos huellas de 256 bits en hexadecimal. */
 export function distancia(a: string, b: string): number {
@@ -231,6 +232,10 @@ export async function registrarRecorrido(
        WHERE device_id = ? AND phash IN (?)`,
       [deviceId, [...refrescar]]
     );
+    // Si este equipo tiene una «pantalla apagada» abierta, acaba de desmentirse
+    // solo: un panel apagado no reconoce anuncios. No puede tumbar el reporte.
+    await desmentirApagada(deviceId, refrescar.size).catch((err) =>
+      console.error('[creativos] no se pudo desmentir la pantalla apagada:', err?.message));
   }
 
   // La auditoria del dia -la cuenta, y la bitacora por hora- y la foto del
