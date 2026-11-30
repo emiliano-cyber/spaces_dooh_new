@@ -1,8 +1,8 @@
 -- @tipo: esquema
 -- ============================================================================
 --  VALLAS-CORTE · UNA IMAGEN PARTIDA EN VARIAS VALLAS (30/11). Zona ROJA R3.
---  PENDIENTE DE APROBACIÓN DEL DUEÑO. Cualquier base que no sea la local la
---  aplica una persona.
+--  APROBADA POR EL DUEÑO EL 30/11 (aplicada a la base local `spaces_hoy`).
+--  Cualquier base que no sea la local la aplica una persona.
 -- ----------------------------------------------------------------------------
 --  El dueño (30/11): «determinar en imprenta cómo se imprimirá la imagen, ya
 --  que con las vallas no solo puede ser un cuadro sino una imagen dividida en

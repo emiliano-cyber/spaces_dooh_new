@@ -640,7 +640,7 @@ erDiagram
 > `ubicacion` **no es** `sitio_id`: una dice en qué bodega se guarda, la otra
 > en qué pantalla está instalado. Ver [[operaciones-y-ot]].
 
-> [!note] Corte de imagen (2026-11-30, `20261130_vallas_corte_de_imagen.sql`, ROJO R3, sin aprobar: solo bases desechables)
+> [!note] Corte de imagen (2026-11-30, `20261130_vallas_corte_de_imagen.sql`, ROJO R3 aprobado por el dueño el 30/11; aplicada en local, servidores pendiente)
 > `vallas.hueco_cm` (separación hasta la siguiente de la fila, cm) y
 > `reserva_vallas.imagen_tramo` (mismo número en una reserva = una imagen que
 > cruza esas vallas). Ver [[02-Backend/vallas]].

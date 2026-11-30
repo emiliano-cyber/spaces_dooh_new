@@ -90,7 +90,7 @@ archivos:
 >
 > | Migración | Decía | Entró en `main` |
 > |---|---|---|
-> | `20261130_vallas_corte_de_imagen.sql` | rama `feat/vallas-corte-imagen` (VALLAS-CORTE), **ensayada solo en bases desechables** (e2e y una copia de `spaces_hoy`); ROJO R3, **falta el «sí» del dueño** para local y servidores | **Sin publicar.** `vallas.hueco_cm` y `reserva_vallas.imagen_tramo`: una imagen partida en varias vallas. Ver la sección de abajo |
+> | `20261130_vallas_corte_de_imagen.sql` | rama `feat/vallas-corte-imagen` (VALLAS-CORTE), **aprobada por el dueño el 30/11** (ROJO R3), aplicada a `spaces_hoy`; servidores pendiente | **Sin publicar.** `vallas.hueco_cm` y `reserva_vallas.imagen_tramo`: una imagen partida en varias vallas. Ver la sección de abajo |
 > | `20261126_vallas_venta_por_valla.sql` | rama `feat/vallas-venta-por-valla` (VALLAS-VENTA), **aprobada por el dueño para LOCAL el 26/11** (ROJO R3 + R4); servidores pendiente | **Sin publicar.** Tarifas de valla y de grupo, y qué vallas vende un renglón y ocupa una reserva. Ver la sección de abajo |
 > | `20261126_vallas_silencio.sql` | rama `feat/vallas-venta-por-valla`, **aprobada por el dueño para LOCAL el 26/11** (ROJO R3); servidores pendiente | **Sin publicar.** La columna `vallas.silencio` (hueco de la pared). Ver la sección de abajo |
 > | `20261120_z_creatividades_origen.sql` | rama `feat/creativo-origen` (CREA-ORIGEN), **aprobada por el dueño para LOCAL el 20/11** (ROJO R3); servidores pendiente | **Sin publicar.** Quién subió cada creativo: `creatividades.origen`, `subido_por` y `subido_por_nombre`. Ver la sección de abajo |

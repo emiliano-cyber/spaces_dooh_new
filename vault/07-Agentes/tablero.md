@@ -6,7 +6,7 @@ tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
 
-> [!success] 2026-11-30 · **una imagen partida en varias vallas: la imprenta sabe cortarla** (`feat/vallas-corte-imagen`, sin empujar; migración ROJA sin aprobar, solo bases desechables) · zona tomada: ninguna
+> [!success] 2026-11-30 · **una imagen partida en varias vallas: la imprenta sabe cortarla** (en `main` local, sin empujar; migración ROJA aprobada el 30/11, aplicada en local) · zona tomada: ninguna
 > Juntar y separar vallas en la campaña, diagrama de corte y piezas cortadas en Imprenta, separación entre vallas en el inventario. Detalle en [[02-Backend/vallas]] y [[2026-11-30]].
 
 > [!success] 2026-11-30 · **vallas en la API de Network: hechas y corridas en local** (`feat/network-vallas`, sin empujar) · zona tomada: ninguna

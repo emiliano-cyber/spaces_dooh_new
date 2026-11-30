@@ -733,8 +733,8 @@ código, paquete, comisión, IVA) no cambia: solo cambia de dónde sale la tarif
 > 3. La imprenta recibe **el diagrama de corte y los archivos ya cortados**.
 > 4. Cada pieza lleva **el margen de la imprenta** de más en los lados cortados.
 
-**Datos** (`20261130_vallas_corte_de_imagen.sql`, ROJO R3, **ensayada solo en
-bases desechables**, sin aplicar a `spaces_hoy` ni a servidores):
+**Datos** (`20261130_vallas_corte_de_imagen.sql`, ROJO R3, **aprobada por el dueño
+el 30/11** y aplicada a `spaces_hoy`; servidores pendiente):
 `vallas.hueco_cm` (separación hasta la SIGUIENTE de la fila; null = sin medir,
 cuenta 0 y se avisa) y `reserva_vallas.imagen_tramo` (mismo número dentro de
 una reserva = una imagen que cruza esas vallas).
