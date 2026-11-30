@@ -758,6 +758,18 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'That booking is not part of this campaign',
   'Esa valla no está en la reserva':
     'That billboard is not in the booking',
+  'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
+    'To carry a single image, the billboards must be next to each other on the same face of the wall',
+  'Una valla de un grupo de una sola imagen ya lleva la imagen del grupo: no se junta con otras':
+    'A billboard in a single-image group already carries the group’s image: it can’t be joined with others',
+  'Esas vallas no van juntas':
+    'Those billboards are not joined',
+  'Se juntan dos vallas o más':
+    'Join two billboards or more',
+  'La separación no puede ser negativa':
+    'The gap can’t be negative',
+  'Separación fuera de rango':
+    'Gap out of range',
   'Ese creativo no es de esta campaña o ya no se puede usar':
     'That creative is not from this campaign or can no longer be used',
   'Ya existe una valla con ese número':
@@ -1477,6 +1489,18 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'Quella prenotazione non è di questa campagna',
   'Esa valla no está en la reserva':
     'Quel cartellone non è nella prenotazione',
+  'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
+    'Per portare un’unica immagine, i cartelloni devono essere uno accanto all’altro sulla stessa faccia della parete',
+  'Una valla de un grupo de una sola imagen ya lleva la imagen del grupo: no se junta con otras':
+    'Un cartellone di un gruppo a immagine unica porta già l’immagine del gruppo: non si unisce ad altri',
+  'Esas vallas no van juntas':
+    'Quei cartelloni non sono uniti',
+  'Se juntan dos vallas o más':
+    'Si uniscono due cartelloni o più',
+  'La separación no puede ser negativa':
+    'La distanza non può essere negativa',
+  'Separación fuera de rango':
+    'Distanza fuori intervallo',
   'Ese creativo no es de esta campaña o ya no se puede usar':
     'Quella creatività non è di questa campagna o non si può più usare',
   'Ya existe una valla con ese número':
@@ -1963,6 +1987,18 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'Essa reserva não é desta campanha',
   'Esa valla no está en la reserva':
     'Esse painel não está na reserva',
+  'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
+    'Para levar uma única imagem, os painéis têm de estar um ao lado do outro na mesma face da parede',
+  'Una valla de un grupo de una sola imagen ya lleva la imagen del grupo: no se junta con otras':
+    'Um painel de um grupo de imagem única já leva a imagem do grupo: não se junta a outros',
+  'Esas vallas no van juntas':
+    'Esses painéis não estão juntos',
+  'Se juntan dos vallas o más':
+    'Juntam-se dois painéis ou mais',
+  'La separación no puede ser negativa':
+    'A separação não pode ser negativa',
+  'Separación fuera de rango':
+    'Separação fora do intervalo',
   'Ese creativo no es de esta campaña o ya no se puede usar':
     'Esse criativo não é desta campanha ou não pode mais ser usado',
   'Ya existe una valla con ese número':

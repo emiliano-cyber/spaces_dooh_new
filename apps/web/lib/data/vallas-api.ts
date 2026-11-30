@@ -34,6 +34,8 @@ export type DatosVallaApi = {
   silencio?: boolean
   /** Tarifa mensual de la valla suelta (26/11). Mandarla pide desbloquear. */
   tarifaMensual?: number | null
+  /** Separación hasta la siguiente valla, cm (30/11). null = sin medir. */
+  huecoCm?: number | null
 }
 export type DatosGrupoApi = {
   numero: string

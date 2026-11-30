@@ -267,7 +267,12 @@ export default function ImprentaPage() {
       {/* FLUJO-CREA (20/11) · la «tarea 1»: lo aprobado que falta mandar a
           imprimir, arriba de todo. Solo aparece si hay algo. */}
       {pendientes && pendientes.length > 0 && (
-        <PendientesImpresionCard pendientes={pendientes} puedeCrear={puedeCrear} onMandar={setMandando} />
+        <PendientesImpresionCard
+          pendientes={pendientes}
+          puedeCrear={puedeCrear}
+          onMandar={setMandando}
+          margenCm={resolverRequisitos(null, config?.requisitosImpresion).margenCm}
+        />
       )}
 
       {/* Dónde está el trabajo, de un vistazo (lenguaje del Dashboard). Sale
@@ -575,7 +580,13 @@ function FilaOrden({
             </div>
             {/* VALLAS-VENTA (26/11) · en un sitio de vallas, qué se imprime:
                 cada valla (o grupo de una sola imagen) con su medida e imagen. */}
-            <PiezasImpresion piezas={o.vallas} onAbrirArte={puedeArte ? onAbrirArte : undefined} />
+            <PiezasImpresion
+              piezas={o.vallas}
+              onAbrirArte={puedeArte ? onAbrirArte : undefined}
+              margenCm={o.requisitos.margenCm}
+              arte={puedeArte ? o.arte : undefined}
+              nombreArchivo={o.folio}
+            />
             {/* Progreso: una barra de un solo color y el paso en texto
                 (el color no carga el significado solo). */}
             <div className="mt-1.5 flex items-center gap-2" title={PROCESO.map((x) => t(CLAVE_IMPRESION[x])).join(' → ')}>
@@ -757,10 +768,13 @@ function PendientesImpresionCard({
   pendientes,
   puedeCrear,
   onMandar,
+  margenCm,
 }: {
   pendientes: Pendiente[]
   puedeCrear: boolean
   onMandar: (p: Pendiente) => void
+  /** VALLAS-CORTE (30/11): aún sin imprenta elegida, el margen de la empresa. */
+  margenCm: number
 }) {
   const { t, idioma } = useIdioma()
   return (
@@ -797,7 +811,7 @@ function PendientesImpresionCard({
                   </span>
                 ))}
               </div>
-              <PiezasImpresion piezas={p.vallas} />
+              <PiezasImpresion piezas={p.vallas} margenCm={margenCm} />
             </div>
             {puedeCrear && (
               <Button size="sm" variant="primary" className="shrink-0" onClick={() => onMandar(p)}>

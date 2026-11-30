@@ -164,7 +164,17 @@ describe('la impresión por valla', () => {
     })
     expect(put.status).toBe(200)
     const esperadas = [
-      { numero: 'G-1', vallas: ['G-a', 'G-b', 'G-c'], ancho: 9, alto: 3, creativoId: cr.rows[0].id, creativoNombre: 'Botella' },
+      // VALLAS-CORTE (30/11): la pieza del grupo trae además su tramo, para
+      // que la imprenta sepa dónde cortar (huecos sin medir = 0).
+      {
+        numero: 'G-1',
+        vallas: ['G-a', 'G-b', 'G-c'],
+        ancho: 9,
+        alto: 3,
+        creativoId: cr.rows[0].id,
+        creativoNombre: 'Botella',
+        tramo: ['G-a', 'G-b', 'G-c'].map((numero) => ({ numero, ancho: 3, alto: 3, huecoCm: null })),
+      },
       { numero: 'S-1', vallas: ['S-1'], ancho: 3, alto: 3, creativoId: null, creativoNombre: null },
     ]
 

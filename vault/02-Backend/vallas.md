@@ -1,9 +1,14 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-11-26
-tags: [backend, vallas, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
+actualizado: 2026-11-30
+tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
+  - apps/web/lib/vallas/corte.ts
+  - apps/web/lib/vallas/pared.ts
+  - db/migrations/20261130_vallas_corte_de_imagen.sql
+  - apps/web/lib/test/vallas-corte.e2e.test.ts
+  - apps/web/components/vallas/ImagenesPorValla.tsx
   - apps/web/lib/vallas/impresion.ts
   - apps/web/lib/server/vallas-campana-repo.ts
   - apps/web/components/vallas/PiezasImpresion.tsx
@@ -714,6 +719,62 @@ código, paquete, comisión, IVA) no cambia: solo cambia de dónde sale la tarif
   en la orden; un sitio sin vallas sin piezas). **Mutado**: quitando el chequeo, los tres
   negativos se ponen en rojo (con `npm run build` antes de medir). Unitarias de
   `vallasOcupadas` y `piezasDeImpresion`.
+
+## Una imagen partida en varias vallas (30/11) — VALLAS-CORTE
+
+> [!important] Pedido y decisiones del dueño (30/11)
+> «Determinar en imprenta cómo se imprimirá la imagen, ya que con las vallas no
+> solo puede ser un cuadro sino una imagen dividida en varios cuadros por las
+> vallas rentadas.» Eligió, de cuatro preguntas:
+> 1. La imagen cruza vallas en un **grupo de una sola imagen** y también cuando
+>    **la campaña junta vallas contiguas** rentadas.
+> 2. **La imagen sigue detrás del marco**: se diseña al ancho total, huecos
+>    incluidos, y la franja del marco no se imprime.
+> 3. La imprenta recibe **el diagrama de corte y los archivos ya cortados**.
+> 4. Cada pieza lleva **el margen de la imprenta** de más en los lados cortados.
+
+**Datos** (`20261130_vallas_corte_de_imagen.sql`, ROJO R3, **ensayada solo en
+bases desechables**, sin aplicar a `spaces_hoy` ni a servidores):
+`vallas.hueco_cm` (separación hasta la SIGUIENTE de la fila; null = sin medir,
+cuenta 0 y se avisa) y `reserva_vallas.imagen_tramo` (mismo número dentro de
+una reserva = una imagen que cruza esas vallas).
+
+**El orden es el de la pared**, no el del número: `lib/vallas/pared.ts` reusa
+`armarPlano` (cara → bloques → cuadros, con la fila acomodada a mano) para dar
+a cada valla su lugar. Dos vallas son **contiguas** si están en la misma fila
+y una sigue a la otra; un silencio en medio las separa, una esquina no.
+
+**La campaña** (`ImagenesPorValla.tsx`, `PUT /api/campanas/[id]/vallas`):
+entre dos seguidas que se pueden juntar sale «Una sola imagen con…»
+(`{ reservaId, juntar: [ids] }`); juntar con una que ya va en un tramo **lo
+alarga**; «Separar» (`{ reservaId, separar: n }`) devuelve cada valla a su
+imagen. Poner la imagen a una del tramo la pone en todas. 400 si no son
+seguidas o si alguna es de un grupo de una sola imagen (ese ya es una imagen).
+
+**La imprenta** (`lib/vallas/corte.ts`, `PiezasImpresion.tsx`): la pieza de
+un tramo o de un grupo trae `tramo` (vallas en orden, medida y hueco) y la
+pantalla dibuja el lienzo (vallas + huecos), cada pieza con su medida de
+impresión (valla + margen en los lados cortados), los marcos en gris y los
+avisos (huecos sin medir, alturas distintas → alineadas abajo). «Descargar
+piezas cortadas» corta la imagen **en el navegador** (canvas) colocándola a
+sangre sobre el lienzo, como el resto de la impresión; con PDF o TIFF solo
+queda el diagrama. El margen es el de la imprenta de la orden; en pendientes,
+el de la empresa.
+
+**Inventario:** el formulario de la valla tiene «Separación con la siguiente
+(cm)» (`huecoCm`, 0–1000, no pide contraseña).
+
+> [!warning] Lo que NO cambió
+> La valoración del arte de la orden («Arte 12.9 × 7.2 m · se recorta…») sigue
+> midiendo contra el **sitio entero**, no contra el lienzo del tramo. Para un
+> sitio de vallas el aviso de proporción puede no corresponder a lo que se va
+> a cortar. Pendiente.
+
+Probado: unitarias de `corte`, `pared` e `impresion`; e2e `vallas-corte`
+(11, contra Postgres real; con la regla de contigüidad quitada, 2 en rojo) y
+la suite de vallas/imprenta/campañas/propuestas/aislamiento (30 archivos).
+Recorrido en Chrome sobre una copia desechable de `spaces_hoy` (detalle en
+[[2026-11-30]]).
 
 ## Del inventario al módulo (24/11)
 

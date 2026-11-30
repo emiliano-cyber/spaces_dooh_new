@@ -6,6 +6,9 @@ tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
 
+> [!success] 2026-11-30 · **una imagen partida en varias vallas: la imprenta sabe cortarla** (`feat/vallas-corte-imagen`, sin empujar; migración ROJA sin aprobar, solo bases desechables) · zona tomada: ninguna
+> Juntar y separar vallas en la campaña, diagrama de corte y piezas cortadas en Imprenta, separación entre vallas en el inventario. Detalle en [[02-Backend/vallas]] y [[2026-11-30]].
+
 > [!success] 2026-11-30 · **vallas en la API de Network: hechas y corridas en local** (`feat/network-vallas`, sin empujar) · zona tomada: ninguna
 > Con las cuatro decisiones recomendadas ([[02-Backend/network-api]]); e2e 16/16 con mutación. Space Eye: 12 casos de aviso por correo en verde contra MySQL real. Y los avisos de Space Eye por correo se configuran en su panel (Fallas → Avisos por correo), no en SPACE OS. Detalle en [[2026-11-30]].
 

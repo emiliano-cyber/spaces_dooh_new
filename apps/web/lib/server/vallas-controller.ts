@@ -50,8 +50,11 @@ const vallaSchema = z
     dobla: z.enum(DOBLECES).nullable(),
     silencio: z.boolean(),
     tarifaMensual: tarifa,
+    // VALLAS-CORTE (30/11): separación (marco, poste) hasta la siguiente
+    // valla de la fila, en cm. Los mismos topes que `vallas_hueco_ck`.
+    huecoCm: z.coerce.number().min(0, 'La separación no puede ser negativa').max(1000, 'Separación fuera de rango').nullable(),
   })
-  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true })
+  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true, huecoCm: true })
   .strict()
 
 const grupoSchema = z

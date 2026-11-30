@@ -8,6 +8,7 @@ archivos:
   - db/migrations/20261120_vallas_esquina.sql
   - db/migrations/20261126_vallas_silencio.sql
   - db/migrations/20261126_vallas_venta_por_valla.sql
+  - db/migrations/20261130_vallas_corte_de_imagen.sql
   - db/migrations/20261120_propuestas_marca.sql
   - db/schema.sql
   - db/migrations/20261118_envios_creativo_cliente.sql
@@ -638,6 +639,11 @@ erDiagram
 > con `almacen_activos_placas_solo_vehiculo` y `almacen_activos_datos_largo`.
 > `ubicacion` **no es** `sitio_id`: una dice en qué bodega se guarda, la otra
 > en qué pantalla está instalado. Ver [[operaciones-y-ot]].
+
+> [!note] Corte de imagen (2026-11-30, `20261130_vallas_corte_de_imagen.sql`, ROJO R3, sin aprobar: solo bases desechables)
+> `vallas.hueco_cm` (separación hasta la siguiente de la fila, cm) y
+> `reserva_vallas.imagen_tramo` (mismo número en una reserva = una imagen que
+> cruza esas vallas). Ver [[02-Backend/vallas]].
 
 > [!note] Venta por valla (2026-11-26, `20261126_vallas_silencio.sql` y `20261126_vallas_venta_por_valla.sql`, ROJO R3 + R4 aprobado por el dueño solo para local)
 > `vallas.silencio` (hueco de la pared), `vallas.tarifa_mensual` y

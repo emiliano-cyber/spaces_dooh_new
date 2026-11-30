@@ -75,6 +75,8 @@ export function rowToValla(r: any): Valla {
     // devuelve una valla normal y sin tarifa.
     silencio: r.silencio === true,
     tarifaMensual: num(r.tarifa_mensual),
+    // VALLAS-CORTE (30/11), mismo criterio: sin la columna, sin medir.
+    huecoCm: num(r.hueco_cm),
   }
 }
 
@@ -217,17 +219,19 @@ export type DatosValla = {
   silencio?: boolean
   /** Tarifa de lista mensual de la valla suelta (26/11); null = sin tarifa. */
   tarifaMensual?: number | null
+  /** Separación hasta la siguiente valla, cm (30/11); null = sin medir. */
+  huecoCm?: number | null
 }
 
 export async function crearValla(d: DatosValla): Promise<Valla> {
   if (!(await sitioEsMio(d.sitioId))) throw new VallaError(SITIO_AJENO, 400)
   try {
     const rows = await q(
-      `insert into vallas (tenant_id, sitio_id, numero, ancho_m, alto_m, cara, notas, dobla, silencio, tarifa_mensual)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
+      `insert into vallas (tenant_id, sitio_id, numero, ancho_m, alto_m, cara, notas, dobla, silencio, tarifa_mensual, hueco_cm)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
       [
         await tenantActual(), d.sitioId, normalizarNumero(d.numero), d.ancho, d.alto, d.cara ?? null, d.notas ?? null, d.dobla ?? null,
-        d.silencio === true, d.silencio ? null : (d.tarifaMensual ?? null),
+        d.silencio === true, d.silencio ? null : (d.tarifaMensual ?? null), d.huecoCm ?? null,
       ],
     )
     return rowToValla(rows[0])
@@ -271,6 +275,7 @@ export async function actualizarValla(id: string, d: Partial<DatosValla>): Promi
     ['dobla', 'dobla', (v) => v],
     ['silencio', 'silencio', (v) => v],
     ['tarifaMensual', 'tarifa_mensual', (v) => v],
+    ['huecoCm', 'hueco_cm', (v) => v],
   ]
   const vals: unknown[] = [id, await tenantActual()]
   const sets: string[] = []

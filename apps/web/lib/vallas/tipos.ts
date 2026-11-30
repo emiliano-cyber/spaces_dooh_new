@@ -52,6 +52,12 @@ export type Valla = {
    * vende suelta. La de un grupo una_imagen va en el grupo.
    */
   tarifaMensual?: number | null
+  /**
+   * VALLAS-CORTE (30/11): separación (marco, poste) en cm hasta la SIGUIENTE
+   * valla de la fila. Una imagen que cruza vallas sigue detrás de ella.
+   * null = sin medir (se toma 0 y la imprenta ve el aviso).
+   */
+  huecoCm?: number | null
 }
 
 export type GrupoVallas = {

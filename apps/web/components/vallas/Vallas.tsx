@@ -268,6 +268,9 @@ function FormValla({
   // contraseña, aquí mismo en el cuadro (`ui/candado.tsx`).
   const [silencio, setSilencio] = useState(valla?.silencio === true)
   const [tarifa, setTarifa] = useState(valla?.tarifaMensual != null ? String(valla.tarifaMensual) : '')
+  // VALLAS-CORTE (30/11): el marco o poste hasta la siguiente valla. Vacío =
+  // sin medir (la imprenta ve el aviso). No es dinero: no pide contraseña.
+  const [hueco, setHueco] = useState(valla?.huecoCm != null ? String(valla.huecoCm) : '')
   const candado = useCandado()
   const [enviando, setEnviando] = useState(false)
 
@@ -281,7 +284,9 @@ function FormValla({
 
   const tarifaNum = tarifa.trim() === '' ? null : Number(tarifa)
   const tarifaValida = tarifaNum === null || (Number.isFinite(tarifaNum) && tarifaNum >= 0)
-  const valido = sitioId && numero.trim() && Number(ancho) > 0 && Number(alto) > 0 && tarifaValida
+  const huecoNum = hueco.trim() === '' ? null : Number(hueco)
+  const huecoValido = huecoNum === null || (Number.isFinite(huecoNum) && huecoNum >= 0 && huecoNum <= 1000)
+  const valido = sitioId && numero.trim() && Number(ancho) > 0 && Number(alto) > 0 && tarifaValida && huecoValido
 
   async function guardar() {
     if (!valido) return
@@ -295,6 +300,7 @@ function FormValla({
       notas: notas.trim() || null,
       dobla: dobla || null,
       silencio,
+      huecoCm: huecoNum,
     }
     // La tarifa viaja SOLO si cambió: mandarla sin tocarla pediría la
     // contraseña para editar una medida. Un silencio no lleva tarifa.
@@ -359,6 +365,10 @@ function FormValla({
             ))}
           </select>
           <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
+        </Campo>
+        <Campo label={t('vallas.form.hueco')}>
+          <input type="number" min={0} max={1000} step="0.1" inputMode="decimal" value={hueco} onChange={(e) => setHueco(e.target.value)} className={ENTRADA} />
+          <span className="mt-1 block text-[11px] text-muted">{t('vallas.form.hueco-ayuda')}</span>
         </Campo>
         <label className="flex items-start gap-2 text-[13px] text-ink">
           <input type="checkbox" checked={silencio} onChange={(e) => setSilencio(e.target.checked)} className="mt-1" />
