@@ -21,6 +21,9 @@ import { encuadreDe } from './dashboard.controller';
 import { ordenarEquipo } from '../utils/espejo';
 import { anotarVuelta, type Pasadas } from './auditoria.controller';
 import { desmentirApagada } from '../utils/apagadaDesmentida';
+import {
+  diaDelSitio, diaDelSitioMenos, desdeElDiaDelSitio, desdeElDiaDelSitioMenos,
+} from '../utils/diaDelSitio';
 
 /** Bits distintos entre dos huellas de 256 bits en hexadecimal. */
 export function distancia(a: string, b: string): number {
@@ -83,8 +86,8 @@ export async function configDe(deviceId: number) {
 export async function fotosDeHoy(deviceId: number): Promise<number> {
   const [filas] = await pool.query<any[]>(
     `SELECT COUNT(*) n FROM photos
-     WHERE device_id = ? AND source = 'creative_change' AND taken_at >= CURDATE()`,
-    [deviceId]
+     WHERE device_id = ? AND source = 'creative_change' AND taken_at >= ?`,
+    [deviceId, desdeElDiaDelSitio()]
   );
   return Number((filas as any[])[0]?.n || 0);
 }
@@ -135,8 +138,8 @@ export async function paraElEquipo(req: Request, res: Response) {
 async function refotosDeHoy(deviceId: number): Promise<number> {
   const [f] = await pool.query<any[]>(
     `SELECT COUNT(*) n FROM commands
-      WHERE device_id = ? AND command_type = 'TAKE_PHOTO' AND created_at >= CURDATE()
-        AND JSON_EXTRACT(payload, '$.motivo') = 'refoto'`, [deviceId]);
+      WHERE device_id = ? AND command_type = 'TAKE_PHOTO' AND created_at >= ?
+        AND JSON_EXTRACT(payload, '$.motivo') = 'refoto'`, [deviceId, desdeElDiaDelSitio()]);
   return Number((f as any[])[0]?.n || 0);
 }
 
@@ -162,9 +165,9 @@ async function pedirFotoDelDia(deviceId: number, vistos: string[], topeDia: numb
   const [faltan] = await pool.query<any[]>(
     `SELECT c.phash FROM device_creatives c
        LEFT JOIN device_creative_dias d
-              ON d.device_id = c.device_id AND d.phash = c.phash AND d.dia = CURDATE()
+              ON d.device_id = c.device_id AND d.phash = c.phash AND d.dia = ?
       WHERE c.device_id = ? AND c.phash IN (?) AND d.photo_id IS NULL
-      LIMIT 1`, [deviceId, vistos]);
+      LIMIT 1`, [diaDelSitio(), deviceId, vistos]);
   if (!(faltan as any[]).length) return;
   await ordenarEquipo(deviceId, 'TAKE_PHOTO', { ...(await encuadreDe(deviceId)), motivo: 'refoto' });
 }
@@ -608,9 +611,9 @@ async function etiquetarFoto(photoId: number, phash: string) {
 async function fotoDelDiaSiFalta(deviceId: number, phash: string, photoId: number) {
   await pool.query(
     `INSERT INTO device_creative_dias (device_id, phash, dia, photo_id)
-     VALUES (?, ?, CURDATE(), ?)
+     VALUES (?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE photo_id = COALESCE(photo_id, VALUES(photo_id))`,
-    [deviceId, phash, photoId]).catch(() => null);
+    [deviceId, phash, diaDelSitio(), photoId]).catch(() => null);
 }
 
 // Freno de emergencia, no una politica.
@@ -664,8 +667,8 @@ async function registrarDeFoto(
 
   const [cuenta] = await pool.query<any[]>(
     `SELECT COUNT(*) AS n FROM device_creatives
-      WHERE device_id = ? AND descubierto = 'servidor' AND DATE(primera_vez) = CURDATE()`,
-    [deviceId]);
+      WHERE device_id = ? AND descubierto = 'servidor' AND primera_vez >= ?`,
+    [deviceId, desdeElDiaDelSitio()]);
   if (Number((cuenta as any[])[0]?.n ?? 0) >= NUEVOS_POR_DIA_TOPE) {
     await pool.query(
       `INSERT INTO device_logs (device_id, level, category, message) VALUES (?, 'error', 'creative', ?)`,
@@ -731,9 +734,9 @@ export async function catalogarFoto(
   // que es lo que hace que se pueda mirar como envejece un anuncio.
   await pool.query(
     `INSERT INTO device_creative_dias (device_id, phash, dia, photo_id)
-     VALUES (?, ?, CURDATE(), ?)
+     VALUES (?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE photo_id = VALUES(photo_id)`,
-    [deviceId, conocida.phash, photoId]).catch(() => null);
+    [deviceId, conocida.phash, diaDelSitio(), photoId]).catch(() => null);
   // Y se marca de donde salio. Solo si venia como «a peticion»: una foto por
   // horario sigue siendo por horario aunque de paso sirva para el dia.
   await pool.query(
@@ -941,9 +944,9 @@ export async function listarDeEquipo(req: Request, res: Response) {
             p.thumbnail_path, p.storage_path
        FROM device_creative_dias d
        LEFT JOIN photos p ON p.id = d.photo_id
-      WHERE d.device_id = ? AND d.dia >= CURDATE() - INTERVAL ? DAY
+      WHERE d.device_id = ? AND d.dia >= ?
       ORDER BY d.dia DESC`,
-    [did, DIAS_A_LA_VISTA - 1]
+    [did, diaDelSitioMenos(DIAS_A_LA_VISTA - 1)]
   );
   const dias = new Map<string, any[]>();
   for (const f of firmarFilas(porDia as any[])) {
@@ -981,12 +984,12 @@ export async function listarDeEquipo(req: Request, res: Response) {
   // leer: lo que importa es que proporcion del loop esta entrando por ahi.
   const [resumen] = await pool.query<any[]>(
     `SELECT
-       SUM(DATE(primera_vez) = CURDATE())                       AS hoy,
-       SUM(primera_vez >= CURDATE() - INTERVAL 6 DAY)           AS semana,
+       SUM(primera_vez >= ?)                                    AS hoy,
+       SUM(primera_vez >= ?)                                    AS semana,
        SUM(descubierto = 'servidor')                            AS del_servidor,
        COUNT(*)                                                 AS total
      FROM device_creatives WHERE device_id = ? AND descartado = 0`,
-    [did]
+    [desdeElDiaDelSitio(), desdeElDiaDelSitioMenos(6), did]
   );
   const r = (resumen as any[])[0] ?? {};
 
@@ -1027,6 +1030,12 @@ export async function configurar(req: Request, res: Response) {
     // Horas entre fotos del MISMO creativo (029). 0 = no repetir; el techo de
     // una semana es para que nadie lo deje en un numero que no vuelve nunca.
     refoto_h: z.number().int().min(0).max(168).optional(),
+    // Cuantas fotos EXTRA al dia se pueden pedir para la foto diaria de cada
+    // creativo (033). La columna existia desde esa migracion con un 6 de
+    // fabrica y no habia por donde cambiarla: ni esta API ni ninguna pantalla.
+    // Es la que decide la cobertura -un sitio con cuarenta anuncios no cabe en
+    // seis disparos- y es gasto de datos moviles, asi que la pone el dueno.
+    fotos_dia: z.number().int().min(0).max(100).optional(),
   });
 
   const parsed = schema.safeParse(req.body);
@@ -1051,6 +1060,7 @@ export async function configurar(req: Request, res: Response) {
   if (d.tolerancia !== undefined) { campos.push('creative_tolerancia = ?'); valores.push(d.tolerancia); }
   if (d.envio_min !== undefined) { campos.push('creative_envio_min = ?'); valores.push(d.envio_min); }
   if (d.refoto_h !== undefined) { campos.push('creative_refoto_h = ?'); valores.push(d.refoto_h); }
+  if (d.fotos_dia !== undefined) { campos.push('creative_fotos_dia = ?'); valores.push(d.fotos_dia); }
 
   if (!campos.length) return res.status(400).json({ error: 'no_fields' });
 

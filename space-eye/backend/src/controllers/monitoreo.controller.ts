@@ -25,6 +25,7 @@ import {
   fueraDeHorario, minutoDelSitio, hhmm, zonaFueContenido, vueltaConContenido,
   ZONAS_PARA_DUDAR, ZONAS_DIAS, CONFIRMACIONES_TOPE, APAGADA_CAMBIOS_FRACCION,
 } from '../utils/fallasFalsas';
+import { desdeElDiaDelSitio } from '../utils/diaDelSitio';
 import { campanasDelEquipo } from './campanasSpaceos.controller';
 import { equipoAjeno } from '../utils/dueno';
 import { ordenarEquipo } from '../utils/espejo';
@@ -317,7 +318,8 @@ async function alertasDeHoy(deviceId: number) {
   const [f] = await pool.query<any[]>(
     // Por cuando LLEGO, no por la hora que dice el equipo: un aviso encolado
     // de ayer (o un reloj corrido) se saltaba el tope del dia.
-    `SELECT COUNT(*) n FROM pantalla_fallas WHERE device_id = ? AND created_at >= CURDATE()`, [deviceId]);
+    `SELECT COUNT(*) n FROM pantalla_fallas WHERE device_id = ? AND created_at >= ?`,
+    [deviceId, desdeElDiaDelSitio()]);
   return Number((f as any[])[0]?.n || 0);
 }
 
