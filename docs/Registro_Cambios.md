@@ -5,6 +5,14 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-01 · Imprenta: una valla sola también se puede encuadrar
+
+- En **Imprenta**, una valla que va sola (una valla sencilla de una sola vista, o cada cara de un unipolar) ahora también enseña cómo se ve su imagen y el botón **«Ajustar la imagen»**. Antes solo lo tenían las imágenes repartidas en varias vallas, y es justo en una valla sola donde más se recorta un arte que viene en otra proporción.
+- No cambia nada en la base de datos. Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`).
+- Pedido de Emiliano, junto con más ejemplos de formas de vallas para probarlo.
+
+---
+
 ## 2026-12-01 · Campañas largas: recordatorio para cambiar el arte, historial de creativos y la cotización lo aclara
 
 - En la ficha de la campaña hay una tarjeta nueva, **«Cambios de arte»**. Ahí se programan las **fechas en que toca cambiar el arte**, con una nota (por ejemplo «versión de verano»).

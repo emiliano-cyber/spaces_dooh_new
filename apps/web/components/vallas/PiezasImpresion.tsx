@@ -75,7 +75,21 @@ export function PiezasImpresion({
     <div className="mt-1.5">
       <p className="mb-0.5 text-[11px] font-medium text-muted">{t('vallas.impresion.titulo')}</p>
       <ul className="m-0 list-none space-y-0.5 p-0">
-        {piezas.map((p) => (
+        {piezas.map((p) => {
+          const imagenDe = p.creativoId ? arte?.find((a) => a.id === p.creativoId) : undefined
+          // 01/12 · una VALLA SOLA (una sola vista, la cara de un unipolar) no
+          // trae `tramo` porque no se corta, pero es donde más se recorta el
+          // arte: si su imagen viene en otra proporción, la imprenta tiene que
+          // poder elegir qué parte se ve. Se arma su «tramo» de una pieza
+          // (sin cortes ni margen) y solo en la orden, con la imagen ya aquí:
+          // en «Por mandar a impresión» sería un recuadro vacío más.
+          const tramo =
+            p.tramo && p.tramo.length > 1
+              ? p.tramo
+              : !p.tramo && p.ancho && p.alto && imagenDe?.esImagen && imagenDe.archivoUrl
+                ? [{ numero: p.numero, ancho: p.ancho, alto: p.alto, huecoCm: null }]
+                : null
+          return (
           <li key={p.numero} className="text-[12px]">
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className="demo-num font-medium text-ink">
@@ -96,11 +110,11 @@ export function PiezasImpresion({
                 <span className="text-danger">{t('vallas.impresion.sin-imagen')}</span>
               )}
             </div>
-            {p.tramo && p.tramo.length > 1 && (
+            {tramo && (
               <Corte
-                corte={corteDeImagen(p.tramo, margenCm)}
-                huecos={p.tramo.map((v) => v.huecoCm)}
-                arte={p.creativoId ? arte?.find((a) => a.id === p.creativoId) : undefined}
+                corte={corteDeImagen(tramo, margenCm)}
+                huecos={tramo.map((v) => v.huecoCm)}
+                arte={imagenDe}
                 nombreArchivo={`${nombreArchivo ? `${nombreArchivo}-` : ''}${p.numero}`}
                 encuadre={encuadre?.[p.numero]}
                 onGuardar={
@@ -115,7 +129,8 @@ export function PiezasImpresion({
               />
             )}
           </li>
-        ))}
+          )
+        })}
       </ul>
     </div>
   )

@@ -823,6 +823,18 @@ chips «Toda la imagen» / cada valla, tres deslizadores, arrastrar sobre el
 diagrama, «Guardar encuadre», «Cancelar», «Volver al corte de siempre». Una
 orden ajustada lleva la etiqueta «Encuadre ajustado».
 
+**Valla sola (01/12, tarde).** Una pieza de UNA valla —la valla sencilla de
+una sola vista, cada cara de un unipolar— no trae `tramo` (no se corta), pero
+es donde más se recorta el arte. `PiezasImpresion` le arma un «tramo» de una
+pieza (sin cortes ni margen) y enseña el diagrama con «Ajustar la imagen»,
+**solo en la orden y con imagen**: en «Por mandar a impresión» sería un
+recuadro vacío más. Sin cambios en el servidor.
+
+Ejemplos en `spaces_hoy` (`sembrar-vallas-ejemplo.cjs`, fuera del repo): nueve
+sitios `EJ-VAL-1…9` —grupo, dos juntas, alturas distintas, mural, valla
+sencilla, unipolar de dos caras, esquina, verticales angostas y pared con un
+silencio en medio—, once piezas en Imprenta.
+
 > [!warning] Límite conocido
 > La valoración del arte (DPI, verde/ámbar) **no** cuenta el acercamiento: un
 > arte acercado al 200 % tiene la mitad de resolución real en la valla y la
