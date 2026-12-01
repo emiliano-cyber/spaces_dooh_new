@@ -1,7 +1,7 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-11-30
+actualizado: 2026-12-01
 tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
   - apps/web/lib/vallas/corte.ts
@@ -779,6 +779,16 @@ Probado: unitarias de `corte`, `pared` e `impresion`; e2e `vallas-corte`
 la suite de vallas/imprenta/campañas/propuestas/aislamiento (30 archivos).
 Recorrido en Chrome sobre una copia desechable de `spaces_hoy` (detalle en
 [[2026-11-30]]).
+
+### La imagen recortada a la vista (01/12)
+
+Pedido del dueño: «en las vallas se debe de ver cómo se vería la imagen recortada en los tramos de cada imagen». Cuando el arte es una imagen, el diagrama de
+`PiezasImpresion.tsx` la pinta DENTRO de cada pieza (con su margen, nítida) y tenue en lo que no se imprime (marcos y lo que queda encima de una valla más
+baja). Debajo, «Así queda cada pieza»: cada pieza sola, a la misma escala, con el margen de la imprenta marcado en amarillo. Se dibuja con un `<image>` SVG
+con `preserveAspectRatio="xMidYMid slice"` sobre el lienzo: es la misma colocación a sangre de `recortePx`, así que lo que se ve es lo que baja
+«Descargar piezas cortadas». Con PDF o TIFF se queda el diagrama de siempre.
+
+De paso, el botón de cada orden de Imprenta ya no dice «Avanzar» sino **«Pasar a <fase siguiente>»** (`operaciones.imprenta.pasar-a`).
 
 ## Del inventario al módulo (24/11)
 

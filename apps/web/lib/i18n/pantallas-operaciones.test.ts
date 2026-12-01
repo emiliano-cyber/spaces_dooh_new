@@ -387,7 +387,7 @@ const ESTADOS: Estado[] = [
       'pasan a una OT', 'Arte recibido <span', 'Órdenes de impresión', '2 ordenes', 'Campaña: Verano', 'Sin campaña',
       'Sin material', 'Contenido digital', 'Paso 3 de 5', 'Paso 5 de 5',
       'title="Arte recibido → Validado → En producción → Impreso → Listo para montaje"', 'Prueba de color: Pendiente',
-      'Prueba de color: Aprobada', 'Aprobar prueba', 'Avanzar',
+      'Prueba de color: Aprobada', 'Aprobar prueba', 'Pasar a Impreso',
     ],
     ingles: [
       'Printing', 'Print orders · from artwork to installation', 'New order', 'In progress', 'not ready to install yet',
@@ -395,7 +395,7 @@ const ESTADOS: Estado[] = [
       'they move on to a work order', 'Artwork received <span', 'Print orders', '2 orders', 'Campaign: Verano', 'No campaign',
       'No material', 'Digital content', 'Step 3 of 5', 'Step 5 of 5',
       'title="Artwork received → Approved → In production → Printed → Ready to install"', 'Color proof: Pending',
-      'Color proof: Approved', 'Approve proof', 'Advance',
+      'Color proof: Approved', 'Approve proof', 'Move to Printed',
     ],
   },
   {
@@ -547,7 +547,7 @@ const ITALIANO: Record<string, string[]> = {
   'imprenta · dos ordenes, una lista para montaje': [
     'Stampa', 'Ordini di stampa · dalla grafica al montaggio', 'Nuovo ordine', 'Prova colore in sospeso', 'Pronti per il montaggio',
     'passano a un OdL', '2 ordini', 'Campagna: Verano', 'Nessuna campagna', 'Nessun materiale', 'Contenuto digitale', 'Passo 3 di 5',
-    'Prova colore: in sospeso', 'Prova colore: approvata', 'Approva prova', 'Avanza',
+    'Prova colore: in sospeso', 'Prova colore: approvata', 'Approva prova', 'Passa a Stampato',
   ],
   'imprenta · sin ordenes, con el alta abierta': [
     'Nessun ordine di stampa', 'Nuovo ordine di stampa', 'Seleziona una campagna…', 'Larghezza (m)', 'Altezza (m)', 'Fornitore',
@@ -615,7 +615,7 @@ const PORTUGUES: Record<string, string[]> = {
   'almacen · mover un articulo a una pantalla': ['Movimentar item', 'Instalar em um ponto', 'Marcar em transferência', 'Dar baixa', 'Ponto de destino'],
   'imprenta · dos ordenes, una lista para montaje': [
     'Gráfica', 'Ordens de impressão · da arte à instalação', 'Nova ordem', 'Prova de cor pendente', 'Prontas para instalação',
-    'viram uma OS', 'Em produção', '2 ordens', 'Campanha: Verano', 'Sem campanha', 'Etapa 3 de 5', 'Aprovar prova', 'Avançar',
+    'viram uma OS', 'Em produção', '2 ordens', 'Campanha: Verano', 'Sem campanha', 'Etapa 3 de 5', 'Aprovar prova', 'Passar para Impressa',
   ],
   'imprenta · sin ordenes, con el alta abierta': [
     'Nenhuma ordem de impressão', 'Nova ordem de impressão', 'Selecione uma campanha…', 'Largura (m)', 'Altura (m)', 'Fornecedor',

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { Download, Scissors } from 'lucide-react'
 import { useIdioma } from '@/lib/i18n/contexto'
@@ -109,6 +109,25 @@ function Corte({
   const aire = lienzo.alto * 0.18
   const vb = `${-lienzo.ancho * 0.01} ${-aire} ${lienzo.ancho * 1.02} ${lienzo.alto + aire * 2.2}`
   const fuente = Math.min(lienzo.alto * 0.11, lienzo.ancho * 0.03)
+  // Dueño (01/12): «se debe de ver cómo se vería la imagen recortada en los
+  // tramos». Con el arte como imagen, el diagrama lo pinta DENTRO de cada
+  // pieza y, debajo, cada pieza sola. `slice` centrado es la misma colocación
+  // «a sangre» de `recortePx`, así que lo que se ve es lo que se descarga.
+  const imagen = arte?.esImagen && arte.archivoUrl ? arte.archivoUrl : null
+  const idClip = useId().replace(/:/g, '')
+  const fondo = (opacidad = 1, clip?: string) =>
+    imagen ? (
+      <image
+        href={imagen}
+        x={0}
+        y={0}
+        width={lienzo.ancho}
+        height={lienzo.alto}
+        preserveAspectRatio="xMidYMid slice"
+        opacity={opacidad}
+        clipPath={clip}
+      />
+    ) : null
 
   async function descargar() {
     if (!arte?.archivoUrl) return
@@ -148,6 +167,22 @@ function Corte({
         <span className="demo-num">{t('vallas.corte.lienzo', { medida: medidaEnIdioma(corte.lienzo.ancho, corte.lienzo.alto, idioma) })}</span>
       </p>
       <svg viewBox={vb} className="h-auto w-full max-w-[560px]" role="img" aria-label={t('vallas.corte.titulo')}>
+        {imagen && (
+          <>
+            <defs>
+              {piezas.map((p, i) => (
+                <clipPath key={p.numero} id={`${idClip}-${i}`}>
+                  <rect x={p.recorte.x * K} y={p.recorte.y * K} width={p.recorte.ancho * K} height={p.recorte.alto * K} />
+                </clipPath>
+              ))}
+            </defs>
+            {/* Tenue: lo que no se imprime. Nítido: cada pieza con su margen. */}
+            {fondo(0.25)}
+            {piezas.map((p, i) => (
+              <g key={p.numero}>{fondo(1, `url(#${idClip}-${i})`)}</g>
+            ))}
+          </>
+        )}
         <rect x={0} y={0} width={lienzo.ancho} height={lienzo.alto} fill="none" stroke="currentColor" strokeOpacity={0.35} strokeWidth={lienzo.alto * 0.01} />
         {piezas.map((p, i) => {
           const sig = piezas[i + 1]
@@ -166,8 +201,21 @@ function Corte({
                 strokeDasharray={`${lienzo.alto * 0.04} ${lienzo.alto * 0.03}`}
                 strokeWidth={lienzo.alto * 0.012}
               />
-              <rect x={desde} y={lienzo.alto - p.alto * K} width={hasta - desde} height={p.alto * K} fill="var(--info)" fillOpacity={0.12} />
-              <text x={(desde + hasta) / 2} y={lienzo.alto / 2} fontSize={fuente} textAnchor="middle" dominantBaseline="middle" fill="currentColor">
+              {!imagen && (
+                <rect x={desde} y={lienzo.alto - p.alto * K} width={hasta - desde} height={p.alto * K} fill="var(--info)" fillOpacity={0.12} />
+              )}
+              {/* Con imagen, el número va abajo y con halo para que se lea encima del arte. */}
+              <text
+                x={(desde + hasta) / 2}
+                y={imagen ? lienzo.alto - fuente * 0.8 : lienzo.alto / 2}
+                fontSize={fuente}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill="currentColor"
+                stroke={imagen ? 'var(--surface, #fff)' : undefined}
+                strokeWidth={imagen ? fuente * 0.18 : undefined}
+                paintOrder="stroke"
+              >
                 {p.numero}
               </text>
               <text x={(desde + hasta) / 2} y={lienzo.alto + aire * 0.8} fontSize={fuente * 0.8} textAnchor="middle" fill="currentColor" fillOpacity={0.7}>
@@ -180,6 +228,40 @@ function Corte({
           )
         })}
       </svg>
+      {imagen && (
+        <div className="mt-1.5">
+          <p className="mb-1 text-[11px] font-medium text-muted">{t('vallas.corte.piezas')}</p>
+          <div className="flex flex-wrap items-end gap-2">
+            {piezas.map((p) => {
+              const r = p.recorte
+              return (
+                <figure key={p.numero} className="m-0">
+                  <svg
+                    viewBox={`${r.x * K} ${r.y * K} ${r.ancho * K} ${r.alto * K}`}
+                    style={{ height: 96 * (p.alto / corte.lienzo.alto), width: 'auto', aspectRatio: `${r.ancho} / ${r.alto}` }}
+                    className="block rounded-sm border border-border"
+                    role="img"
+                    aria-label={p.numero}
+                  >
+                    {fondo()}
+                    {/* El margen de la imprenta, marcado: se imprime pero queda detrás del marco. */}
+                    {p.sangradoIzq > 0 && (
+                      <rect x={r.x * K} y={r.y * K} width={p.sangradoIzq * K} height={r.alto * K} fill="#ffd84d" fillOpacity={0.5} />
+                    )}
+                    {p.sangradoDer > 0 && (
+                      <rect x={(p.hasta) * K} y={r.y * K} width={p.sangradoDer * K} height={r.alto * K} fill="#ffd84d" fillOpacity={0.5} />
+                    )}
+                  </svg>
+                  <figcaption className="demo-num mt-0.5 text-[10.5px] leading-tight text-muted">
+                    <span className="block font-medium text-ink">{p.numero}</span>
+                    <span className="block">{medidaEnIdioma(r.ancho, r.alto, idioma)}</span>
+                  </figcaption>
+                </figure>
+              )
+            })}
+          </div>
+        </div>
+      )}
       <ul className="m-0 mt-1 list-none space-y-0.5 p-0 text-[11px] text-muted">
         {piezas.map((p, i) => (
           <li key={p.numero} className="demo-num">

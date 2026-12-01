@@ -641,7 +641,10 @@ function FilaOrden({
               disabled={avanzando === o.id}
               onClick={() => onAvanzar(o.id)}
             >
-              {avanzando === o.id ? t('operaciones.imprenta.avanzando') : t('operaciones.imprenta.avanzar')}
+              {/* Dueño (01/12): el botón dice a qué fase pasa, no «Avanzar». */}
+              {avanzando === o.id
+                ? t('operaciones.imprenta.avanzando')
+                : t('operaciones.imprenta.pasar-a', { fase: t(CLAVE_IMPRESION[PROCESO[idx + 1]]) })}
               <ChevronRight className="h-3.5 w-3.5" />
             </Button>
           )}

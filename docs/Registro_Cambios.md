@@ -5,6 +5,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-01 · Imprenta: se ve la imagen recortada en cada valla, y el botón dice a qué fase pasa
+
+- En **Imprenta**, el diagrama de corte de una imagen que cruza varias vallas ahora **muestra la imagen**: nítida en lo que se imprime de cada valla y tenue en lo que cae en el marco. Debajo aparece **«Así queda cada pieza»**, cada pieza recortada tal como se descarga, con el margen de la imprenta marcado.
+- El botón de cada orden ya no dice «Avanzar»: dice **«Pasar a» y el nombre de la fase siguiente** (por ejemplo «Pasar a Validado»).
+- Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`). No cambia nada en la base de datos.
+- Pedido de Emiliano.
+
+---
+
 ## 2026-11-30 · Una imagen partida en varias vallas: la imprenta sabe cómo cortarla
 
 - En la campaña, en «Imagen de cada valla», las vallas salen en el orden en que están en la pared y entre dos seguidas aparece **«Una sola imagen con…»**: desde ahí llevan una imagen que las cruza. **«Separar»** las devuelve a una imagen cada una.
