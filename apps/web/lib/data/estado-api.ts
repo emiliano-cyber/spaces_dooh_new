@@ -237,6 +237,9 @@ export async function actualizarPropuestaApi(
     vigenteHasta?: string | null
     // PROP-MARCA (20/11) · '' o null la quita (cuenta el cliente).
     marca?: string | null
+    // CAMBIO-ARTE (01/12) · lo que promete la cotización sobre cambiar el arte.
+    cambiosArteIncluidos?: number | null
+    cambioArteAdicional?: string | null
   },
 ): Promise<{ avisosCompetencia: AvisoCompetencia[] }> {
   const r = await fetch(`${API}/propuestas/${id}/`, {
@@ -1485,4 +1488,38 @@ export async function desactivarEntidadApi(id: string): Promise<void> {
   const d = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(d.error ?? 'No se pudo dar de baja la razón social')
   await refrescarEstado()
+}
+
+// ─── CAMBIO-ARTE (01/12) · recordatorios de cambio de arte e historial ───────
+export type CambioArteApi = import('@/lib/server/cambios-arte-repo').CambioArte
+export type HistorialCreativoApi = import('@/lib/server/cambios-arte-repo').HistorialCreativo
+
+export async function cambiosArteApi(campanaId: string): Promise<{ cambios: CambioArteApi[]; historial: HistorialCreativoApi[] }> {
+  return jsonO(await fetch(`${API}/campanas/${campanaId}/cambios-arte/`), 'No se pudieron leer los cambios de arte')
+}
+
+export async function crearCambioArteApi(campanaId: string, input: { fecha: string; nota?: string | null }): Promise<CambioArteApi> {
+  return jsonO(
+    await fetch(`${API}/campanas/${campanaId}/cambios-arte/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+    'No se pudo programar el cambio de arte',
+  )
+}
+
+export async function marcarCambioArteApi(campanaId: string, cambioId: string, hecho: boolean): Promise<CambioArteApi> {
+  return jsonO(
+    await fetch(`${API}/campanas/${campanaId}/cambios-arte/${cambioId}/`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hecho }),
+    }),
+    'No se pudo guardar el cambio de arte',
+  )
+}
+
+export async function borrarCambioArteApi(campanaId: string, cambioId: string): Promise<void> {
+  await jsonO(await fetch(`${API}/campanas/${campanaId}/cambios-arte/${cambioId}/`, { method: 'DELETE' }), 'No se pudo quitar el cambio de arte')
 }

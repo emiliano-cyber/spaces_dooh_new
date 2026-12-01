@@ -613,6 +613,9 @@ export interface Propuesta {
   // sin vigencia (todo lo enviado antes del 29/10). `vencida` lo calcula el
   // servidor con `lib/propuesta-vigencia.ts`.
   condiciones?: string | null
+  // CAMBIO-ARTE (01/12) · cambios de arte incluidos y qué cuesta uno adicional (texto).
+  cambiosArteIncluidos?: number | null
+  cambioArteAdicional?: string | null
   vigenteHasta?: string | null
   vencida?: boolean
   items: PropuestaItem[]

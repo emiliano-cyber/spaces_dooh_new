@@ -18,6 +18,10 @@ import { useIdioma } from '@/lib/i18n/contexto'
 //    organización). Aquí se puede alargar o acortar; vencida, la liga no deja
 //    aceptar, y la manera de reabrirla es poner otra fecha o volver a enviarla.
 //
+//  CAMBIO-ARTE (dueño, 01/12) · «en la cotización se debe de aclarar» el
+//  cambio de arte: cuántos incluye y qué cuesta uno adicional (texto libre,
+//  no genera cargos). Sale en el documento y en la liga del cliente.
+//
 //  Ninguno de los dos cambia el precio, así que no suben la versión. Una
 //  propuesta APROBADA es inmutable y aquí solo se leen.
 // ============================================================================
@@ -31,12 +35,16 @@ export function BloqueCondicionesVigencia({
   vigenteHasta,
   vencida,
   editable,
+  cambiosArteIncluidos = null,
+  cambioArteAdicional = null,
 }: {
   propuestaId: string
   condiciones: string | null
   vigenteHasta: string | null
   vencida: boolean
   editable: boolean
+  cambiosArteIncluidos?: number | null
+  cambioArteAdicional?: string | null
 }) {
   const { t, idioma } = useIdioma()
   const [texto, setTexto] = useState(condiciones ?? '')
@@ -46,9 +54,16 @@ export function BloqueCondicionesVigencia({
   // formulario los recoge; lo tecleado y sin guardar se perdería igual al salir.
   useEffect(() => setTexto(condiciones ?? ''), [condiciones])
   useEffect(() => setFecha(vigenteHasta ?? ''), [vigenteHasta])
+  const [incluidos, setIncluidos] = useState(cambiosArteIncluidos == null ? '' : String(cambiosArteIncluidos))
+  const [adicional, setAdicional] = useState(cambioArteAdicional ?? '')
+  useEffect(() => setIncluidos(cambiosArteIncluidos == null ? '' : String(cambiosArteIncluidos)), [cambiosArteIncluidos])
+  useEffect(() => setAdicional(cambioArteAdicional ?? ''), [cambioArteAdicional])
 
   const cambioTexto = texto.trim() !== (condiciones ?? '').trim()
   const cambioFecha = fecha !== (vigenteHasta ?? '')
+  const cambioIncluidos = incluidos !== (cambiosArteIncluidos == null ? '' : String(cambiosArteIncluidos))
+  const cambioAdicional = adicional.trim() !== (cambioArteAdicional ?? '').trim()
+  const hayCambios = cambioTexto || cambioFecha || cambioIncluidos || cambioAdicional
 
   async function guardar() {
     setGuardando(true)
@@ -56,6 +71,8 @@ export function BloqueCondicionesVigencia({
       await actualizarPropuestaApi(propuestaId, {
         ...(cambioTexto ? { condiciones: texto.trim() || null } : {}),
         ...(cambioFecha ? { vigenteHasta: fecha || null } : {}),
+        ...(cambioIncluidos ? { cambiosArteIncluidos: incluidos === '' ? null : Number(incluidos) } : {}),
+        ...(cambioAdicional ? { cambioArteAdicional: adicional.trim() || null } : {}),
       })
       toast.success(t('propuestas.condiciones.guardadas'))
     } catch (e) {
@@ -107,11 +124,63 @@ export function BloqueCondicionesVigencia({
         )}
       </div>
 
+      <div>
+        <div className="text-[12px] font-medium text-ink">{t('propuestas.cambios-arte.titulo')}</div>
+        <p className="mt-0.5 text-[11px] text-muted">{t('propuestas.cambios-arte.ayuda')}</p>
+        {editable ? (
+          <div className="mt-2 flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1 text-[11px] text-muted">
+              {t('propuestas.cambios-arte.campo-incluidos')}
+              <input
+                type="number"
+                min={0}
+                max={99}
+                step={1}
+                value={incluidos}
+                onChange={(e) => setIncluidos(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
+                className={`h-9 w-24 ${cls}`}
+              />
+            </label>
+            <label className="flex min-w-[260px] flex-1 flex-col gap-1 text-[11px] text-muted">
+              {t('propuestas.cambios-arte.campo-adicional')}
+              <input
+                type="text"
+                maxLength={200}
+                value={adicional}
+                onChange={(e) => setAdicional(e.target.value)}
+                placeholder={t('propuestas.cambios-arte.ejemplo')}
+                className={`h-9 ${cls}`}
+              />
+            </label>
+          </div>
+        ) : (
+          <LineasCambiosArte incluidos={cambiosArteIncluidos} adicional={cambioArteAdicional} />
+        )}
+      </div>
+
       {editable && (
-        <Button size="sm" onClick={guardar} disabled={guardando || (!cambioTexto && !cambioFecha)}>
+        <Button size="sm" onClick={guardar} disabled={guardando || !hayCambios}>
           {guardando ? t('propuestas.comun.guardando') : t('comun.guardar')}
         </Button>
       )}
+    </div>
+  )
+}
+
+/**
+ * CAMBIO-ARTE (01/12) · las líneas que lee el cliente: cuántos cambios de arte
+ * incluye y qué cuesta uno adicional. Sin ningún dato, «Sin especificar».
+ * La usan la ficha (solo lectura), la liga y el documento imprimible.
+ */
+export function LineasCambiosArte({ incluidos, adicional, className = 'mt-2 text-[12px] text-ink' }: { incluidos?: number | null; adicional?: string | null; className?: string }) {
+  const { t } = useIdioma()
+  if (incluidos == null && !adicional) return <p className={className}>{t('propuestas.cambios-arte.sin-dato')}</p>
+  return (
+    <div className={className}>
+      {incluidos != null && (
+        <p className="m-0">{incluidos === 0 ? t('propuestas.cambios-arte.ninguno') : t('propuestas.cambios-arte.incluidos', { n: incluidos })}</p>
+      )}
+      {adicional && <p className="m-0">{t('propuestas.cambios-arte.adicional', { texto: adicional })}</p>}
     </div>
   )
 }

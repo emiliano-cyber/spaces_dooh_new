@@ -5,6 +5,17 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-01 · Campañas largas: recordatorio para cambiar el arte, historial de creativos y la cotización lo aclara
+
+- En la ficha de la campaña hay una tarjeta nueva, **«Cambios de arte»**. Ahí se programan las **fechas en que toca cambiar el arte**, con una nota (por ejemplo «versión de verano»).
+- **La app avisa** por la campanita y por correo, a quien lo tenga encendido: **3 días antes**, **el día** y, si nadie lo marca hecho, **cada día que siga atrasado**. El cambio se sigue haciendo a mano (reemplazar en Creativos o una orden nueva en Imprenta) y luego se marca **hecho**.
+- **Historial de creativos:** al reemplazar un creativo, la versión anterior **ya no se pierde**. La tarjeta enseña qué estuvo al aire de cada creativo, de qué fecha a qué fecha, con su imagen y quién lo reemplazó.
+- **En la cotización:** en «Condiciones y vigencia» de la propuesta se escriben **cuántos cambios de arte incluye** y **qué cuesta uno adicional**. Sale en el PDF y en la liga del cliente, y la campaña recuerda cuántos van hechos.
+- Necesita una migración nueva, aprobada por Emiliano para la base local, que **todavía no se aplica** en ningún servidor.
+- Pedido de Emiliano.
+
+---
+
 ## 2026-12-01 · Imprenta: elegir qué pedazo de la imagen va en cada valla
 
 - En **Imprenta**, en el diagrama de corte de una imagen que cruza varias vallas, hay un botón nuevo: **«Ajustar la imagen»**.

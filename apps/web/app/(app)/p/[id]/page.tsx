@@ -17,6 +17,7 @@ import { SeguimientoCampana } from '@/components/demo/propuestas/SeguimientoCamp
 import type { Seguimiento } from '@/lib/seguimiento-campana'
 import { FotosYUbicacionSitio } from '@/components/demo/propuestas/FotosYUbicacionSitio'
 import { PlanoVallasCliente } from '@/components/vallas/PlanoVallas'
+import { LineasCambiosArte } from '@/components/demo/propuestas/BloqueCondicionesVigencia'
 import { mostrarPlanoEnLiga, type PlanoVallasLiga } from '@/lib/vallas/plano-publico'
 
 const API = '/spaces-dooh/api'
@@ -101,6 +102,9 @@ interface PropuestaPub {
   vigenteHasta?: string | null
   vencida?: boolean
   condiciones?: string | null
+  // CAMBIO-ARTE (01/12) · opcionales: un servidor anterior no los manda.
+  cambiosArteIncluidos?: number | null
+  cambioArteAdicional?: string | null
   // LIGA + VALLAS (dueño, 20/11) · solo llega si los sitios suman MÁS de una
   // valla activa; si no, ni el campo (la liga se ve como siempre).
   planoVallas?: PlanoVallasLiga | null
@@ -445,6 +449,18 @@ export default function PropuestaPublicaPage({ params }: { params: { id: string 
           </CardHeader>
           <CardContent>
             <p className="whitespace-pre-wrap text-[13px] text-ink">{p.condiciones}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* CAMBIO-ARTE (01/12) · qué cambios de arte incluye, antes de aceptar. */}
+      {(p.cambiosArteIncluidos != null || p.cambioArteAdicional) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('propuestas.cambios-arte.titulo')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <LineasCambiosArte incluidos={p.cambiosArteIncluidos} adicional={p.cambioArteAdicional} className="text-[13px] text-ink" />
           </CardContent>
         </Card>
       )}

@@ -10,6 +10,7 @@ archivos:
   - db/migrations/20261126_vallas_venta_por_valla.sql
   - db/migrations/20261130_vallas_corte_de_imagen.sql
   - db/migrations/20261201_impresion_encuadre_vallas.sql
+  - db/migrations/20261201_cambios_de_arte.sql
   - db/migrations/20261120_propuestas_marca.sql
   - db/schema.sql
   - db/migrations/20261118_envios_creativo_cliente.sql
@@ -640,6 +641,13 @@ erDiagram
 > con `almacen_activos_placas_solo_vehiculo` y `almacen_activos_datos_largo`.
 > `ubicacion` **no es** `sitio_id`: una dice en qué bodega se guarda, la otra
 > en qué pantalla está instalado. Ver [[operaciones-y-ot]].
+
+> [!note] Cambio de arte (2026-12-01, `20261201_cambios_de_arte.sql`, ROJO R3 aprobado por el dueño para local; servidores pendiente)
+> `campana_cambios_arte` (las fechas en que toca cambiar el arte de una
+> campaña; solo recordatorio), `creatividad_versiones` (lo que estuvo al aire
+> antes de cada reemplazo, con sus fechas) y en `propuestas`
+> `cambios_arte_incluidos` / `cambio_arte_adicional` (texto, no genera
+> cargos). Ver [[02-Backend/comercial-propuestas-campanas]].
 
 > [!note] Encuadre por valla (2026-12-01, `20261201_impresion_encuadre_vallas.sql`, ROJO R3 aprobado por el dueño para local; servidores pendiente)
 > `ordenes_impresion.encuadre_vallas` jsonb (default `'{}'`): por pieza de

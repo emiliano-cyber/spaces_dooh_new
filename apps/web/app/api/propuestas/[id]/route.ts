@@ -33,6 +33,10 @@ export const dynamic = 'force-dynamic'
 // «2026-02-31» llegaría a Postgres como un 500 en vez de una frase.
 const camposDocumento = z.object({
   condiciones: z.string().max(8000, 'Las condiciones no pueden pasar de 8000 caracteres').nullish(),
+  // CAMBIO-ARTE (01/12) · cuántos cambios de arte incluye y qué cuesta uno
+  // adicional, en texto (no genera cargos).
+  cambiosArteIncluidos: z.number().int().min(0).max(99, 'Los cambios de arte incluidos van de 0 a 99').nullish(),
+  cambioArteAdicional: z.string().max(200, 'El costo del cambio adicional no puede pasar de 200 caracteres').nullish(),
   vigenteHasta: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'La vigencia debe ser una fecha AAAA-MM-DD')
@@ -88,9 +92,15 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   if (
     body.estatus == null &&
     (body.descuentoPct != null || body.nombre != null || body.notas !== undefined ||
-      body.condiciones !== undefined || body.vigenteHasta !== undefined || body.marca !== undefined)
+      body.condiciones !== undefined || body.vigenteHasta !== undefined || body.marca !== undefined ||
+      body.cambiosArteIncluidos !== undefined || body.cambioArteAdicional !== undefined)
   ) {
-    const extra = camposDocumento.safeParse({ condiciones: body.condiciones, vigenteHasta: body.vigenteHasta })
+    const extra = camposDocumento.safeParse({
+      condiciones: body.condiciones,
+      vigenteHasta: body.vigenteHasta,
+      cambiosArteIncluidos: body.cambiosArteIncluidos,
+      cambioArteAdicional: body.cambioArteAdicional,
+    })
     if (!extra.success) {
       return NextResponse.json({ error: extra.error.issues[0]?.message ?? 'Datos inválidos' }, { status: 400 })
     }
@@ -113,6 +123,10 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
           extra.data.condiciones === undefined ? undefined : extra.data.condiciones?.trim() || null,
         vigenteHasta: extra.data.vigenteHasta,
         marca: marca ? marca.data : undefined,
+        cambiosArteIncluidos: extra.data.cambiosArteIncluidos,
+        // Vaciar el cuadro lo QUITA, igual que las condiciones.
+        cambioArteAdicional:
+          extra.data.cambioArteAdicional === undefined ? undefined : extra.data.cambioArteAdicional?.trim() || null,
       })
       if (!res) return NextResponse.json({ error: 'Propuesta no encontrada' }, { status: 404 })
       const prop = res.propuesta

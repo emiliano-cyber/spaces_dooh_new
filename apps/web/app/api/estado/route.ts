@@ -10,6 +10,7 @@ import {
   recomputarEstadoCampanas,
 } from '@/lib/server/campanas-repo'
 import { listarOT, listarEvidencias, notificarOTsVencidas } from '@/lib/server/ot-repo'
+import { notificarCambiosDeArte } from '@/lib/server/cambios-arte-repo'
 import { sincronizarCampanasEyes } from '@/lib/server/space-eyes-campanas'
 import { tenantActual } from '@/lib/server/tenant'
 import { listarFacturas, listarCobranzas, recordarCobranzasVencidas } from '@/lib/server/finanzas-repo'
@@ -91,6 +92,9 @@ export async function GET() {
     // escrituras que no le corresponden.
     verComercial ? recomputarEstadoCampanas() : null,
     verOperaciones ? notificarOTsVencidas() : null,       // alertas de OT vencidas
+    // CAMBIO-ARTE (01/12) · recordatorios de cambio de arte (sin cron, como
+    // las OT: `notificar` deja uno por día y por texto).
+    verComercial || verOperaciones ? notificarCambiosDeArte() : null,
     verFinanzas ? recordarCobranzasVencidas() : null,     // recordatorios de cobro
     // Sincroniza el estatus de contratos y pagos con la fecha de hoy (vigente /
     // por vencer a 3 meses / vencido), para que el P&L y las alertas no usen un

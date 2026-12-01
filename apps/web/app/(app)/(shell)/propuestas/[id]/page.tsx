@@ -1211,6 +1211,8 @@ export default function PropuestaDetallePage({ params }: { params: { id: string 
           vigenteHasta={p.vigenteHasta ?? null}
           vencida={!!p.vencida}
           editable={puedeEditar && p.estatus !== 'APROBADA'}
+          cambiosArteIncluidos={p.cambiosArteIncluidos ?? null}
+          cambioArteAdicional={p.cambioArteAdicional ?? null}
         />
       </CardColapsable>
 

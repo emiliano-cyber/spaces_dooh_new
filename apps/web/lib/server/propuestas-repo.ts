@@ -290,6 +290,9 @@ function armarPropuesta(p: any, items: any[]) {
     // se puede aceptar. `vencida` sale de `lib/propuesta-vigencia.ts`, la misma
     // función que usa la liga pública para negarse a aceptar.
     condiciones: p.condiciones ?? null,
+    // CAMBIO-ARTE (01/12) · lo que la cotización promete sobre cambiar el arte.
+    cambiosArteIncluidos: p.cambios_arte_incluidos == null ? null : Number(p.cambios_arte_incluidos),
+    cambioArteAdicional: p.cambio_arte_adicional ?? null,
     vigenteHasta: fechaDia(p.vigente_hasta),
     vencida: propuestaVencida(fechaDia(p.vigente_hasta)),
     // PAQ-01 · la parte del precio cerrado que le tocó a cada línea viaja CON
@@ -901,6 +904,9 @@ export async function obtenerPropuestaPublica(codigo: string, opts: { conFotos?:
     vigenteHasta: armado.vigenteHasta,
     vencida: armado.vencida,
     condiciones: armado.condiciones,
+    // CAMBIO-ARTE (01/12) · el cliente ve qué cambios de arte incluye.
+    cambiosArteIncluidos: armado.cambiosArteIncluidos,
+    cambioArteAdicional: armado.cambioArteAdicional,
     items: armado.items.map((it) => {
       const s = byId.get(it.sitioId)
       return {
@@ -1786,6 +1792,10 @@ export async function actualizarPropuesta(
     // PROP-MARCA (20/11) · ya recortada por la ruta; null la quita (cuenta el
     // cliente). No sube versión: no cambia el precio.
     marca?: string | null
+    // CAMBIO-ARTE (01/12) · ya validados por la ruta; null los quita. No suben
+    // versión: es texto de la cotización, no cambia el precio.
+    cambiosArteIncluidos?: number | null
+    cambioArteAdicional?: string | null
   },
 ): Promise<PropuestaActualizada | null> {
   const cur = await q1<any>(
@@ -1866,6 +1876,8 @@ export async function actualizarPropuesta(
   if (input.condiciones !== undefined) { sets.push(`condiciones=$${i++}`); vals.push(input.condiciones) }
   if (input.vigenteHasta !== undefined) { sets.push(`vigente_hasta=$${i++}::date`); vals.push(input.vigenteHasta) }
   if (input.marca !== undefined) { sets.push(`marca=$${i++}`); vals.push(input.marca) }
+  if (input.cambiosArteIncluidos !== undefined) { sets.push(`cambios_arte_incluidos=$${i++}`); vals.push(input.cambiosArteIncluidos) }
+  if (input.cambioArteAdicional !== undefined) { sets.push(`cambio_arte_adicional=$${i++}`); vals.push(input.cambioArteAdicional) }
   if (subeVersion) sets.push('version = version + 1')
   if (sets.length) await q(`update propuestas set ${sets.join(', ')} where id=$1`, vals)
 

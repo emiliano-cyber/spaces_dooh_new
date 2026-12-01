@@ -8,6 +8,7 @@ archivos:
   - db/migrations/20261126_vallas_venta_por_valla.sql
   - db/migrations/20261130_vallas_corte_de_imagen.sql
   - db/migrations/20261201_impresion_encuadre_vallas.sql
+  - db/migrations/20261201_cambios_de_arte.sql
   - db/migrations/20261120_z_creatividades_origen.sql
   - db/migrations/
   - db/schema.sql
@@ -75,6 +76,7 @@ archivos:
 > [!important] 2026-10-05 · puesta al día — ninguna de las de abajo está ya «sin fusionar»
 > Medido hoy con `node scripts/recuentos.mjs` sobre el árbol de
 > `integra/riesgos-presentacion-14-oct` (salida de `main` en `09c65ca2`):
+> **146 migraciones y 80 tablas** (01/12, `feat/cambio-de-arte` con `20261201_cambios_de_arte.sql`, CAMBIO-ARTE: `campana_cambios_arte` y `creatividad_versiones`; medido con `recuentos.mjs`).
 > **145 migraciones y 78 tablas** (01/12, `feat/imprenta-encuadre-vallas` con `20261201_impresion_encuadre_vallas.sql`, VALLAS-ENCUADRE: una columna, ninguna tabla; medido con `recuentos.mjs`).
 > **144 migraciones y 78 tablas** (30/11, `feat/vallas-corte-imagen` con `20261130_vallas_corte_de_imagen.sql`, VALLAS-CORTE: dos columnas, ninguna tabla; medido con `recuentos.mjs`).
 > **143 migraciones y 78 tablas** (26/11, `feat/vallas-venta-por-valla` con `20261126_vallas_silencio.sql` —una columna— y `20261126_vallas_venta_por_valla.sql` —dos columnas de tarifa y las tablas `propuesta_item_vallas` y `reserva_vallas`—, VALLAS-VENTA; medido con `recuentos.mjs`).
@@ -92,6 +94,7 @@ archivos:
 >
 > | Migración | Decía | Entró en `main` |
 > |---|---|---|
+> | `20261201_cambios_de_arte.sql` | rama `feat/cambio-de-arte` (CAMBIO-ARTE), **aprobada por el dueño para local el 01/12** (ROJO R3), aplicada a `spaces_hoy`; servidores pendiente | **Sin publicar.** Dos columnas en `propuestas` y las tablas `campana_cambios_arte` y `creatividad_versiones`. Ver la sección de abajo |
 > | `20261201_impresion_encuadre_vallas.sql` | rama `feat/imprenta-encuadre-vallas` (VALLAS-ENCUADRE), **aprobada por el dueño para local el 01/12** (ROJO R3), aplicada a `spaces_hoy`; servidores pendiente | **Sin publicar.** `ordenes_impresion.encuadre_vallas`: qué pedazo de la imagen va en cada valla. Ver la sección de abajo |
 > | `20261130_vallas_corte_de_imagen.sql` | rama `feat/vallas-corte-imagen` (VALLAS-CORTE), **aprobada por el dueño el 30/11** (ROJO R3), aplicada a `spaces_hoy`; servidores pendiente | **Sin publicar.** `vallas.hueco_cm` y `reserva_vallas.imagen_tramo`: una imagen partida en varias vallas. Ver la sección de abajo |
 > | `20261126_vallas_venta_por_valla.sql` | rama `feat/vallas-venta-por-valla` (VALLAS-VENTA), **aprobada por el dueño para LOCAL el 26/11** (ROJO R3 + R4); servidores pendiente | **Sin publicar.** Tarifas de valla y de grupo, y qué vallas vende un renglón y ocupa una reserva. Ver la sección de abajo |
@@ -1521,6 +1524,10 @@ antes de `20261120_propuestas_marca.sql` y no depende de ella; no toca
 `ANTES_DE` (comprobado con `ordenar()`). Vuelta atrás: `drop column if exists`.
 Lo prueba `lib/test/flujo-creativo-impresion.e2e.test.ts` (columna `date`,
 nullable, con comentario). Ver [[02-Backend/operaciones-y-ot]].
+
+## `20261201_cambios_de_arte.sql` — cambiar el arte en campañas largas (01/12)
+
+Aditiva e idempotente. `propuestas.cambios_arte_incluidos smallint` (0–99) y `propuestas.cambio_arte_adicional text` (≤ 200), con sus CHECK por nombre; `campana_cambios_arte` (fecha, nota, hecho_en/hecho_por; FK compuesta a `campanas` con `on delete cascade`) y `creatividad_versiones` (el contenido anterior de un creativo con `al_aire_desde`/`al_aire_hasta`; FK compuesta a `creatividades` y `campanas`). Crea la llave `creatividades_id_tenant_uq` si faltaba. RLS fail-closed + FORCE y permisos a `spaces_user`/`spaces_app`, como el resto. Sin rellenar nada. Vuelta atrás: la versión anterior ignora columnas y tablas. Ver [[02-Backend/comercial-propuestas-campanas]].
 
 ## `20261201_impresion_encuadre_vallas.sql` — qué pedazo de la imagen va en cada valla (01/12)
 

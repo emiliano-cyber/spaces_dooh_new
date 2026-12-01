@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: verificado
-actualizado: 2026-11-26
+actualizado: 2026-12-01
 tags: [backend, comercial, propuestas, campanas, amarillo, precio, extension, contrato]
 archivos:
   - apps/web/lib/vallas/venta.ts
@@ -1291,6 +1291,54 @@ propuesta, con las lógicas que ya están dentro». La regla es la de
   el bloque «marca arriba y «Dibujar plano»» de `lib/i18n/pantallas-propuestas.test.ts`
   (orden en la ficha, botón, sin `inventario.ver`, alta y aviso al agregar). Sin
   cambios de servidor ni migraciones.
+
+## Cambiar el arte en campañas largas (CAMBIO-ARTE, 01/12)
+
+Pedido del dueño: «hay que ver el tema para actualizar los creativos para
+cambiarlos en campañas que duren bastante tiempo». Antes de esto: se podía
+**reemplazar** un creativo en cualquier momento (y en digitales se retiraba de
+DOOHmain), pero el arte anterior **se perdía**, nada avisaba «ya toca cambiar»
+y en impresos el cambio no generaba nada. Decidió (preguntado con opciones):
+
+1. **Solo recordatorio**, digitales e impresos. El cambio se sigue haciendo a
+   mano (reemplazar en Creativos u orden nueva en Imprenta). En la ficha de la
+   campaña, tarjeta **«Cambios de arte»**: fechas con nota, «Marcar hecho»,
+   «Reabrir», «Quitar» e «Ir a Imprenta». `campana_cambios_arte`;
+   `GET·POST /api/campanas/[id]/cambios-arte` y
+   `PATCH·DELETE /api/campanas/[id]/cambios-arte/[cambioId]` (ver
+   `comercial.ver`; escribir `comercial.crear`).
+   - **El aviso** (`lib/cambios-arte.ts`, `notificarCambiosDeArte`): 3 días
+     antes «Cambio de arte próximo», el día «Hoy toca cambiar el arte» y,
+     mientras no se marque hecho, «Cambio de arte atrasado». Tipo `CAMPANA`:
+     sale por la campana y por correo a quien lo tenga encendido. Corre en
+     `/api/estado` como las OT vencidas, **sin cron**: `notificar` deja uno
+     por día y por texto.
+2. **Historial con fechas.** `reemplazarCreatividad` copia la versión que
+   estaba al aire a `creatividad_versiones` **en la misma sentencia** que el
+   `update` (un CTE: no hay ventana en la que se pierda), con
+   `al_aire_desde` (el reemplazo anterior o la creación) y
+   `al_aire_hasta`. La tarjeta enseña por creativo qué estuvo al aire y de
+   cuándo a cuándo, con su arte: `/api/creativos/[id]/arte/?version=<id>`
+   (misma ruta y permiso; la versión tiene que ser de ese creativo y de la
+   organización). Los retirados también salen, cerrados en `retirado_en`.
+3. **En la cotización.** `propuestas.cambios_arte_incluidos` (0–99) y
+   `propuestas.cambio_arte_adicional` (texto ≤ 200, **no genera cargos**). Se
+   editan en «Condiciones y vigencia» de la ficha y salen en el PDF
+   («CAMBIOS DE ARTE») y en la liga, antes de aceptar. La tarjeta de la
+   campaña dice «Según la cotización: incluye N · hechos: M».
+
+Migración `20261201_cambios_de_arte.sql` (ROJO R3, aprobada para local el
+01/12). Pruebas: `lib/cambios-arte.test.ts` (9), `cambios-arte.e2e.test.ts`
+(7, con R2) y tres más en `propuesta-vigencia.e2e.test.ts`.
+
+> [!warning] Límites conocidos
+> - El historial empieza el 01/12: lo reemplazado antes se perdió.
+> - «Al aire desde» es cuando se creó o se reemplazó, no cuando DOOHmain lo
+>   empezó a pasar.
+> - Cada versión guarda su arte completo (~1 MB por imagen): crece con cada
+>   reemplazo.
+> - Los avisos son de la organización (la campana de todos), no solo del
+>   vendedor de la campaña.
 
 ## Portal del cliente
 

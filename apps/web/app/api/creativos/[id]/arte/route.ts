@@ -3,6 +3,7 @@ import { creativoTieneOrdenImpresion } from '@/lib/server/impresion-repo'
 import { q1 } from '@/lib/server/db'
 import { decodificarDataUrl } from '@/lib/data-url'
 import { imagenDeHtml } from '@/lib/creativo-html'
+import { tenantActual } from '@/lib/server/tenant'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -26,7 +27,7 @@ export const dynamic = 'force-dynamic'
 //  exige la pantalla de Creativos, y la RLS acota el tenant por debajo.
 // ============================================================================
 
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(req: Request, { params }: { params: { id: string } }) {
   // IMP-CREA (17/11) · Imprenta enseña el arte de las campañas que imprime.
   // Quien no tiene `comercial.ver` pero sí `imprenta.ver` puede verlo, y SOLO
   // si ese creativo es de una campaña con orden de impresión: no se abre el
@@ -38,10 +39,21 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   }
   if (!g.ok) return new Response(null, { status: g.status })
 
-  const r = await q1<{ archivo_url: string | null; codigo: string | null }>(
-    'select archivo_url, codigo from creatividades where id = $1',
-    [params.id],
-  )
+  // CAMBIO-ARTE (01/12) · `?version=<id>`: el arte de una versión ANTERIOR
+  // del creativo (`creatividad_versiones`), para el historial de la campaña.
+  // Mismo permiso; la versión tiene que ser de ESTE creativo y de esta
+  // organización (además de la RLS), si no 404.
+  const version = new URL(req.url).searchParams.get('version')
+  if (version != null && !/^[0-9a-f-]{36}$/i.test(version)) return new Response(null, { status: 404 })
+  const r = version
+    ? await q1<{ archivo_url: string | null; codigo: string | null }>(
+        'select archivo_url, codigo from creatividad_versiones where id = $1 and creatividad_id = $2 and tenant_id = $3',
+        [version, params.id, await tenantActual()],
+      )
+    : await q1<{ archivo_url: string | null; codigo: string | null }>(
+        'select archivo_url, codigo from creatividades where id = $1',
+        [params.id],
+      )
   if (!r) return new Response(null, { status: 404 })
 
   // Tres formas de guardar lo mismo, por historia, y el ORDEN importa:

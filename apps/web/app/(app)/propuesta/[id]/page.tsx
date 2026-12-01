@@ -214,6 +214,23 @@ export default async function DocumentoPropuestaPage({ params }: { params: { id:
           <Fila label={t('propuestas.comun.total')} valor={formatMonto(p.total, idioma)} fuerte />
         </dl>
 
+        {/* CAMBIO-ARTE (01/12) · lo que la cotización promete sobre cambiar el arte. */}
+        {(p.cambiosArteIncluidos != null || p.cambioArteAdicional) && (
+          <section className="doc-bloque">
+            <h2 className="doc-h2">{t('propuestas.documento.cambios-arte')}</h2>
+            {p.cambiosArteIncluidos != null && (
+              <p className="doc-p">
+                {p.cambiosArteIncluidos === 0
+                  ? t('propuestas.cambios-arte.ninguno')
+                  : t('propuestas.cambios-arte.incluidos', { n: p.cambiosArteIncluidos })}
+              </p>
+            )}
+            {p.cambioArteAdicional && (
+              <p className="doc-p">{t('propuestas.cambios-arte.adicional', { texto: p.cambioArteAdicional })}</p>
+            )}
+          </section>
+        )}
+
         {p.condiciones && (
           <section className="doc-bloque">
             <h2 className="doc-h2">{t('propuestas.documento.terminos')}</h2>

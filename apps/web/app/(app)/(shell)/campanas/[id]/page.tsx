@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ExternalLink, Camera, Printer, ClipboardList, Cpu, MonitorPlay, ChevronDown, Check, CalendarClock } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Camera, Printer, ClipboardList, Cpu, MonitorPlay, ChevronDown, Check, CalendarClock, Bell } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/demo/ui/Card'
 import { CardColapsable } from '@/components/demo/ui/CardColapsable'
 import { CLAVE_PLEGADAS, leerPlegadas, conPlegada } from '@/lib/secciones-plegadas'
@@ -13,6 +13,7 @@ import { PipelineView } from '@/components/demo/campanas/PipelineView'
 import { CampanasNav } from '@/components/demo/campanas/CampanasNav'
 import { CandadoPanel } from '@/components/demo/campanas/CandadoPanel'
 import { DatosFacturacion } from '@/components/demo/campanas/DatosFacturacion'
+import { CambiosDeArteCampana } from '@/components/demo/campanas/CambiosDeArteCampana'
 import { ExtensionesCampana } from '@/components/demo/campanas/ExtensionesCampana'
 import { ValidacionPanel } from '@/components/demo/campanas/ValidacionPanel'
 import { OrigenCreativoBadge } from '@/components/operaciones/PendientesCreativo'
@@ -282,6 +283,17 @@ export default function CampanaDetallePage({ params }: { params: { id: string } 
         icono={<CalendarClock className="h-4 w-4 text-muted" />}
       >
         <ExtensionesCampana campana={c} />
+      </CardColapsable>
+
+      {/* CAMBIO-ARTE (dueño, 01/12) · en campañas largas: las fechas en que toca
+          cambiar el arte (solo recordatorio) y el historial de lo que estuvo
+          al aire. Opcional como las extensiones: sin chip de pendiente. */}
+      <CardColapsable
+        id={`campana.${id}.cambios-arte`}
+        titulo={t('campanas.ficha.cambios-arte')}
+        icono={<Bell className="h-4 w-4 text-muted" />}
+      >
+        <CambiosDeArteCampana campanaId={id} propuestaId={c.propuestaId ?? null} />
       </CardColapsable>
 
       {/* Secciones plegables. Flex + `order` para subir las pendientes. */}
