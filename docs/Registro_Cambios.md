@@ -5,6 +5,18 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-01 · Imprenta: elegir qué pedazo de la imagen va en cada valla
+
+- En **Imprenta**, en el diagrama de corte de una imagen que cruza varias vallas, hay un botón nuevo: **«Ajustar la imagen»**.
+- **Toda la imagen:** se puede acercar y mover sobre todas las vallas a la vez (arrastrándola o con las barras). La imagen sigue de corrido de una valla a otra.
+- **Una pieza:** eligiendo una valla, se ajusta solo esa: acercarla o mover qué pedazo de la imagen le toca.
+- Lo que se ve es lo que baja **«Descargar piezas cortadas»**. «Volver al corte de siempre» deshace todo. Una orden ajustada muestra la etiqueta «Encuadre ajustado».
+- Lo puede ajustar quien puede mover las órdenes de Imprenta. Se guarda en la orden.
+- Necesita una migración nueva, aprobada por Emiliano para la base local, que **todavía no se aplica** en ningún servidor. Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`).
+- Pedido de Emiliano.
+
+---
+
 ## 2026-12-01 · Imprenta: se ve la imagen recortada en cada valla, y el botón dice a qué fase pasa
 
 - En **Imprenta**, el diagrama de corte de una imagen que cruza varias vallas ahora **muestra la imagen**: nítida en lo que se imprime de cada valla y tenue en lo que cae en el marco. Debajo aparece **«Así queda cada pieza»**, cada pieza recortada tal como se descarga, con el margen de la imprenta marcado.

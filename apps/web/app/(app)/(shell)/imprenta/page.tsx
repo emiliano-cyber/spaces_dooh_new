@@ -26,6 +26,7 @@ import { usePuede } from '@/components/demo/shell/SesionContext'
 import {
   crearOrdenImpresionApi,
   avanzarOrdenImpresionApi,
+  fijarEncuadreVallasApi,
   aprobarPruebaColorApi,
   crearCreatividadApi,
   validarCreatividadApi,
@@ -593,6 +594,10 @@ function FilaOrden({
               margenCm={o.requisitos.margenCm}
               arte={puedeArte ? o.arte : undefined}
               nombreArchivo={o.folio}
+              /* VALLAS-ENCUADRE (01/12) · qué pedazo va en cada valla; se
+                 ajusta solo aquí, con el permiso de mover la orden. */
+              encuadre={o.encuadreVallas}
+              onGuardarEncuadre={puedeCrear ? (e) => fijarEncuadreVallasApi(o.id, e) : undefined}
             />
             {/* Progreso: una barra de un solo color y el paso en texto
                 (el color no carga el significado solo). */}

@@ -862,6 +862,8 @@ export interface OrdenImpresion {
   creadoEn: string
   // FLUJO-CREA (20/11) · fecha requerida; manda sobre el inicio en la cola.
   fechaEspecial?: string | null
+  // VALLAS-ENCUADRE (01/12) · qué pedazo de la imagen va en cada valla.
+  encuadreVallas?: import('@/lib/vallas/encuadre').EncuadreVallas
   // IMP-CREA (17/11) · lo que Imprenta necesita sin depender de Comercial
   // (`listarOrdenesImpresion`). Opcionales: la demo en memoria no los trae y
   // la pantalla cae a `useCampanas`/`useSitios`/`useCreatividades`.

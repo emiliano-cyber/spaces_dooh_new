@@ -556,6 +556,8 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'It cannot be deleted: the screen has bookings or orders attached.',
   // 2 sitios · lib/server/impresion-controller.ts:26
   'Sitio no encontrado': 'Site not found',
+  'Encuadre inválido':
+    'Invalid framing',
   'Orden no encontrada':
     'Order not found',
   // IMP-REQ (18/11) · imprentas-controller.ts / imprentas-repo.ts
@@ -1303,6 +1305,8 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
   'No se puede eliminar: la pantalla tiene reservas u órdenes asociadas.':
     'Non si può eliminare: l’impianto ha prenotazioni o ordini associati.',
   'Sitio no encontrado': 'Sito non trovato',
+  'Encuadre inválido':
+    'Inquadratura non valida',
   'Orden no encontrada':
     'Ordine non trovato',
   // IMP-REQ (18/11) · imprentas-controller.ts / imprentas-repo.ts
@@ -1857,6 +1861,7 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'Não é possível excluir: o ponto tem reservas ou ordens associadas.',
   'Sitio no encontrado': 'Ponto não encontrado',
   'Orden no encontrada': 'Ordem não encontrada',
+  'Encuadre inválido': 'Enquadramento inválido',
   'Imprenta no encontrada': 'Gráfica não encontrada',
   'Ya existe una imprenta con ese nombre': 'Já existe uma gráfica com esse nome',
   'Esa imprenta no es de tu organización o está dada de baja': 'Essa gráfica não é da sua organização ou está inativa',

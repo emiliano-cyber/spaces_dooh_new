@@ -222,6 +222,49 @@ describe('la orden de impresión sabe cómo cortar', () => {
   })
 })
 
+// VALLAS-ENCUADRE (dueño, 01/12): en Imprenta se elige qué pedazo de la
+// imagen va en cada valla. Se guarda en la orden, saneado, y solo la
+// organización dueña de la orden lo puede tocar.
+describe('el encuadre de la orden', () => {
+  let ordenId: string
+  beforeEach(async () => {
+    expect((await juntar('S-1', 'S-2', 'S-3')).status).toBe(200)
+    const oi = await imprenta.pedir('/api/impresion/', { cuerpo: { campanaId, sitioId: org.sitioId } })
+    expect(oi.status, JSON.stringify(oi.datos)).toBe(201)
+    ordenId = oi.datos.id
+  })
+  const encuadre = async () =>
+    (await poolTest().query('select encuadre_vallas from ordenes_impresion where id = $1', [ordenId])).rows[0].encuadre_vallas
+
+  it('se guarda SANEADO y sale en el listado de Imprenta', async () => {
+    const r = await imprenta.pedir(`/api/impresion/${ordenId}/encuadre/`, {
+      metodo: 'PATCH',
+      cuerpo: { encuadreVallas: { 'S-1…S-3': { zoom: 99, cx: 0.2, cy: 'x', piezas: { 'S-2': { zoom: 2, dx: 9, dy: 0 } } }, roto: 1 } },
+    })
+    expect(r.status, JSON.stringify(r.datos)).toBe(200)
+    const esperado = { 'S-1…S-3': { zoom: 4, cx: 0.2, cy: 0.5, piezas: { 'S-2': { zoom: 2, dx: 0.5, dy: 0 } } } }
+    expect(await encuadre()).toEqual(esperado)
+    const lista = await imprenta.pedir('/api/impresion/')
+    expect(lista.datos.find((x: any) => x.id === ordenId).encuadreVallas).toEqual(esperado)
+  })
+
+  it('{} vuelve al corte de siempre; sin la clave → 400', async () => {
+    await imprenta.pedir(`/api/impresion/${ordenId}/encuadre/`, { metodo: 'PATCH', cuerpo: { encuadreVallas: { T: { zoom: 2, cx: 0.5, cy: 0.5 } } } })
+    expect((await imprenta.pedir(`/api/impresion/${ordenId}/encuadre/`, { metodo: 'PATCH', cuerpo: { encuadreVallas: {} } })).status).toBe(200)
+    expect(await encuadre()).toEqual({})
+    expect((await imprenta.pedir(`/api/impresion/${ordenId}/encuadre/`, { metodo: 'PATCH', cuerpo: {} })).status).toBe(400)
+  })
+
+  it('la otra organización no puede tocarlo (404) y no cambia nada', async () => {
+    const r = await duenoOtra.pedir(`/api/impresion/${ordenId}/encuadre/`, {
+      metodo: 'PATCH',
+      cuerpo: { encuadreVallas: { T: { zoom: 3, cx: 0, cy: 0 } } },
+    })
+    expect(r.status).toBe(404)
+    expect(await encuadre()).toEqual({})
+  })
+})
+
 describe('el inventario guarda la separación', () => {
   it('PATCH huecoCm la guarda; negativa → 400', async () => {
     const r = await dueno.pedir(`/api/vallas/${V['S-4']}/`, { metodo: 'PATCH', cuerpo: { huecoCm: 12.5 } })

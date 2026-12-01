@@ -7,6 +7,7 @@ archivos:
   - db/migrations/20261126_vallas_silencio.sql
   - db/migrations/20261126_vallas_venta_por_valla.sql
   - db/migrations/20261130_vallas_corte_de_imagen.sql
+  - db/migrations/20261201_impresion_encuadre_vallas.sql
   - db/migrations/20261120_z_creatividades_origen.sql
   - db/migrations/
   - db/schema.sql
@@ -74,6 +75,7 @@ archivos:
 > [!important] 2026-10-05 · puesta al día — ninguna de las de abajo está ya «sin fusionar»
 > Medido hoy con `node scripts/recuentos.mjs` sobre el árbol de
 > `integra/riesgos-presentacion-14-oct` (salida de `main` en `09c65ca2`):
+> **145 migraciones y 78 tablas** (01/12, `feat/imprenta-encuadre-vallas` con `20261201_impresion_encuadre_vallas.sql`, VALLAS-ENCUADRE: una columna, ninguna tabla; medido con `recuentos.mjs`).
 > **144 migraciones y 78 tablas** (30/11, `feat/vallas-corte-imagen` con `20261130_vallas_corte_de_imagen.sql`, VALLAS-CORTE: dos columnas, ninguna tabla; medido con `recuentos.mjs`).
 > **143 migraciones y 78 tablas** (26/11, `feat/vallas-venta-por-valla` con `20261126_vallas_silencio.sql` —una columna— y `20261126_vallas_venta_por_valla.sql` —dos columnas de tarifa y las tablas `propuesta_item_vallas` y `reserva_vallas`—, VALLAS-VENTA; medido con `recuentos.mjs`).
 > **141 migraciones y 76 tablas** (20/11, `feat/creativo-origen` con `20261120_z_creatividades_origen.sql`, CREA-ORIGEN: tres columnas en `creatividades`, ninguna tabla; medido con `recuentos.mjs`).
@@ -90,6 +92,7 @@ archivos:
 >
 > | Migración | Decía | Entró en `main` |
 > |---|---|---|
+> | `20261201_impresion_encuadre_vallas.sql` | rama `feat/imprenta-encuadre-vallas` (VALLAS-ENCUADRE), **aprobada por el dueño para local el 01/12** (ROJO R3), aplicada a `spaces_hoy`; servidores pendiente | **Sin publicar.** `ordenes_impresion.encuadre_vallas`: qué pedazo de la imagen va en cada valla. Ver la sección de abajo |
 > | `20261130_vallas_corte_de_imagen.sql` | rama `feat/vallas-corte-imagen` (VALLAS-CORTE), **aprobada por el dueño el 30/11** (ROJO R3), aplicada a `spaces_hoy`; servidores pendiente | **Sin publicar.** `vallas.hueco_cm` y `reserva_vallas.imagen_tramo`: una imagen partida en varias vallas. Ver la sección de abajo |
 > | `20261126_vallas_venta_por_valla.sql` | rama `feat/vallas-venta-por-valla` (VALLAS-VENTA), **aprobada por el dueño para LOCAL el 26/11** (ROJO R3 + R4); servidores pendiente | **Sin publicar.** Tarifas de valla y de grupo, y qué vallas vende un renglón y ocupa una reserva. Ver la sección de abajo |
 > | `20261126_vallas_silencio.sql` | rama `feat/vallas-venta-por-valla`, **aprobada por el dueño para LOCAL el 26/11** (ROJO R3); servidores pendiente | **Sin publicar.** La columna `vallas.silencio` (hueco de la pared). Ver la sección de abajo |
@@ -1518,6 +1521,10 @@ antes de `20261120_propuestas_marca.sql` y no depende de ella; no toca
 `ANTES_DE` (comprobado con `ordenar()`). Vuelta atrás: `drop column if exists`.
 Lo prueba `lib/test/flujo-creativo-impresion.e2e.test.ts` (columna `date`,
 nullable, con comentario). Ver [[02-Backend/operaciones-y-ot]].
+
+## `20261201_impresion_encuadre_vallas.sql` — qué pedazo de la imagen va en cada valla (01/12)
+
+Una columna, aditiva e idempotente: `ordenes_impresion.encuadre_vallas jsonb not null default '{}'` con el CHECK `ordenes_impresion_encuadre_ck` (objeto y ≤ 64 KB). La forma la sanea `lib/vallas/encuadre.ts` antes de guardar y al leer. `{}` = el corte de siempre. Vuelta atrás: la versión anterior ignora la columna. Ver [[02-Backend/vallas]].
 
 ## `20261130_vallas_corte_de_imagen.sql` — una imagen partida en varias vallas (30/11)
 

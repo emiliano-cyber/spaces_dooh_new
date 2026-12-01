@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-11-30
+actualizado: 2026-12-01
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-12-01 · **Imprenta: la imagen recortada a la vista, «Pasar a <fase>» y qué pedazo va en cada valla** (en `main` local, sin empujar; migración ROJA aprobada para local el 01/12) · zona tomada: ninguna
+> Encuadre de toda la imagen y ajuste fino por pieza, solo en Imprenta. Ejemplos EJ-VAL sembrados en `spaces_hoy`. Detalle en [[02-Backend/vallas]] y [[2026-12-01]].
 
 > [!success] 2026-11-30 · **una imagen partida en varias vallas: la imprenta sabe cortarla** (en `main` local, sin empujar; migración ROJA aprobada el 30/11, aplicada en local) · zona tomada: ninguna
 > Juntar y separar vallas en la campaña, diagrama de corte y piezas cortadas en Imprenta, separación entre vallas en el inventario. Detalle en [[02-Backend/vallas]] y [[2026-11-30]].

@@ -5,6 +5,9 @@ actualizado: 2026-12-01
 tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
   - apps/web/lib/vallas/corte.ts
+  - apps/web/lib/vallas/encuadre.ts
+  - db/migrations/20261201_impresion_encuadre_vallas.sql
+  - apps/web/app/api/impresion/[id]/encuadre/route.ts
   - apps/web/lib/vallas/medida-arte.ts
   - apps/web/lib/vallas/pared.ts
   - db/migrations/20261130_vallas_corte_de_imagen.sql
@@ -789,6 +792,41 @@ con `preserveAspectRatio="xMidYMid slice"` sobre el lienzo: es la misma colocaci
 «Descargar piezas cortadas». Con PDF o TIFF se queda el diagrama de siempre.
 
 De paso, el botón de cada orden de Imprenta ya no dice «Avanzar» sino **«Pasar a <fase siguiente>»** (`operaciones.imprenta.pasar-a`).
+
+### Qué pedazo de la imagen va en cada valla (01/12) — VALLAS-ENCUADRE
+
+Pedido del dueño: «se debe de dejar la opción de modificar qué se mostrará de
+cada pedazo de la imagen cuando está cortada». Eligió **los dos niveles** y
+**solo en Imprenta**:
+
+- **Toda la imagen** (`zoom` 1–4, `cx`/`cy` 0–1 = el centro de lo que se ve):
+  mover y acercar la imagen sobre el tramo entero. Las piezas se mueven juntas
+  y la imagen sigue continua.
+- **Ajuste fino de una pieza** (`piezas[valla]`: `zoom` 1–3, `dx`/`dy` ±0.5
+  de su propio tamaño): encima del encuadre, esa valla toma otro pedazo. Ahí la
+  imagen puede dejar de verse continua: es lo que se pidió.
+
+Regla pura en `lib/vallas/encuadre.ts` (`ventanaPx`, `recorteAjustadoPx`,
+`sanearEncuadre`, 10 unitarias). **Sin encuadre da bit a bit el
+`recortePx` de siempre**: las órdenes viejas no cambian de corte. Nunca pide
+píxeles fuera de la imagen. El diagrama, las miniaturas y «Descargar piezas
+cortadas» usan la misma función.
+
+Se guarda en `ordenes_impresion.encuadre_vallas` (jsonb, por pieza de
+impresión; migración `20261201_impresion_encuadre_vallas.sql`, ROJO R3
+aprobado para local el 01/12) con `PATCH /api/impresion/[id]/encuadre`
+(`imprenta.crear`, saneado antes de guardar, `{}` vuelve al corte de siempre,
+otra organización → 404; e2e en `vallas-corte.e2e.test.ts`).
+
+En pantalla: botón **«Ajustar la imagen»** en el diagrama de la orden →
+chips «Toda la imagen» / cada valla, tres deslizadores, arrastrar sobre el
+diagrama, «Guardar encuadre», «Cancelar», «Volver al corte de siempre». Una
+orden ajustada lleva la etiqueta «Encuadre ajustado».
+
+> [!warning] Límite conocido
+> La valoración del arte (DPI, verde/ámbar) **no** cuenta el acercamiento: un
+> arte acercado al 200 % tiene la mitad de resolución real en la valla y la
+> etiqueta no lo dice. Pendiente si el dueño lo pide.
 
 ## Del inventario al módulo (24/11)
 

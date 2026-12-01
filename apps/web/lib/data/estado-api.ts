@@ -918,6 +918,19 @@ export async function fijarFechaEspecialApi(ordenId: string, fechaEspecial: stri
   await refrescarEstado()
 }
 
+// VALLAS-ENCUADRE (01/12) · guarda qué pedazo de la imagen va en cada valla.
+export async function fijarEncuadreVallasApi(ordenId: string, encuadreVallas: import('@/lib/vallas/encuadre').EncuadreVallas): Promise<void> {
+  await jsonO(
+    await fetch(`${API}/impresion/${ordenId}/encuadre/`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ encuadreVallas }),
+    }),
+    'No se pudo guardar el encuadre',
+  )
+  await refrescarEstado()
+}
+
 export async function avanzarOrdenImpresionApi(id: string): Promise<void> {
   const r = await fetch(`${API}/impresion/${id}/`, { method: 'PATCH' })
   const d = await r.json().catch(() => ({}))

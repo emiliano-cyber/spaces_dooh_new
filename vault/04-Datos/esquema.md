@@ -9,6 +9,7 @@ archivos:
   - db/migrations/20261126_vallas_silencio.sql
   - db/migrations/20261126_vallas_venta_por_valla.sql
   - db/migrations/20261130_vallas_corte_de_imagen.sql
+  - db/migrations/20261201_impresion_encuadre_vallas.sql
   - db/migrations/20261120_propuestas_marca.sql
   - db/schema.sql
   - db/migrations/20261118_envios_creativo_cliente.sql
@@ -639,6 +640,11 @@ erDiagram
 > con `almacen_activos_placas_solo_vehiculo` y `almacen_activos_datos_largo`.
 > `ubicacion` **no es** `sitio_id`: una dice en qué bodega se guarda, la otra
 > en qué pantalla está instalado. Ver [[operaciones-y-ot]].
+
+> [!note] Encuadre por valla (2026-12-01, `20261201_impresion_encuadre_vallas.sql`, ROJO R3 aprobado por el dueño para local; servidores pendiente)
+> `ordenes_impresion.encuadre_vallas` jsonb (default `'{}'`): por pieza de
+> impresión, el encuadre de la imagen sobre el tramo y el ajuste fino de cada
+> valla. Ver [[02-Backend/vallas]].
 
 > [!note] Corte de imagen (2026-11-30, `20261130_vallas_corte_de_imagen.sql`, ROJO R3 aprobado por el dueño el 30/11; aplicada en local, servidores pendiente)
 > `vallas.hueco_cm` (separación hasta la siguiente de la fila, cm) y

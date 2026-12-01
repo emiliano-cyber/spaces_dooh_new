@@ -151,6 +151,7 @@ const FILAS = [
   ['actividad.actualizo-categoria-competencia', 'Actualizó una categoría de competencia', 'Updated a competing brands category', 'Ha aggiornato una categoria di marchi concorrenti', 'Atualizou uma categoria de marcas concorrentes'],
   ['actividad.asigno-imprenta', 'Asignó la imprenta de una orden', 'Set the print shop of an order', 'Ha assegnato la tipografia di un ordine', 'Definiu a gráfica de uma ordem'],
   ['actividad.puso-fecha-especial', 'Puso fecha especial de impresión: {fecha}', 'Set a special print date: {fecha}', 'Ha impostato una data speciale di stampa: {fecha}', 'Definiu uma data especial de impressão: {fecha}'],
+  ['actividad.ajusto-encuadre-vallas', 'Ajustó qué parte de la imagen va en cada valla', 'Adjusted which part of the image goes on each billboard', 'Ha regolato quale parte dell’immagine va su ogni cartellone', 'Ajustou que parte da imagem vai em cada painel'],
   ['actividad.quito-fecha-especial', 'Quitó la fecha especial de impresión', 'Removed the special print date', 'Ha tolto la data speciale di stampa', 'Removeu a data especial de impressão'],
   ['actividad.aprobo-prueba-color', 'Aprobó prueba de color', 'Approved a color proof', 'Ha approvato una prova colore', 'Aprovou uma prova de cor'],
   ['actividad.prueba-color-pendiente', 'Marcó prueba de color pendiente', 'Marked a color proof as pending', 'Ha segnato una prova colore come in sospeso', 'Marcou uma prova de cor como pendente'],
