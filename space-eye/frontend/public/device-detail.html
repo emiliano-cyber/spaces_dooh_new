@@ -542,9 +542,9 @@
           <div class="flex items-center gap-3 shrink-0">
             <span class="se-badge" :class="pant?.salud?.vigilar ? (pant?.salud?.aprendiendo || pant?.ultimo?.aprendiendo ? 'se-badge-info' : 'se-badge-ok') : ''"
               x-text="!pant?.salud?.vigilar ? 'Vigilancia apagada' : (pant?.salud?.aprendiendo || pant?.ultimo?.aprendiendo ? 'Aprendiendo' : 'Vigilando')"></span>
-            <label class="inline-flex items-center gap-2 text-sm cursor-pointer" :class="(!puedeAjustar || !usaPantalla() || !pant?.pantalla) && 'opacity-50 cursor-not-allowed'">
+            <label class="inline-flex items-center gap-2 text-sm cursor-pointer" :class="(!puedeAjustar || !vigilaFallas() || !pant?.pantalla) && 'opacity-50 cursor-not-allowed'">
               <input type="checkbox" class="w-4 h-4 accent-blue-600" :checked="pant?.salud?.vigilar"
-                :disabled="!puedeAjustar || !usaPantalla() || !pant?.pantalla"
+                :disabled="!puedeAjustar || !vigilaFallas() || !pant?.pantalla"
                 @change="guardarSalud({ vigilar: $event.target.checked })">
               Vigilar fallas
             </label>
@@ -552,10 +552,10 @@
         </div>
 
         <div class="se-card-body space-y-4">
-          <div x-show="!usaPantalla()" class="se-aviso se-aviso-alerta">
-            La vigilancia de fallas necesita la app 0.15.0 o posterior en el celular. La Raspberry y el agente de PC todavía no la tienen.
+          <div x-show="!vigilaFallas()" class="se-aviso se-aviso-alerta">
+            La vigilancia de fallas corre dentro del equipo: la tienen el celular con la app 0.15.0 o posterior y la Raspberry desde la 0.7.0. El agente de PC no la tiene, así que en ese sitio quien ve la pantalla es una persona.
           </div>
-          <div x-show="usaPantalla() && !pant?.pantalla" class="se-aviso se-aviso-alerta">
+          <div x-show="vigilaFallas() && !pant?.pantalla" class="se-aviso se-aviso-alerta">
             Falta marcar dónde está la pantalla en la foto: sin eso el equipo no vigila fallas ni creativos.
           </div>
 
@@ -763,10 +763,13 @@
 
         <div class="se-card-body space-y-4">
           <div x-show="!sabeVigilar()" class="se-aviso se-aviso-alerta">
-            Este equipo no sabe vigilar su pantalla todavía: los celulares necesitan la app 0.15.0 o posterior, y el agente de PC no lo tiene.
+            Este equipo no sabe vigilar su pantalla todavía: los celulares necesitan la app 0.15.0 o posterior.
           </div>
-          <div x-show="usaPantalla() && !pant?.pantalla" class="se-aviso se-aviso-alerta">
-            Falta marcar la pantalla (en «Pantalla y fallas»): sin eso el equipo no reconoce creativos, porque el fondo los confunde entre sí.
+          <div x-show="sabeVigilar() && !vigilaFallas()" class="se-aviso se-aviso-info">
+            En esta PC el catálogo lo arma el servidor con las fotos que el equipo ya sube: no gasta ni una foto de más, y por eso este interruptor sí se puede encender. Lo que no hay aquí es vigilancia de fallas —esa corre dentro del equipo— ni la cuenta de cuántas veces salió cada anuncio.
+          </div>
+          <div x-show="sabeVigilar() && !pant?.pantalla" class="se-aviso se-aviso-alerta">
+            Falta marcar la pantalla (en «Pantalla y fallas»): sin eso no se reconoce ningún creativo, porque el fondo los confunde entre sí.
           </div>
 
           <template x-if="creativos?.config?.vigilar">

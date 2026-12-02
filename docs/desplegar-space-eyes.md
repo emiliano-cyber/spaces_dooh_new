@@ -428,6 +428,38 @@ Se ve en cuanto la imagen nueva está arriba; **no hace falta vaciar caché**
 —los archivos los sirve el contenedor—, pero si alguien jura que sigue viendo
 el menú viejo, un recargado forzado lo descarta en diez segundos.
 
+### Y lo que de verdad cambia de comportamiento: quién puede vigilar qué
+
+El panel decidía esto **por familia de agente**, y se había quedado atrás en
+los dos extremos. Ahora mira la versión, que es la lección de REVOLUCION 267 y
+de `sinVistaEnVivo`.
+
+- **Las Raspberry podrán encender «Vigilar fallas».** Les salía el interruptor
+  gris y un aviso diciendo que no saben — y `vision/monitor.py`, que es el port
+  del `Monitor.kt` del teléfono, vigila **desde la 0.7.0**. Si alguna Pi aparece
+  con la vigilancia apagada, no es que se haya apagado: es que nunca se pudo
+  encender desde ahí.
+- **Las PCs podrán encender «Vigilar la pantalla»**, que es el catálogo de
+  creativos. Una PC no reconoce nada por sí misma, pero desde la 034 **cataloga
+  el servidor** con las fotos que ese equipo ya sube. Esa mitad no necesita al
+  agente y el candado la apagaba también: REVOLUCION estaba sin catálogo, sin
+  comprobantes y sin tira de días por nada.
+
+**Encenderlo en una PC no pide ni una foto de más.** Las órdenes de foto del día
+salen de `pedirFotoDelDia`, que solo corre cuando el equipo reporta su
+recorrido, y una PC nunca lo reporta. Lo único que se suma es CPU del servidor
+al subir, y ya se pagaba desde la 029.
+
+Lo que **sigue sin poder** una PC es avisar de fallas de pantalla —esa cadena
+corre dentro del equipo— y llevar la cuenta de cuántas veces salió cada
+anuncio. El panel ahora lo dice con esas palabras en vez de un «este equipo no
+sabe vigilar» que era verdad a medias.
+
+Lleva 17 casos de prueba con las versiones que hay en la flota, y el guardián
+los corre (`bash infra/revisar.sh`, comprobación 7). Este portero se equivocó
+dos veces y las dos **en silencio**: el interruptor salía gris y nadie sabía que
+el equipo sí sabía.
+
 ## 5 · Comprobar que quedó
 
 Tres comprobaciones, en orden de lo que más se rompe:
