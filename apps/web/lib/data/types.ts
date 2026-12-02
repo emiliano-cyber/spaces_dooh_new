@@ -252,6 +252,8 @@ export interface Sitio {
   // v0.12.3 · de la organización: sin renta, sin arrendador y sin contrato. Se
   // vende sin contrato y su costo es luz + operación.
   propio?: boolean
+  /** SITIO-EXCEPCIONES (26/11) · lo que el sitio tiene permitido por excepción. Ausente = ninguna. */
+  excepciones?: import('../sitio-excepciones').ExcepcionSitio[]
   // 22/10 · la que SE USA al publicar (ficha → mapa del servidor → por omisión)
   // y de dónde sale. null en una pantalla de otro CMS o sin ninguna.
   doohmainEfectiva?: string | null

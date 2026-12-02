@@ -778,6 +778,14 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'This proposal is a bonus: the company approves it, it can’t be accepted through the link',
   'Solo el Dueño o un Administrador aprueban una bonificación':
     'Only the Owner or an Administrator can approve a bonus',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Only the Owner or an Administrator can add or remove an exception',
+  'Esa excepción no existe':
+    'That exception doesn’t exist',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Write the reason for the exception (3 to 500 characters)',
+  'La pantalla no tenía esa excepción':
+    'The screen didn’t have that exception',
   'Esa valla no está en la reserva':
     'That billboard is not in the booking',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
@@ -1531,6 +1539,14 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'Questa proposta è un omaggio: la approva l’azienda, non si accetta dal link',
   'Solo el Dueño o un Administrador aprueban una bonificación':
     'Solo il Titolare o un Amministratore approvano un omaggio',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Solo il Titolare o un Amministratore aggiungono o tolgono un’eccezione',
+  'Esa excepción no existe':
+    'Quell’eccezione non esiste',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Scrivi il motivo dell’eccezione (da 3 a 500 caratteri)',
+  'La pantalla no tenía esa excepción':
+    'Lo schermo non aveva quell’eccezione',
   'Esa valla no está en la reserva':
     'Quel cartellone non è nella prenotazione',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
@@ -2046,6 +2062,14 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'Esta proposta é uma bonificação: quem aprova é a empresa, não se aceita pelo link',
   'Solo el Dueño o un Administrador aprueban una bonificación':
     'Só o Dono ou um Administrador aprovam uma bonificação',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Só o Dono ou um Administrador adicionam ou removem uma exceção',
+  'Esa excepción no existe':
+    'Essa exceção não existe',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Escreva o motivo da exceção (de 3 a 500 caracteres)',
+  'La pantalla no tenía esa excepción':
+    'A tela não tinha essa exceção',
   'Esa valla no está en la reserva':
     'Esse painel não está na reserva',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':

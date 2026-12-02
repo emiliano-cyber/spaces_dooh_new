@@ -69,7 +69,7 @@ vi.mock('@/components/demo/ui/CardColapsable', async () => {
       ce('section', null, ce('h3', null, p.titulo), p.accion as never, p.children as never),
   }
 })
-vi.mock('@/components/demo/shell/SesionContext', () => ({ usePuede: () => true }))
+vi.mock('@/components/demo/shell/SesionContext', () => ({ usePuede: () => true, useSesionCtx: () => ({ sesion: { usuario: { rol: 'DUENO' } } }) }))
 vi.mock('@/components/demo/comercial-opex/SelectorUbicacion', () => ({ SelectorUbicacion: () => null }))
 vi.mock('@/components/demo/MapView', () => ({ MapView: () => null }))
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }))

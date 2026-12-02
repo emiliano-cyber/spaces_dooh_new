@@ -35,6 +35,9 @@ const { contextoMock, nombreClienteMock, nombresSitiosMock, datosPropuestaMock }
   datosPropuestaMock: vi.fn(),
 }))
 
+// SITIO-EXCEPCIONES (26/11) · sin excepciones: las reglas de siempre.
+vi.mock('./sitio-excepciones-repo', () => ({ sitiosConExcepcion: async () => new Set() }))
+
 vi.mock('./vallas-repo', () => ({
   contextoParaVerificar: (c: unknown) => contextoMock(c),
   crearValla: vi.fn(),

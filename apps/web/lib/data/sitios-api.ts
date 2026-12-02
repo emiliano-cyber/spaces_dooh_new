@@ -224,3 +224,27 @@ export async function pantallasDoohmainApi(): Promise<{ habilitado: boolean; pan
     return { habilitado: false, pantallas: [], error: 'Sin conexión' }
   }
 }
+
+// SITIO-EXCEPCIONES (dueño, 26/11) · poner y quitar una excepción del sitio.
+// Solo Dueño/Admin; el servidor responde 403 a los demás.
+export async function ponerExcepcionSitioApi(id: string, tipo: string, motivo: string): Promise<void> {
+  const r = await fetch(`${BASE}/${id}/excepciones/`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tipo, motivo }),
+  })
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}))
+    throw new Error((d as { error?: string }).error ?? 'No se pudo guardar la excepción')
+  }
+  await refrescarSitios()
+}
+
+export async function quitarExcepcionSitioApi(id: string, tipo: string): Promise<void> {
+  const r = await fetch(`${BASE}/${id}/excepciones/?tipo=${encodeURIComponent(tipo)}`, { method: 'DELETE' })
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}))
+    throw new Error((d as { error?: string }).error ?? 'No se pudo quitar la excepción')
+  }
+  await refrescarSitios()
+}

@@ -263,6 +263,7 @@ en `:230-237`) y **no** puede condicionarse a que la ruta
 | GET·POST | `/api/sitios` | exigir |
 | PATCH·DELETE | `/api/sitios/[id]` | **DESBLOQ** + exigir |
 | POST·DELETE | `/api/sitios/[id]/pausa-legal` | exigir |
+| PUT·DELETE | `/api/sitios/[id]/excepciones` | exigir + esMando | (26/11, rama `feat/excepciones-sitio`) Pone o quita `CONTRATO_INCOMPLETO` / `MISMA_CATEGORIA` con motivo; 403 si no es Dueño/Admin, 404 sitio ajeno |
 | POST | `/api/sitios/[id]/reubicar` | exigir |
 | GET | `/api/sitios/[id]/space-eye` | exigir |
 | GET | `/api/sitios/[id]/media` | exigir (`network.ver`) |

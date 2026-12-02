@@ -273,7 +273,13 @@ export async function exigirContratoCompleto(
                  and not (c.estatus = any($3::est_contrato[]))
                  and ( (c.predio_id is null and c.sitio_id = s.id)
                     or (c.predio_id is not null and c.predio_id = s.predio_id) )
-            ) as cubierta
+            ) as cubierta,
+            -- SITIO-EXCEPCIONES (dueño, 26/11): el Dueño o un Admin dejaron
+            -- vender este sitio aunque su contrato esté incompleto.
+            exists (
+              select 1 from sitio_excepciones e
+               where e.sitio_id = s.id and e.tenant_id = $2 and e.tipo = 'CONTRATO_INCOMPLETO'
+            ) as excepcion
        from sitios s
       where s.id = $1 and s.tenant_id = $2`,
     [sitioId, tenantId, NO_ACREDITAN],
@@ -284,6 +290,7 @@ export async function exigirContratoCompleto(
   // renta a nadie. Está cubierta por ser de la organización
   // (`20261022_pantallas_propias.sql`).
   if (fila.propio === true) return
+  if (fila.excepcion === true) return
   if (!fila.cubierta) {
     throw new AppError(
       `"${fila.nombre}" todavía no se puede vender: su contrato de arrendamiento está incompleto. ` +

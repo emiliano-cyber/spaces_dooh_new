@@ -59,6 +59,7 @@ import { usePuede } from '@/components/demo/shell/SesionContext'
 import { actualizarSitioApi, actualizarModalidadesApi, borrarSitioApi, pausarSitioLegalApi, reanudarSitioLegalApi, reubicarSitioApi, pantallasDoohmainApi } from '@/lib/data/sitios-api'
 import { useCandado, PasoContrasena } from '@/components/demo/ui/candado'
 import { RejillaDialog } from '@/components/demo/rejilla/RejillaDialog'
+import { ExcepcionesSitio } from '@/components/demo/comercial/ExcepcionesSitio'
 // Las mismas reglas que aplica el importador y que impone el servidor: qué
 // unidades existen y cuáles admite esta pantalla. Se importan en vez de
 // repetirse — dos copias de la misma regla divergen (ver `lib/modalidades.ts`).
@@ -453,6 +454,9 @@ export function SiteFicha({
             )}
           </div>
         )}
+
+        {/* SITIO-EXCEPCIONES (dueño, 26/11) */}
+        <ExcepcionesSitio sitioId={sitio.id} excepciones={sitio.excepciones} />
 
         {/* Incidencia explicada */}
         {incidencia && (

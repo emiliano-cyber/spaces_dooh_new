@@ -9,6 +9,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const { creada, editada, ordenada } = vi.hoisted(() => ({ creada: vi.fn(), editada: vi.fn(), ordenada: vi.fn() }))
 
+// SITIO-EXCEPCIONES (26/11) · sin excepciones: las reglas de siempre.
+vi.mock('./sitio-excepciones-repo', () => ({ sitiosConExcepcion: async () => new Set() }))
+
 vi.mock('./vallas-repo', () => ({
   crearValla: creada,
   actualizarValla: editada,

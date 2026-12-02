@@ -664,6 +664,11 @@ erDiagram
 > campaña pagada. FK compuesta a `campanas (id, tenant_id)` con `restrict`. Ver
 > [[comercial-propuestas-campanas]].
 
+> [!note] Excepciones por sitio (2026-11-26, rama `feat/excepciones-sitio`, `20261128_sitio_excepciones.sql`, ROJO R3 + R4 aprobado por el dueño solo para local)
+> `sitio_excepciones` (tenant_id, sitio_id, tipo, motivo, usuario_id, usuario_nombre,
+> creado_en), PK (sitio_id, tipo), tipo `CONTRATO_INCOMPLETO` | `MISMA_CATEGORIA`, RLS
+> forzada, FK compuesta a `sitios` con `cascade`. Ver [[arrendadores-y-contratos]].
+
 > [!note] Venta por valla (2026-11-26, `20261126_vallas_silencio.sql` y `20261126_vallas_venta_por_valla.sql`, ROJO R3 + R4 aprobado por el dueño solo para local)
 > `vallas.silencio` (hueco de la pared), `vallas.tarifa_mensual` y
 > `vallas_grupos.tarifa_mensual` (precio único de una_imagen); y, en la rama

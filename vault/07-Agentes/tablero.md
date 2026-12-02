@@ -24,6 +24,9 @@ archivos: []
 > [!info] 2026-11-26 · **bonificaciones** (una migración, ROJO R3+R4 aprobado para local) · zona tomada: ninguna
 > `feat/bonificacion`, aparte hasta el 02/12, cuando el dueño pidió fusionarla. Detalle en [[2026-11-26]].
 
+> [!info] 2026-11-26 · **excepciones por sitio** (una migración, ROJO R3+R4 aprobado para local) · zona tomada: ninguna
+> `feat/excepciones-sitio`, aparte hasta el 02/12, cuando el dueño pidió fusionarla. Detalle en [[2026-11-26]].
+
 > [!success] 2026-11-26 · **venta por valla, fase 4: una valla no se vende dos veces, y la impresión por valla** (sin migraciones ni rutas) · zona tomada: ninguna
 > `feat/vallas-disponibilidad-impresion`, sin empujar. Detrás de `VALLAS=1`. Detalle en [[2026-11-26]].
 
