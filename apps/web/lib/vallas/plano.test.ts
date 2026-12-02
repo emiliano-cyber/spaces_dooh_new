@@ -539,3 +539,69 @@ describe('ordenTrasMover', () => {
     expect(ordenTrasMover(fila(), 'zz', 'derecha')).toBeNull()
   })
 })
+
+// ============================================================================
+//  SILENCIO (boceto del dueño, 26/11): un hueco de la pared. Ocupa su lugar en
+//  la fila pero no es valla: con el sitio ocupado sigue LIBRE y sin marca.
+// ============================================================================
+describe('silencio en el plano', () => {
+  it('ocupa su lugar en la fila, marcado, y nunca sale ocupado ni con marca', () => {
+    const [s] = armarPlano({
+      vallas: [
+        valla({ numero: 'A-1', sitioId: 'S1' }),
+        valla({ numero: 'A-2', sitioId: 'S1', silencio: true }),
+        valla({ numero: 'A-3', sitioId: 'S1' }),
+      ],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [ocup('S1', 'Pepsi', 'k1')],
+    })
+    const cuadros = s.filas[0].bloques.flatMap((b) => b.cuadros)
+    expect(cuadros.map((c) => [c.numero, c.silencio, c.estado, c.ocupantes.length])).toEqual([
+      ['A-1', false, 'ocupada', 1],
+      ['A-2', true, 'libre', 0],
+      ['A-3', false, 'ocupada', 1],
+    ])
+  })
+})
+
+// ============================================================================
+//  OCUPACIÓN POR VALLA (fase 3 de la venta por valla, 26/11): una reserva que
+//  sabe sus vallas pone su marca SOLO en ésas; sin vallas, en todo el sitio.
+// ============================================================================
+describe('ocupación por valla', () => {
+  it('la marca va solo en los cuadros de la reserva; otra campaña sin vallas ocupa todo', () => {
+    const [s] = armarPlano({
+      vallas: [valla({ id: 'a', numero: 'A-1', sitioId: 'S1' }), valla({ id: 'b', numero: 'A-2', sitioId: 'S1' }), valla({ id: 'c', numero: 'A-3', sitioId: 'S1' })],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [{ ...ocup('S1', 'Coca Cola', 'k1'), vallaIds: ['a'] }, { ...ocup('S1', 'Sprite', 'k2'), vallaIds: ['b', 'c'] }],
+    })
+    const cuadros = s.filas[0].bloques.flatMap((b) => b.cuadros)
+    expect(cuadros.map((c) => [c.numero, c.ocupantes.map((o) => o.etiqueta)])).toEqual([
+      ['A-1', ['Coca Cola']],
+      ['A-2', ['Sprite']],
+      ['A-3', ['Sprite']],
+    ])
+  })
+
+  it('NEGATIVO · una valla que ninguna reserva ocupa sale libre aunque el sitio tenga campaña', () => {
+    const [s] = armarPlano({
+      vallas: [valla({ id: 'a', numero: 'A-1', sitioId: 'S1' }), valla({ id: 'b', numero: 'A-2', sitioId: 'S1' })],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [{ ...ocup('S1', 'Coca Cola', 'k1'), vallaIds: ['a'] }],
+    })
+    expect(s.filas[0].bloques.flatMap((b) => b.cuadros).map((c) => c.estado)).toEqual(['ocupada', 'libre'])
+  })
+
+  it('dos reservas de la misma campaña en el sitio juntan sus vallas', () => {
+    const [s] = armarPlano({
+      vallas: [valla({ id: 'a', numero: 'A-1', sitioId: 'S1' }), valla({ id: 'b', numero: 'A-2', sitioId: 'S1' })],
+      grupos: [],
+      sitios: SITIOS,
+      ocupaciones: [{ ...ocup('S1', 'Coca Cola', 'k1'), vallaIds: ['a'] }, { ...ocup('S1', 'Coca Cola', 'k1'), vallaIds: ['b'] }],
+    })
+    expect(s.filas[0].bloques.flatMap((b) => b.cuadros).map((c) => c.estado)).toEqual(['ocupada', 'ocupada'])
+  })
+})

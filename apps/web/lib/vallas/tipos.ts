@@ -41,6 +41,23 @@ export type Valla = {
    * pruebas) no tenga que decirlo; el servidor siempre lo devuelve.
    */
   dobla?: Dobla | null
+  /**
+   * Hueco de la pared (dueño, 26/11: «espacio ó silencio»): ocupa su lugar en
+   * el dibujo pero no es valla — no se vende, no se reserva, no lleva imagen
+   * ni entra en un grupo. Opcional por lo mismo que `dobla`.
+   */
+  silencio?: boolean
+  /**
+   * Tarifa de lista MENSUAL de la valla vendida suelta (26/11). null = no se
+   * vende suelta. La de un grupo una_imagen va en el grupo.
+   */
+  tarifaMensual?: number | null
+  /**
+   * VALLAS-CORTE (30/11): separación (marco, poste) en cm hasta la SIGUIENTE
+   * valla de la fila. Una imagen que cruza vallas sigue detrás de ella.
+   * null = sin medir (se toma 0 y la imprenta ve el aviso).
+   */
+  huecoCm?: number | null
 }
 
 export type GrupoVallas = {
@@ -54,6 +71,12 @@ export type GrupoVallas = {
   alto: number | null
   notas: string | null
   activo: boolean
+  /**
+   * Precio único MENSUAL del grupo una_imagen (dueño, 26/11: «si un sitio de
+   * 3 vallas se usa como solo una imagen, se considera un precio único»). Se
+   * vende entero a este precio, no a la suma de sus vallas.
+   */
+  tarifaMensual?: number | null
 }
 
 /** Una categoría de marcas que compiten entre sí («Refrescos de cola»). */

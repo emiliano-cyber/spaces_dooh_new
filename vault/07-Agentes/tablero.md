@@ -1,10 +1,40 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-11-24
+actualizado: 2026-12-02
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-12-02 · **Space Eyes de Jose en `main` local y notas de la v0.12.17** (sin empujar; la publicación y la imagen de Space Eye en g500 las corre una persona) · zona tomada: ninguna
+> Avisos falsos de pantalla apagada, el día del sitio y el panel reordenado, sin migración. Detalle en [[2026-12-02]].
+
+> [!success] 2026-12-01 · **Imprenta: la imagen recortada a la vista, «Pasar a <fase>» y qué pedazo va en cada valla** (en `main` local, sin empujar; migración ROJA aprobada para local el 01/12) · zona tomada: ninguna
+> Encuadre de toda la imagen y ajuste fino por pieza, solo en Imprenta. Ejemplos EJ-VAL sembrados en `spaces_hoy`. Detalle en [[02-Backend/vallas]] y [[2026-12-01]].
+
+> [!success] 2026-11-30 · **una imagen partida en varias vallas: la imprenta sabe cortarla** (en `main` local, sin empujar; migración ROJA aprobada el 30/11, aplicada en local) · zona tomada: ninguna
+> Juntar y separar vallas en la campaña, diagrama de corte y piezas cortadas en Imprenta, separación entre vallas en el inventario. Detalle en [[02-Backend/vallas]] y [[2026-11-30]].
+
+> [!success] 2026-11-30 · **vallas en la API de Network: hechas y corridas en local** (`feat/network-vallas`, sin empujar) · zona tomada: ninguna
+> Con las cuatro decisiones recomendadas ([[02-Backend/network-api]]); e2e 16/16 con mutación. Space Eye: 12 casos de aviso por correo en verde contra MySQL real. Y los avisos de Space Eye por correo se configuran en su panel (Fallas → Avisos por correo), no en SPACE OS. Detalle en [[2026-11-30]].
+
+> [!success] 2026-11-26 · **venta por valla, fase 4: una valla no se vende dos veces, y la impresión por valla** (sin migraciones ni rutas) · zona tomada: ninguna
+> `feat/vallas-disponibilidad-impresion`, sin empujar. Detrás de `VALLAS=1`. Detalle en [[2026-11-26]].
+
+> [!success] 2026-11-26 · **venta por valla, fase 3: la campaña sabe sus vallas y la imagen de cada una** (sin migraciones; una ruta) · zona tomada: ninguna
+> `feat/vallas-venta-campana`, sin empujar. Detrás de `VALLAS=1`. Falta la fase 4 (disponibilidad por valla). Detalle en [[2026-11-26]].
+
+> [!success] 2026-11-26 · **venta por valla, fase 2: la propuesta vende sitio entero, grupos o vallas** (ROJO R4, sin migraciones) · zona tomada: ninguna
+> `feat/vallas-venta-propuesta`, sin empujar. Falta fusionar en `main` (las Vallas ahí van tras `VALLAS=1`). Detalle en [[2026-11-26]].
+
+> [!success] 2026-11-26 · **venta por valla, fase 1: silencio, tarifas y grupo en un solo sitio** (ROJO R3 + R4, aprobado para local) · zona tomada: ninguna
+> Dos migraciones aplicadas solo a `spaces_hoy`; servidores pendientes. Fases 2 a 4 (propuesta, campaña con imagen por valla, disponibilidad por valla) sin empezar. Detalle en [[2026-11-26]] y [[02-Backend/vallas]].
+
+> [!note] 2026-11-26 · **dominio del correo aplazado; planos de las vallas vistos en local** (sin código) · zona tomada: ninguna
+> El dominio será el del correo que dejó el dueño, cuando lo indique. La vista del plano espera su visto bueno (duda de la escala). Detalle en [[2026-11-26]].
+
+> [!success] 2026-11-25 · **correo por Resend encendido en la DEMO y en g500** (configuración de servidor, sin código) · zona tomada: ninguna
+> Una sola clave y remitente `onboarding@resend.dev` por decisión del dueño: solo llega a su correo hasta verificar un dominio. Envío real `200` desde g500. Detalle en [[2026-11-25]].
 
 > [!success] 2026-11-24 · **mapa y fotos de la propuesta en `main` LOCAL (`66d8b59e`), sin empujar · zona tomada: ninguna**
 > 11 229 unitarias en verde; e2e sin correr (sin Docker). Paquete de Space Eye 0.16.25 listo para g500, lo corre el dueño. Detalle en [[2026-11-24]].

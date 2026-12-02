@@ -87,6 +87,12 @@ export const ES_NOTIFICACIONES = {
   'notificaciones.ot.vencida': 'OT vencida',
   'notificaciones.ot.vencida.detalle': '{ot} no se cerró a tiempo',
   'notificaciones.ot.vencida.sin-asignar': '{ot} no se cerró a tiempo (sin asignar)',
+  'notificaciones.arte.proximo': 'Cambio de arte próximo',
+  'notificaciones.arte.proximo.detalle': '{campana}: cambiar el arte el {fecha}',
+  'notificaciones.arte.hoy': 'Hoy toca cambiar el arte',
+  'notificaciones.arte.hoy.detalle': '{campana}: cambiar el arte hoy',
+  'notificaciones.arte.atrasado': 'Cambio de arte atrasado',
+  'notificaciones.arte.atrasado.detalle': '{campana}: tocaba cambiar el arte el {fecha}',
 
   // ── Contratos de arrendamiento (`lib/recordatorios-contratos.ts`) ──
   'notificaciones.contrato.sin-capturar': 'Contrato sin capturar: {contrato}',
@@ -158,6 +164,12 @@ export const EN_NOTIFICACIONES: Record<keyof typeof ES_NOTIFICACIONES, string> =
   'notificaciones.ot.vencida': 'Overdue work order',
   'notificaciones.ot.vencida.detalle': '{ot} was not closed on time',
   'notificaciones.ot.vencida.sin-asignar': '{ot} was not closed on time (unassigned)',
+  'notificaciones.arte.proximo': 'Upcoming artwork change',
+  'notificaciones.arte.proximo.detalle': '{campana}: change the artwork on {fecha}',
+  'notificaciones.arte.hoy': 'Artwork change due today',
+  'notificaciones.arte.hoy.detalle': '{campana}: change the artwork today',
+  'notificaciones.arte.atrasado': 'Overdue artwork change',
+  'notificaciones.arte.atrasado.detalle': '{campana}: the artwork was due to change on {fecha}',
 
   'notificaciones.contrato.sin-capturar': 'Contract not entered: {contrato}',
   'notificaciones.contrato.sin-capturar.detalle':
@@ -237,6 +249,12 @@ export const IT_NOTIFICACIONES: Record<keyof typeof ES_NOTIFICACIONES, string> =
   'notificaciones.ot.vencida': 'Ordine di lavoro scaduto',
   'notificaciones.ot.vencida.detalle': '{ot} non è stato chiuso in tempo',
   'notificaciones.ot.vencida.sin-asignar': '{ot} non è stato chiuso in tempo (non assegnato)',
+  'notificaciones.arte.proximo': 'Cambio di grafica in arrivo',
+  'notificaciones.arte.proximo.detalle': '{campana}: cambio di grafica previsto · {fecha}',
+  'notificaciones.arte.hoy': 'Oggi va cambiata la grafica',
+  'notificaciones.arte.hoy.detalle': '{campana}: cambiare la grafica oggi',
+  'notificaciones.arte.atrasado': 'Cambio di grafica in ritardo',
+  'notificaciones.arte.atrasado.detalle': '{campana}: cambio di grafica scaduto · {fecha}',
 
   'notificaciones.contrato.sin-capturar': 'Contratto non inserito: {contrato}',
   'notificaciones.contrato.sin-capturar.detalle':
@@ -310,6 +328,12 @@ export const PT_NOTIFICACIONES: Record<keyof typeof ES_NOTIFICACIONES, string> =
   'notificaciones.ot.vencida': 'OS atrasada',
   'notificaciones.ot.vencida.detalle': '{ot} não foi fechada no prazo',
   'notificaciones.ot.vencida.sin-asignar': '{ot} não foi fechada no prazo (sem responsável)',
+  'notificaciones.arte.proximo': 'Troca de arte próxima',
+  'notificaciones.arte.proximo.detalle': '{campana}: troca de arte prevista · {fecha}',
+  'notificaciones.arte.hoy': 'Hoje é dia de trocar a arte',
+  'notificaciones.arte.hoy.detalle': '{campana}: trocar a arte hoje',
+  'notificaciones.arte.atrasado': 'Troca de arte atrasada',
+  'notificaciones.arte.atrasado.detalle': '{campana}: troca de arte atrasada · {fecha}',
   'notificaciones.contrato.sin-capturar': 'Contrato sem cadastro: {contrato}',
   'notificaciones.contrato.sin-capturar.detalle':
     'Faltam o locador, o valor do aluguel, a periodicidade ou a data de término. Enquanto continuar assim, ele não conta como custo, não gera calendário de pagamentos e o ponto não pode ser reservado.',

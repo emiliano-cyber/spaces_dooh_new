@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { googleHabilitado } from '@/lib/server/google-oauth'
-import { autoregistroActivo } from '@/lib/entorno'
+import { autoregistroActivo, recuperarActivo } from '@/lib/entorno'
 
 export const runtime = 'nodejs'
 // EN TIEMPO DE PETICIÓN, no de build. Es el punto entero de esta ruta.
@@ -40,7 +40,10 @@ export const dynamic = 'force-dynamic'
 // No revela nada: que exista el botón ya diría lo mismo.
 export async function GET() {
   return NextResponse.json(
-    { google: googleHabilitado(), autoregistro: autoregistroActivo() },
+    // `recuperar` (26/11): el mismo defecto, cobrado otra vez. La imagen sale
+    // sin `.env` y el login horneaba el botón de recuperar encendido; con la
+    // bandera en 0 en el servidor, el botón llevaba a un 503.
+    { google: googleHabilitado(), autoregistro: autoregistroActivo(), recuperar: recuperarActivo() },
     // Sin caché: si se apaga la función, la siguiente carga del login tiene que
     // enterarse. Una respuesta cacheada mantendría el botón vivo apuntando a un
     // endpoint que ya responde 503.

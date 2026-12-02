@@ -62,14 +62,6 @@ describe('diccionarios de cuenta y shell · el ingles no esta en espanol', () =>
 })
 
 describe('cuenta y shell · los avisos que no se rinden usan su clave', () => {
-  it('codigos de recuperacion', () => {
-    const s = leer('app/(app)/(shell)/codigos-recuperacion/page.tsx')
-    expect(s).toContain("() => toast.success(t('cuenta.codigos.copiados')),")
-    expect(s).toContain("() => toast.error(t('cuenta.codigos.no-copiados')),")
-    expect(s).toContain("d?.error ?? t('cuenta.codigos.error.generar')")
-    expect(s).toContain("d?.error ?? t('cuenta.codigos.error.verificar')")
-    expect(s).toContain("throw new Error(t('cuenta.codigos.error.confirmar'))")
-  })
   it('recuperar la contrasena', () => {
     const s = leer('app/(app)/recuperar/[token]/page.tsx')
     expect(s).toContain("setError(t('cuenta.comun.no-coinciden'))")

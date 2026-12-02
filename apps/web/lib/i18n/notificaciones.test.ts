@@ -336,6 +336,10 @@ describe('notificaciones · las plantillas son los literales del servidor', () =
       'app/api/propuestas/[id]/generar-campana/route.ts',
       'app/api/propuestas/[id]/route.ts',
       'app/api/recordatorios/route.ts',
+      // CAMBIO-ARTE (01/12): el recordatorio de cambio de arte. Sus plantillas
+      // son `notificaciones.arte.*` (lib/i18n/notificaciones.ts); faltaba
+      // declararlo aqui y esta lista quedo en rojo en `main` 41d8d2ac.
+      'lib/server/cambios-arte-repo.ts',
       'lib/server/envio-cliente-publico-repo.ts',
       'lib/server/finanzas-repo.ts',
       'lib/server/ot-repo.ts',

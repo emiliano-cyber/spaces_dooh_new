@@ -30,6 +30,12 @@ export type DatosVallaApi = {
   notas?: string | null
   /** Esquina: después de esta valla la pared dobla (20/11). */
   dobla?: Dobla | null
+  /** Hueco de la pared (26/11). */
+  silencio?: boolean
+  /** Tarifa mensual de la valla suelta (26/11). Mandarla pide desbloquear. */
+  tarifaMensual?: number | null
+  /** Separación hasta la siguiente valla, cm (30/11). null = sin medir. */
+  huecoCm?: number | null
 }
 export type DatosGrupoApi = {
   numero: string
@@ -38,6 +44,8 @@ export type DatosGrupoApi = {
   ancho?: number | null
   alto?: number | null
   vallaIds: string[]
+  /** Precio único mensual del grupo una_imagen (26/11). Mandarlo pide desbloquear. */
+  tarifaMensual?: number | null
 }
 
 export const listarVallasApi = () => pedir<{ vallas: Valla[]; grupos: GrupoVallas[] }>('/', 'No se pudieron cargar las vallas')

@@ -1,8 +1,8 @@
 ---
 tipo: contrato
 estado: verificado
-actualizado: 2026-11-11
-tags: [backend, network, api, token, rls, disponibilidad, rojo]
+actualizado: 2026-11-30
+tags: [backend, network, api, token, rls, disponibilidad, rojo, vallas]
 archivos:
   - apps/web/app/api/network/espacios/route.ts
   - apps/web/app/api/network/espacios/[id]/foto/route.ts
@@ -89,8 +89,128 @@ segunda capa. Lo fija `lib/test/network-espacios.e2e.test.ts` contra Postgres
 real: dos organizaciones, el switch encendido y apagado, una reserva
 confirmada y una cancelada, la foto y los 401.
 
+## Vallas en Network (30/11) — HECHO con las decisiones recomendadas
+
+> [!important] Pedido del dueño el 2026-11-30
+> «Añade lo de las vallas para lo de Network, para que lo tengamos y se pueda
+> implementar después». Esto es **el diseño, no la implementación**: hoy la API
+> no sabe nada de vallas y no se tocó una línea de código. Lo de abajo dice qué
+> cambiar, con qué regla y qué decisiones faltan del dueño antes de programarlo.
+
+> [!success] Implementado el mismo 30/11 (rama `feat/network-vallas`)
+> El dueño pidió correrlo en local con ejemplos, así que se programó con las
+> cuatro decisiones **recomendadas**: sin precio por valla, sin plano, sin
+> catorcenas y las tentativas vencidas **no ocupan** (en todas las pantallas,
+> no solo en las de vallas). Los cuatro se pueden cambiar. Verificado con la
+> e2e (16/16, con mutación de `qRaw`) y recorrido en local; detalle en
+> [[2026-11-30]]. Lo de abajo sigue siendo la referencia de la regla.
+
+### El problema de hoy, y por qué hay que arreglarlo antes de usar vallas en Network
+
+Un sitio con vallas sale como **un solo espacio**, y `periodosLibres` lo trata
+como estática exclusiva: **cualquier** reserva no cancelada lo ocupa entero.
+Desde la venta por valla (26/11, fases 1–4, ver [[vallas]]) eso
+ya no es cierto: una campaña puede comprar 2 de 6 vallas y el sitio **sigue a la
+venta** (`campanas-repo.ts`, el `update sitios … estatus_comercial` que no lo
+marca si quedan vendibles libres). Network diría «ocupado» días en los que hay
+4 vallas libres. Hoy no hace daño solo porque Vallas está apagada por omisión
+(`VALLAS=1`, [[vallas]]) y la app de Network no existe.
+
+### Qué añadir a cada espacio — sin cambiar lo que ya sale
+
+Las claves de hoy **se quedan igual** (la app que ya las lea no se rompe). Se
+**añaden** dos, solo si la instancia tiene `VALLAS=1` **y** el sitio tiene
+vallas vendibles (activas y no `silencio`); si no, valen `null` y el espacio se
+lee como siempre:
+
+```jsonc
+{
+  // … las claves de hoy …
+  "disponibilidad": { "desde", "hasta", "libres": [...] }, // = el sitio ENTERO libre
+  "vallas": [
+    {
+      "id": "…",              // uuid real: la app lo necesita para pedirla después
+      "numero": "B-3",
+      "cara": 2,
+      "ancho": 3.0, "alto": 4.0,
+      "grupoId": "…" | null,
+      "posicion": 3 | null, "dobla": null,   // solo si se publica el plano (decisión 2)
+      "tarifaMensual": 12000 | null,         // solo si se decide publicarla (decisión 1)
+      "libres": [{ "desde", "hasta" }]
+    }
+  ],
+  "gruposVallas": [
+    { "id": "…", "numero": "G1", "modo": "una_imagen" | "separadas",
+      "tarifaMensual": … | null, "libres": [...] }
+  ]
+}
+```
+
+- **`disponibilidad` del espacio** pasa a significar «**el sitio entero**
+  libre»: libre el día en que **todas** sus vallas vendibles lo están. Es lo que
+  hay que tener para venderlo completo, y en un sitio sin vallas da lo mismo que
+  hoy.
+- **Las vallas `silencio` no salen** en `vallas` (no se venden). Si se decide
+  publicar el plano, salen con `silencio: true` y sin `libres`, solo para
+  dibujar el hueco, como en la liga del cliente (`lib/vallas/plano-publico.ts`).
+- **Un grupo `una_imagen` se vende entero** (regla 2 de `lib/vallas/venta.ts`):
+  su `libres` es la intersección de los de sus vallas. Un grupo `separadas` es
+  solo agrupación visual; cada valla se ofrece suelta.
+- **Nunca sale** la ocupación de nadie: ni qué marca, ni qué campaña, ni qué
+  cliente tiene una valla (mismo criterio que hoy con las reservas, y que la
+  liga del cliente). Ni las categorías de competencia.
+
+### La regla de «libre» de una valla: la de `choqueDeVallas`, no otra
+
+Igual que hoy Network copia la regla del alta de reservas, las vallas tienen que
+copiar la del alta por valla, **`choqueDeVallas` en `campanas-repo.ts`**. Una
+valla está ocupada un día si hay una reserva **viva** del mismo sitio que pise
+ese día y que:
+
+1. tiene **esa valla** en `reserva_vallas`, **o**
+2. **no tiene ninguna fila** en `reserva_vallas` (reserva de antes de las
+   vallas, o de `reservar()`): ocupa el sitio **entero**, todas sus vallas.
+
+**Viva** = no `CANCELADA` y, si es `TENTATIVA`, sin vencer (`expira_en`).
+Hasta el 30/11 Network contaba **todas** las no canceladas, incluidas las
+tentativas vencidas; desde el 30/11 usa el criterio de `choqueDeVallas` **en
+todas las pantallas** (si no, Network marcaba ocupado lo que el alta sí deja
+vender).
+
+`libresConVallas` (en `network-disponibilidad.ts`) reusa `periodosLibres` por
+valla (capacidad 1, como estática) con las reservas que la ocupan según la
+regla de arriba, y saca el sitio entero y cada grupo con las reservas que
+ocupan **alguna** de sus vallas.
+
+### Dónde quedó implementado
+
+| Archivo | Qué |
+|---|---|
+| `apps/web/lib/server/network-repo.ts` | Leer `vallas`, `vallas_grupos` y `reserva_vallas` por organización **con `qConTenant`** + `and tenant_id = $1`. Las tres tablas tienen RLS fail-closed: con `qRaw` saldrían **cero vallas sin un solo error** (ROJO · R2) |
+| `apps/web/lib/server/network-disponibilidad.ts` | Una función pura nueva: reservas + vallas → `libres` por valla, por grupo y del sitio entero. Con unitarias, incluida la reserva sin vallas que ocupa todo |
+| `apps/web/lib/test/network-espacios.e2e.test.ts` | Afirma las claves **exactas**: hay que ampliarla a propósito. Casos: sitio con 3 vallas y una vendida (el sitio sale ocupado, 2 vallas libres), reserva sin vallas (todas ocupadas), valla silencio (no sale), `VALLAS` apagada (`vallas: null`), y que no sale marca ni campaña |
+| `lib/entorno.ts` (`vallasActivas`) | La misma bandera que esconde Vallas en la pantalla: sin `VALLAS=1`, Network no publica vallas |
+
+No hace falta migración ni ruta nueva: todo sale de tablas que ya existen y por
+`GET /api/network/espacios`.
+
+### Las cuatro decisiones (tomadas con lo recomendado; el dueño puede cambiarlas)
+
+1. **¿Se publica el precio de cada valla?** Hoy el espacio solo publica
+   `tarifa_publicada` (la pública) y esconde la mensual interna. Las vallas y
+   los grupos **solo tienen `tarifa_mensual`**; no hay una «tarifa publicada»
+   por valla. Opciones: no publicar precio de valla, publicar `tarifa_mensual`,
+   o añadir una tarifa publicada por valla (eso sí lleva migración, ROJO R3/R4).
+2. **¿Se publica el plano** (posición, cara, esquina, huecos de silencio) para
+   que la app lo dibuje como la liga del cliente, o solo la lista de vallas?
+3. **Catorcenas:** si `feat/vallas-catorcenas` entra a `main`, ¿Network
+   publica también la tarifa catorcenal y el calendario de catorcenas?
+4. **Tentativas vencidas:** alinear Network con `choqueDeVallas` (ver arriba).
+
 ## Lo que falta
 
+- **Vallas en Network:** hecho con lo recomendado; si el dueño cambia alguna
+  de las cuatro decisiones, se ajusta (la del precio lleva migración).
 - **La app no existe todavía.** Cuando exista: poner `NETWORK_TOKEN` en el
   `app.env` de cada instancia que quiera publicar (plantilla en
   `infra/env/app.env.example`) y dárselo a la app. El alta (`provision-instancia.sh`,
@@ -98,4 +218,4 @@ confirmada y una cancelada, la foto y los 401.
 - Si la app quiere enterarse al instante de un switch (en vez de consultar),
   sería el modo «empujar», que el dueño **no** eligió.
 
-Ver también [[inventario-y-sitios]], [[api-endpoints]], [[multi-tenancy-y-rls]].
+Ver también [[inventario-y-sitios]], [[api-endpoints]], [[multi-tenancy-y-rls]], [[vallas]].

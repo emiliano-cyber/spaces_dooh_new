@@ -121,9 +121,18 @@ sequenceDiagram
 | Login correcto pero cero datos | Consulta con `qRaw` en vez de `q` → RLS devuelve vacío ([[multi-tenancy-y-rls]]) |
 | Bucle de redirección al login | Cookie sin `Secure` sobre HTTPS, o `COOKIE_SECURE` mal puesto |
 | 401 en todo tras restablecer | `debe_cambiar_password` activo — es lo esperado |
-| 403 con contraseña correcta | La cuenta es `solo_google`: entra con el botón de Google |
+| ~~403 con contraseña correcta~~ | ~~La cuenta es `solo_google`~~ — **retirado el 26/11** (ADR 0053): `solo_google` ya no cierra la entrada |
 | 503 «servicio no disponible» al entrar | Postgres apagado o inalcanzable — no es un fallo de credenciales |
 
 ## Relacionadas
 [[autenticacion-y-sesion]] · [[flujo-acceso-con-google]] ·
 [[multi-tenancy-y-rls]] · [[acceso-y-sesion-ui]] · [[MOC-Proyecto]]
+
+> [!danger] 2026-11-26 · `solo_google` ya no da 403
+> El diagrama y la lista de arriba describen el candado B3 del ADR 0028, que se
+> retiró con el [ADR 0053](../../docs/adr/0053-sin-codigos-de-recuperacion-y-el-dueno-con-contrasena.md):
+> el Dueño también entra con contraseña.
+
+> [!note] Recuperar contraseña por correo
+> El enlace «¿Olvidaste tu contraseña?» y su correo están validados en
+> [[flujo-recuperar-contrasena]] (26/11), con lo que falta para encenderlo.

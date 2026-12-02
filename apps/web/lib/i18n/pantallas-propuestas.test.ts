@@ -133,6 +133,9 @@ const permisos = vi.hoisted(() => ({ niega: [] as string[] }))
 vi.mock('@/components/demo/shell/SesionContext', () => ({
   usePuede: (modulo: string, accion: string) => !permisos.niega.includes(`${modulo}.${accion}`),
 }))
+// 26/11 · y solo si la instancia encendió las vallas (`VALLAS=1`); aquí se
+// prueba la instancia que SÍ las tiene. Apagadas: `vallas-ocultas.test.ts`.
+vi.mock('@/components/demo/shell/FuncionesContext', () => ({ useFunciones: () => ({ vallas: true }) }))
 
 // ─── Datos de prueba ────────────────────────────────────────────────────────
 const SITIO_DIGITAL = {

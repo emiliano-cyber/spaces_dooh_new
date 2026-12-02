@@ -490,6 +490,8 @@ export type EstPropuesta = 'BORRADOR' | 'ENVIADA' | 'APROBADA' | 'RECHAZADA'
 export interface PropuestaItem {
   id: string
   propuestaId: string
+  /** VALLAS-VENTA (26/11) · las vallas que vende; vacía = el sitio entero. Solo viene en la lista. */
+  vallaIds?: string[]
   sitioId: string
   fechaInicio: string
   fechaFin: string
@@ -611,6 +613,9 @@ export interface Propuesta {
   // sin vigencia (todo lo enviado antes del 29/10). `vencida` lo calcula el
   // servidor con `lib/propuesta-vigencia.ts`.
   condiciones?: string | null
+  // CAMBIO-ARTE (01/12) · cambios de arte incluidos y qué cuesta uno adicional (texto).
+  cambiosArteIncluidos?: number | null
+  cambioArteAdicional?: string | null
   vigenteHasta?: string | null
   vencida?: boolean
   items: PropuestaItem[]
@@ -860,6 +865,8 @@ export interface OrdenImpresion {
   creadoEn: string
   // FLUJO-CREA (20/11) · fecha requerida; manda sobre el inicio en la cola.
   fechaEspecial?: string | null
+  // VALLAS-ENCUADRE (01/12) · qué pedazo de la imagen va en cada valla.
+  encuadreVallas?: import('@/lib/vallas/encuadre').EncuadreVallas
   // IMP-CREA (17/11) · lo que Imprenta necesita sin depender de Comercial
   // (`listarOrdenesImpresion`). Opcionales: la demo en memoria no los trae y
   // la pantalla cae a `useCampanas`/`useSitios`/`useCreatividades`.
@@ -875,6 +882,8 @@ export interface OrdenImpresion {
   imprentaId?: string | null
   imprentaNombre?: string | null
   imprentaRequisitos?: RequisitosParciales | null
+  // VALLAS-VENTA (26/11) · en un sitio de vallas, las piezas a imprimir.
+  vallas?: import('@/lib/vallas/impresion').PiezaImpresion[]
 }
 
 // El arte de la campaña de una orden de impresión, sin la fuente (la sirve

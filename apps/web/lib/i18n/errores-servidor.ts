@@ -556,6 +556,16 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'It cannot be deleted: the screen has bookings or orders attached.',
   // 2 sitios · lib/server/impresion-controller.ts:26
   'Sitio no encontrado': 'Site not found',
+  'Nota inválida':
+    'Invalid note',
+  'La nota no puede pasar de 300 caracteres':
+    'The note cannot exceed 300 characters',
+  'Cambio de arte no encontrado':
+    'Artwork change not found',
+  'Falta indicar si el cambio está hecho':
+    'Missing whether the change is done',
+  'Encuadre inválido':
+    'Invalid framing',
   'Orden no encontrada':
     'Order not found',
   // IMP-REQ (18/11) · imprentas-controller.ts / imprentas-repo.ts
@@ -725,6 +735,53 @@ export const CATALOGO_ERRORES: Record<string, string> = {
   // VALLAS (19/11) · vallas-controller.ts / vallas-repo.ts
   'Valla no encontrada':
     'Billboard not found',
+  // VALLAS-VENTA (26/11) · silencio, tarifas y venta por valla
+  'Un grupo de vallas tiene que estar en un solo sitio':
+    'A billboard group has to be on a single site',
+  'Un silencio no puede ir en un grupo: no lleva imagen':
+    'A gap cannot go in a group: it has no image',
+  'Esa valla ya está en una propuesta o una campaña: dala de baja en lugar de borrarla':
+    'That billboard is already in a proposal or a campaign: deactivate it instead of deleting it',
+  'La tarifa no puede ser negativa':
+    'The rate can’t be negative',
+  'Tarifa fuera de rango':
+    'Rate out of range',
+  'Una línea de vallas no usa la calculadora de spots.':
+    'A billboard line does not use the spot calculator.',
+  'Una línea de vallas no lleva franja horaria.':
+    'A billboard line has no time slot.',
+  'Las vallas se venden por mes.':
+    'Billboards are sold by the month.',
+  'Falta la tarifa de la línea de vallas.':
+    'The billboard line is missing its rate.',
+  'Elige al menos una valla.':
+    'Choose at least one billboard.',
+  'Alguna de esas vallas no es de ese sitio o está dada de baja.':
+    'One of those billboards is not on that site or is deactivated.',
+  'Una de esas vallas es un silencio: no se vende.':
+    'One of those billboards is a gap: it is not sold.',
+  'Un grupo de una sola imagen se vende completo.':
+    'A single-image group is sold whole.',
+  'La venta por valla no está encendida en esta instancia.':
+    'Selling by billboard is not turned on in this instance.',
+  'Esa reserva no es de esta campaña':
+    'That booking is not part of this campaign',
+  'Esa valla no está en la reserva':
+    'That billboard is not in the booking',
+  'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
+    'To carry a single image, the billboards must be next to each other on the same face of the wall',
+  'Una valla de un grupo de una sola imagen ya lleva la imagen del grupo: no se junta con otras':
+    'A billboard in a single-image group already carries the group’s image: it can’t be joined with others',
+  'Esas vallas no van juntas':
+    'Those billboards are not joined',
+  'Se juntan dos vallas o más':
+    'Join two billboards or more',
+  'La separación no puede ser negativa':
+    'The gap can’t be negative',
+  'Separación fuera de rango':
+    'Gap out of range',
+  'Ese creativo no es de esta campaña o ya no se puede usar':
+    'That creative is not from this campaign or can no longer be used',
   'Ya existe una valla con ese número':
     'A billboard with that number already exists',
   'Grupo de vallas no encontrado':
@@ -1256,6 +1313,16 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
   'No se puede eliminar: la pantalla tiene reservas u órdenes asociadas.':
     'Non si può eliminare: l’impianto ha prenotazioni o ordini associati.',
   'Sitio no encontrado': 'Sito non trovato',
+  'Nota inválida':
+    'Nota non valida',
+  'La nota no puede pasar de 300 caracteres':
+    'La nota non può superare i 300 caratteri',
+  'Cambio de arte no encontrado':
+    'Cambio di grafica non trovato',
+  'Falta indicar si el cambio está hecho':
+    'Manca se il cambio è fatto',
+  'Encuadre inválido':
+    'Inquadratura non valida',
   'Orden no encontrada':
     'Ordine non trovato',
   // IMP-REQ (18/11) · imprentas-controller.ts / imprentas-repo.ts
@@ -1409,6 +1476,53 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
   // VALLAS (19/11) · vallas-controller.ts / vallas-repo.ts
   'Valla no encontrada':
     'Cartellone non trovato',
+  // VALLAS-VENTA (26/11) · silencio, tarifas y venta por valla
+  'Un grupo de vallas tiene que estar en un solo sitio':
+    'Un gruppo di cartelloni deve stare in un solo sito',
+  'Un silencio no puede ir en un grupo: no lleva imagen':
+    'Una pausa non può stare in un gruppo: non ha immagine',
+  'Esa valla ya está en una propuesta o una campaña: dala de baja en lugar de borrarla':
+    'Quel cartellone è già in una proposta o in una campagna: disattivalo invece di eliminarlo',
+  'La tarifa no puede ser negativa':
+    'La tariffa non può essere negativa',
+  'Tarifa fuera de rango':
+    'Tariffa fuori intervallo',
+  'Una línea de vallas no usa la calculadora de spots.':
+    'Una riga di cartelloni non usa il calcolatore di spot.',
+  'Una línea de vallas no lleva franja horaria.':
+    'Una riga di cartelloni non ha fascia oraria.',
+  'Las vallas se venden por mes.':
+    'I cartelloni si vendono al mese.',
+  'Falta la tarifa de la línea de vallas.':
+    'Manca la tariffa della riga di cartelloni.',
+  'Elige al menos una valla.':
+    'Scegli almeno un cartellone.',
+  'Alguna de esas vallas no es de ese sitio o está dada de baja.':
+    'Uno di quei cartelloni non è di quel sito o è disattivato.',
+  'Una de esas vallas es un silencio: no se vende.':
+    'Uno di quei cartelloni è una pausa: non si vende.',
+  'Un grupo de una sola imagen se vende completo.':
+    'Un gruppo a immagine unica si vende intero.',
+  'La venta por valla no está encendida en esta instancia.':
+    'La vendita per cartellone non è attiva in questa istanza.',
+  'Esa reserva no es de esta campaña':
+    'Quella prenotazione non è di questa campagna',
+  'Esa valla no está en la reserva':
+    'Quel cartellone non è nella prenotazione',
+  'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
+    'Per portare un’unica immagine, i cartelloni devono essere uno accanto all’altro sulla stessa faccia della parete',
+  'Una valla de un grupo de una sola imagen ya lleva la imagen del grupo: no se junta con otras':
+    'Un cartellone di un gruppo a immagine unica porta già l’immagine del gruppo: non si unisce ad altri',
+  'Esas vallas no van juntas':
+    'Quei cartelloni non sono uniti',
+  'Se juntan dos vallas o más':
+    'Si uniscono due cartelloni o più',
+  'La separación no puede ser negativa':
+    'La distanza non può essere negativa',
+  'Separación fuera de rango':
+    'Distanza fuori intervallo',
+  'Ese creativo no es de esta campaña o ya no se puede usar':
+    'Quella creatività non è di questa campagna o non si può più usare',
   'Ya existe una valla con ese número':
     'Esiste già un cartellone con questo numero',
   'Grupo de vallas no encontrado':
@@ -1763,6 +1877,11 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'Não é possível excluir: o ponto tem reservas ou ordens associadas.',
   'Sitio no encontrado': 'Ponto não encontrado',
   'Orden no encontrada': 'Ordem não encontrada',
+  'Nota inválida': 'Observação inválida',
+  'La nota no puede pasar de 300 caracteres': 'A observação não pode passar de 300 caracteres',
+  'Cambio de arte no encontrado': 'Troca de arte não encontrada',
+  'Falta indicar si el cambio está hecho': 'Falta indicar se a troca foi feita',
+  'Encuadre inválido': 'Enquadramento inválido',
   'Imprenta no encontrada': 'Gráfica não encontrada',
   'Ya existe una imprenta con ese nombre': 'Já existe uma gráfica com esse nome',
   'Esa imprenta no es de tu organización o está dada de baja': 'Essa gráfica não é da sua organização ou está inativa',
@@ -1860,6 +1979,53 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
   // VALLAS (19/11) · vallas-controller.ts / vallas-repo.ts
   'Valla no encontrada':
     'Painel não encontrado',
+  // VALLAS-VENTA (26/11) · silencio, tarifas y venta por valla
+  'Un grupo de vallas tiene que estar en un solo sitio':
+    'Um grupo de painéis tem que estar em um só ponto',
+  'Un silencio no puede ir en un grupo: no lleva imagen':
+    'Um silêncio não pode ir em um grupo: não leva imagem',
+  'Esa valla ya está en una propuesta o una campaña: dala de baja en lugar de borrarla':
+    'Esse painel já está em uma proposta ou campanha: desative-o em vez de excluí-lo',
+  'La tarifa no puede ser negativa':
+    'A tarifa não pode ser negativa',
+  'Tarifa fuera de rango':
+    'Tarifa fora do intervalo',
+  'Una línea de vallas no usa la calculadora de spots.':
+    'Uma linha de painéis não usa a calculadora de spots.',
+  'Una línea de vallas no lleva franja horaria.':
+    'Uma linha de painéis não tem faixa horária.',
+  'Las vallas se venden por mes.':
+    'Os painéis são vendidos por mês.',
+  'Falta la tarifa de la línea de vallas.':
+    'Falta a tarifa da linha de painéis.',
+  'Elige al menos una valla.':
+    'Escolha pelo menos um painel.',
+  'Alguna de esas vallas no es de ese sitio o está dada de baja.':
+    'Um desses painéis não é desse ponto ou está desativado.',
+  'Una de esas vallas es un silencio: no se vende.':
+    'Um desses painéis é um silêncio: não é vendido.',
+  'Un grupo de una sola imagen se vende completo.':
+    'Um grupo de imagem única é vendido inteiro.',
+  'La venta por valla no está encendida en esta instancia.':
+    'A venda por painel não está ativada nesta instância.',
+  'Esa reserva no es de esta campaña':
+    'Essa reserva não é desta campanha',
+  'Esa valla no está en la reserva':
+    'Esse painel não está na reserva',
+  'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
+    'Para levar uma única imagem, os painéis têm de estar um ao lado do outro na mesma face da parede',
+  'Una valla de un grupo de una sola imagen ya lleva la imagen del grupo: no se junta con otras':
+    'Um painel de um grupo de imagem única já leva a imagem do grupo: não se junta a outros',
+  'Esas vallas no van juntas':
+    'Esses painéis não estão juntos',
+  'Se juntan dos vallas o más':
+    'Juntam-se dois painéis ou mais',
+  'La separación no puede ser negativa':
+    'A separação não pode ser negativa',
+  'Separación fuera de rango':
+    'Separação fora do intervalo',
+  'Ese creativo no es de esta campaña o ya no se puede usar':
+    'Esse criativo não é desta campanha ou não pode mais ser usado',
   'Ya existe una valla con ese número':
     'Já existe um painel com esse número',
   'Grupo de vallas no encontrado':
@@ -2311,6 +2477,17 @@ export const PATRONES_ERROR: ReadonlyArray<PatronError> = [
       'Lower the commercial discount first, then remove the bundle again.',
     huecos: { 2: (v) => traducirMotivo(v) },
   },
+  // VALLAS-VENTA fase 4 (26/11) · generar la campaña con una valla que ya
+  // ocupa otra campaña (`choqueDeVallas`, campanas-repo.ts). Valla, sitio y
+  // campaña son datos.
+  {
+    re: /^La valla (.+) de "(.+)" ya está ocupada en esas fechas por la campaña "(.+)". Quítala de la propuesta o cambia las fechas.$/,
+    en: 'Poster panel $1 at “$2” is already taken on those dates by the campaign “$3”. Remove it from the proposal or change the dates.',
+  },
+  {
+    re: /^"(.+)" está ocupado entero en esas fechas por la campaña "(.+)". Quítalo de la propuesta o cambia las fechas.$/,
+    en: '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.',
+  },
 ]
 
 // ─── ITALIANO DE LOS PATRONES · lote L5 (2026-11-03) ────────────────────────
@@ -2404,6 +2581,12 @@ const PCT5 = { ...PCT3, 4: cifraIt, 5: cifraIt }
 const PCT6 = { ...PCT5, 6: cifraIt }
 
 const PATRONES_IT: Record<string, { it: string; huecosIt?: Record<number, (valor: string) => string> }> = {
+  'Poster panel $1 at “$2” is already taken on those dates by the campaign “$3”. Remove it from the proposal or change the dates.': {
+    it: 'Il poster $1 di «$2» è già occupato in quelle date dalla campagna «$3». Toglilo dalla proposta o cambia le date.',
+  },
+  '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.': {
+    it: '«$1» è occupato per intero in quelle date dalla campagna «$2». Toglilo dalla proposta o cambia le date.',
+  },
   'This proposal expired on $1. Ask whoever sent it for an updated one.': {
     it: 'Questa proposta è scaduta in data $1. Chiedine una aggiornata a chi te l’ha inviata.',
   },
@@ -2717,6 +2900,12 @@ const PCT5_PT = { ...PCT3_PT, 4: cifraPt, 5: cifraPt }
 const PCT6_PT = { ...PCT5_PT, 6: cifraPt }
 
 const PATRONES_PT: Record<string, { pt: string; huecosPt?: Record<number, (valor: string) => string> }> = {
+  'Poster panel $1 at “$2” is already taken on those dates by the campaign “$3”. Remove it from the proposal or change the dates.': {
+    pt: 'O outdoor $1 de “$2” já está ocupado nessas datas pela campanha “$3”. Tire-o da proposta ou mude as datas.',
+  },
+  '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.': {
+    pt: '“$1” está ocupado por inteiro nessas datas pela campanha “$2”. Tire-o da proposta ou mude as datas.',
+  },
   'This proposal expired on $1. Ask whoever sent it for an updated one.': {
     pt: 'Esta proposta venceu ($1). Peça uma atualizada a quem a enviou.',
   },

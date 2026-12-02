@@ -44,6 +44,11 @@ export type OcupacionSitio = {
   /** 'YYYY-MM-DD', inclusivas. */
   inicio: string
   fin: string
+  /**
+   * VALLAS-VENTA fase 3 (26/11) · las vallas que ocupa, cuando la reserva lo
+   * sabe (`reserva_vallas`). null o ausente = el sitio entero, lo de antes.
+   */
+  vallaIds?: string[] | null
 }
 
 export type Ocupante = { campanaId: string; etiqueta: string }
@@ -61,6 +66,8 @@ export type CuadroPlano = {
   ocupantes: Ocupante[]
   /** Después de este cuadro la pared dobla (esquina); null = sigue recta. */
   dobla: Dobla | null
+  /** Hueco de la pared (26/11): negro, sin número, nunca ocupado. */
+  silencio?: boolean
 }
 
 export type GrupoPlano = {
@@ -153,14 +160,25 @@ export function armarPlano(entrada: {
     sitiosDeGrupo.get(v.grupoId)!.add(v.sitioId)
   }
 
-  // Ocupantes por sitio: uno por campaña, en el orden en que llegan.
-  const ocupantes = new Map<string, Ocupante[]>()
+  // Ocupantes por sitio: uno por campaña, en el orden en que llegan. Desde la
+  // fase 3 de la venta por valla (26/11) cada uno dice además QUÉ vallas ocupa
+  // (`null` = todas), y cada cuadro se queda solo con los suyos.
+  const ocupantes = new Map<string, (Ocupante & { vallaIds: Set<string> | null })[]>()
   for (const o of entrada.ocupaciones) {
     const lista = ocupantes.get(o.sitioId) ?? []
-    if (lista.some((x) => x.campanaId === o.campanaId)) continue
-    lista.push({ campanaId: o.campanaId, etiqueta: o.marca?.trim() || o.campanaNombre })
+    const previo = lista.find((x) => x.campanaId === o.campanaId)
+    const ids = o.vallaIds?.length ? new Set(o.vallaIds) : null
+    if (previo) {
+      // Dos reservas de la misma campaña en el sitio: se juntan sus vallas.
+      if (previo.vallaIds && ids) ids.forEach((id) => previo.vallaIds!.add(id))
+      else previo.vallaIds = null
+      continue
+    }
+    lista.push({ campanaId: o.campanaId, etiqueta: o.marca?.trim() || o.campanaNombre, vallaIds: ids })
     ocupantes.set(o.sitioId, lista)
   }
+  const deLaValla = (lista: (Ocupante & { vallaIds: Set<string> | null })[], vallaId: string): Ocupante[] =>
+    lista.filter((o) => !o.vallaIds || o.vallaIds.has(vallaId)).map(({ campanaId, etiqueta }) => ({ campanaId, etiqueta }))
 
   const porSitio = new Map<string, Valla[]>()
   for (const v of activas) {
@@ -192,9 +210,11 @@ export function armarPlano(entrada: {
           alto: v.alto,
           anchoRel: Math.max(ANCHO_MINIMO_REL, redondea(v.ancho / masAncha)),
           altoRel: Math.max(ALTO_MINIMO_REL, redondea(v.alto / masAlta)),
-          estado: ocup.length ? 'ocupada' : 'libre',
-          ocupantes: ocup,
+          // Un silencio no se reserva: nunca sale ocupado ni lleva marca.
+          estado: !v.silencio && deLaValla(ocup, v.id).length ? 'ocupada' : 'libre',
+          ocupantes: v.silencio ? [] : deLaValla(ocup, v.id),
           dobla: v.dobla ?? null,
+          silencio: v.silencio === true,
         })),
       }))
       return { cara: f.cara, anchoRel: redondea(metrosFila(f) / masAncha), bloques, ...partirEnEsquinas(bloques) }

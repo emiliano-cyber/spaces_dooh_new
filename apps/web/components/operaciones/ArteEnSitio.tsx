@@ -126,7 +126,9 @@ export function TextoAjuste({ ajuste }: { ajuste: Ajuste | null | undefined }) {
 export function TextoMedida({
   medida,
 }: {
-  medida: { ancho: number; alto: number; origen: 'orden' | 'sitio' } | null
+  // 'valla' (30/11): la medida de la pieza de un sitio de vallas en la que va
+  // el arte (`lib/vallas/medida-arte.ts`), con su número para decir cuál.
+  medida: { ancho: number; alto: number; origen: 'orden' | 'sitio' | 'valla'; pieza?: string } | null
 }) {
   const { t, idioma } = useIdioma()
   if (!medida) return <span className="text-[11px] text-muted">{t('operaciones.imprenta.arte.sin-medida')}</span>
@@ -140,6 +142,7 @@ export function TextoMedida({
     <span className="demo-num text-[11px] text-muted">
       {`${a} × ${h} m · ${prop}`}
       {medida.origen === 'sitio' && ` · ${t('operaciones.imprenta.arte.medida-sitio')}`}
+      {medida.origen === 'valla' && medida.pieza && ` · ${t('operaciones.imprenta.arte.medida-valla', { pieza: medida.pieza })}`}
     </span>
   )
 }

@@ -103,3 +103,57 @@ export function esZona(tipo: string): boolean {
 export function zonaFueContenido(tipo: string, minutos: number): boolean {
   return esZona(tipo) && minutos >= 0 && minutos < ZONA_FALSA_MIN;
 }
+
+// --- Apagones que no lo son: la vuelta vio pasar los anuncios ------------------
+//
+// `SaludAnalisis.analizar` (en el equipo) tiene una regla de «pantalla sin
+// contenido»: compara la textura de bordes de la vuelta con la normal del sitio
+// y, si queda por debajo del 40 %, la da por APAGADA. Se escribio para Tlalpan,
+// 12-oct-2026: una LED apagada de dia refleja el cielo, no sale negra, y ninguna
+// otra regla la veia. Esta puesta A PROPOSITO antes del conteo de cambios,
+// porque las nubes le mueven la luz al reflejo 2 o 3 veces por vuelta y con eso
+// la vuelta se escapaba al analisis por zonas.
+//
+// Lo que le falta es techo. El sol de la tarde le tumba el contraste a la camara
+// del telefono, y entonces una pantalla que esta REPRODUCIENDO cae por debajo del
+// 40 % igual que una apagada. Una vuelta en la que el contenido cambio 12 veces
+// de 16 no es una pantalla sin contenido: es una camara deslumbrada.
+//
+// El equipo manda ese conteo en `detalle` ({"cambios": 12, "vistazos": 16}), asi
+// que el servidor puede decidirlo sin ver la foto y sin APK nueva.
+//
+// MEDIDO sobre las 17 `pantalla_apagada` de g500 que salieron de la revision por
+// vueltas (12-oct a 30-nov-2026), abriendo la foto de evidencia de cada una:
+//
+//   proporcion >= 0.60 -> 9 de 9 son FALSAS (la pantalla esta encendida y
+//     reproduciendo): 900000151, 154, 156, 176, 177, 181, 185, 189, 190. Todas
+//     de dia, entre las 9 de la manana y las 4 de la tarde.
+//   proporcion <  0.60 -> ahi estan las REALES: TLALPAN 14-nov con 0 de 13
+//     (salida de video del VIPLEX, calificada a mano) y PATRIOTISMO 15-oct de
+//     noche con lluvia, 9 de 17 = 0.53 (la lluvia y los faros reflejados en el
+//     panel negro mueven la imagen lo suficiente para contar como cambio).
+//
+// El margen contra ese 0.53 es de un solo vistazo, y por eso esta regla NO va
+// sola: `desmentirApagada` (utils/apagadaDesmentida.ts) es la segunda condicion.
+
+/** Desde esta parte de los vistazos con el contenido cambiando, la vuelta no puede ser una pantalla apagada. */
+export const APAGADA_CAMBIOS_FRACCION = 0.6;
+
+/**
+ * Si el propio `detalle` del aviso se contradice: dice «pantalla apagada» y a la
+ * vez cuenta que el contenido cambio en buena parte de la vuelta.
+ *
+ * Solo juzga lo que trae numeros. El aviso rapido (`DetectorApagada`) manda
+ * `{"rapido": true, "vistazos": 3}` SIN `cambios` -mira foto por foto, no vuelta
+ * entera-, asi que ese camino pasa de largo: esta regla no lo cubre.
+ */
+export function vueltaConContenido(tipo: string, detalle: unknown): boolean {
+  if (tipo !== 'pantalla_apagada') return false;
+  let d: any = detalle;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return false; } }
+  if (!d || typeof d !== 'object' || d.rapido === true) return false;
+  const cambios = Number(d.cambios);
+  const vistazos = Number(d.vistazos);
+  if (!Number.isFinite(cambios) || !Number.isFinite(vistazos) || vistazos <= 0 || cambios < 0) return false;
+  return cambios / vistazos >= APAGADA_CAMBIOS_FRACCION;
+}

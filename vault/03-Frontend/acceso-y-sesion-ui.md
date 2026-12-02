@@ -16,7 +16,6 @@ archivos:
   - apps/web/components/demo/ui/SelectorIdioma.tsx
   - apps/web/middleware.ts
   - apps/web/app/(app)/(shell)/configuracion/page.tsx
-  - apps/web/app/(app)/(shell)/codigos-recuperacion/page.tsx
 ---
 
 # Acceso y sesión (UI)
@@ -79,14 +78,15 @@ contraseña». Los dos últimos se apagan por variable:
 ## Qué ofrece este despliegue: `GET /api/auth/metodos`
 
 Ruta **pública**, `force-dynamic`, `cache-control: no-store`. Desde el 14/08
-responde **dos** banderas, no una:
+responde dos banderas, y desde el **26/11 tres**:
 
 ```json
-{ "google": false, "autoregistro": false }
+{ "google": false, "autoregistro": false, "recuperar": false }
 ```
 
 El login la consulta **una sola vez** al montar y pinta según lo que conteste: el
-botón de Google y el enlace «Crear cuenta». Las dos empiezan en `false` en el
+botón de Google, el enlace «Crear cuenta» y —desde el 26/11— «¿Olvidaste tu
+contraseña?». Las dos empiezan en `false` en el
 cliente, así que **si la consulta falla no se pinta nada** — ofrecer una entrada
 que responde 503 es peor que no ofrecerla. Ver [[flujo-acceso-con-google]].
 
@@ -95,6 +95,20 @@ que responde 503 es peor que no ofrecerla. Ver [[flujo-acceso-con-google]].
 > y —desde F2.6— `AUTOREGISTRO` **no** llevan ese prefijo y se leen en tiempo de
 > petición, por eso encenderlas solo necesita `pm2 reload --update-env`
 > (`DESPLIEGUE_GOOGLE.txt:89-93`) o reiniciar el contenedor.
+
+> [!warning] 2026-11-26 · «¿Olvidaste tu contraseña?» tenía el mismo defecto que «Crear cuenta»
+> El login leía `process.env.NEXT_PUBLIC_RECUPERAR_PASSWORD` en el cliente. La
+> imagen se construye sin `.env`, así que el botón salía **encendido de fábrica**
+> en todas las instancias mientras su servidor, con la bandera en 0, contestaba
+> 503. Medido en el build local: el nombre de la variable no aparecía en el chunk
+> del login, señal de que estaba horneada.
+>
+> Ahora lo decide `recuperarActivo()` (`lib/entorno.ts`), que lee la variable
+> **con corchetes** para que Next no la hornee, y la usan a la vez
+> `/api/auth/metodos/` y `/api/auth/forgot/`: botón y ruta no pueden
+> contradecirse. **Se conserva el nombre de la variable** porque los `app.env` de
+> la DEMO y g500 ya la traen en 0. Lo fija `lib/recuperar-en-login.test.ts`.
+> Flujo completo: [[flujo-recuperar-contrasena]].
 
 ## Con sesión abierta, `/login` no se queda a la vista
 
@@ -172,6 +186,15 @@ montar, el 403 con `requiereDesbloqueo` pide la contraseña en el sitio, la
 casilla «Ya los guardé» habilita «Continuar» y se recarga entera a `/inicio`—.
 
 ## La compuerta del shell, y por qué la decisión salió del `.tsx`
+
+> [!danger] 2026-11-26 · RETIRADO: ya no hay códigos de recuperación ni candado `solo_google`
+> [ADR 0053](../../docs/adr/0053-sin-codigos-de-recuperacion-y-el-dueno-con-contrasena.md), decisión de Emiliano. Se quitaron la pantalla
+> `/codigos-recuperacion`, el enlace del menú, `POST /api/auth/codigo` y
+> `/api/perfil/codigos-recuperacion`; el login **ya no** rechaza con 403 las
+> cuentas `solo_google` —el Dueño también entra con contraseña— y quien pierde
+> el acceso usa [[flujo-recuperar-contrasena]]. La tabla y las columnas se
+> quedan en la base sin uso. Desde entonces la compuerta solo tiene un estado bloqueante: la contraseña temporal.
+
 
 `AuthGate.tsx` envuelve TODO lo que está dentro de `(app)/(shell)`, y decide dos
 cosas con dos mecanismos distintos: **adónde manda** al usuario

@@ -16,6 +16,7 @@ import { listarFranjas } from './rejilla-repo'
 import { listarEscalasVolumen } from './volumen-repo'
 import { resolverVolumen, SIN_VOLUMEN } from '@/lib/volumen'
 import { decidirPrecioItem, tarifaCalculada } from '@/lib/tarifa-calculada'
+import { tarifaDeVallas, UNIDAD_VALLAS, type ProblemaVenta } from '@/lib/vallas/venta'
 import {
   decidirPrecioCalculadora,
   duracionSpotSeg,
@@ -147,6 +148,11 @@ const itemSchema = z.object({
   horasDia: z.coerce.number().positive().max(24).nullish(),
   roadblock: z.boolean().nullish(),
   primaRoadblockPct: z.coerce.number().min(0).max(100).nullish(),
+  // VALLAS-VENTA (dueño, 26/11) · las vallas que vende esta línea. Vacía o
+  // ausente = el SITIO ENTERO a la tarifa del sitio, como siempre. Con vallas,
+  // la tarifa base es la de `lib/vallas/venta.ts` (precio único del grupo
+  // una_imagen + tarifa de cada suelta), y la recalcula el servidor.
+  vallaIds: z.array(z.string().uuid()).max(200).nullish(),
 })
 
 const crearSchema = z
@@ -197,6 +203,20 @@ type ItemEntrada = z.infer<typeof itemSchema>
  * copias de esto divergirían, y la que se quedara atrás sería la puerta para
  * vender a 1 peso (B40).
  */
+/**
+ * Lo que se le dice a quien vende cuando las vallas elegidas no se pueden
+ * vender así. LITERALES a propósito: pasan por el catálogo de errores del
+ * servidor (`lib/i18n/errores-servidor.ts`) y llegan traducidos. El detalle
+ * con el número de la valla ya lo da la pantalla antes de mandar
+ * (`propuestas.alta.vallas.error.*`); esto es la red del servidor.
+ */
+const MENSAJE_VENTA: Record<ProblemaVenta, string> = {
+  vacia: 'Elige al menos una valla.',
+  ajena: 'Alguna de esas vallas no es de ese sitio o está dada de baja.',
+  silencio: 'Una de esas vallas es un silencio: no se vende.',
+  'grupo-incompleto': 'Un grupo de una sola imagen se vende completo.',
+}
+
 async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items: ItemEntrada[] }) {
 
   // REJILLA-01 · la franja contratada se comprueba contra el catálogo ACTIVO de
@@ -265,6 +285,36 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
   // Va antes que la tarifa a propósito: un 400 o un 409 de aquí («la cantidad
   // no cuadra», «no hay espacios libres») es lo que el vendedor tiene que
   // arreglar primero, y un 403 por la prima no le diría nada de eso.
+  // VALLAS-VENTA (26/11) · las líneas que venden vallas, resueltas ANTES que
+  // todo lo demás: si una pide media imagen o un silencio, eso es lo que hay
+  // que corregir primero. Las vallas se leen UNA vez y solo si alguien las usa:
+  // la base instalada vende sitios enteros.
+  const conVallas = d.items.some((it) => (it.vallaIds?.length ?? 0) > 0)
+  // Con la función APAGADA (sin `VALLAS=1`, 26/11) no se vende por valla: el
+  // dueño pidió que no sea usable todavía. La pantalla ni lo ofrece; esto es
+  // para que tampoco entre por la API.
+  if (conVallas && !(await import('@/lib/entorno')).vallasActivas()) {
+    throw new AppError('La venta por valla no está encendida en esta instancia.', 400)
+  }
+  // Import diferido: `vallas-repo` arrastra la sesión y el tenant, y quien
+  // vende sitios enteros (casi todos, y las pruebas unitarias de este
+  // controlador) no tiene por qué cargarlo.
+  const vyg = conVallas ? await (await import('./vallas-repo')).listarVallasYGrupos() : null
+  const ventas = d.items.map((it) => {
+    if (!vyg || !it.vallaIds?.length) return null
+    // Una línea de vallas es estática y mensual: ni calculadora de spots, ni
+    // franja (la rejilla es de la pantalla, no de la valla), ni otra unidad.
+    if (usaCalculadora(it)) throw new AppError('Una línea de vallas no usa la calculadora de spots.', 400)
+    if (it.franjaId) throw new AppError('Una línea de vallas no lleva franja horaria.', 400)
+    if (it.unidad && it.unidad !== UNIDAD_VALLAS) throw new AppError('Las vallas se venden por mes.', 400)
+    if (it.tarifaUnitaria == null) throw new AppError('Falta la tarifa de la línea de vallas.', 400)
+    const r = tarifaDeVallas({ sitioId: it.sitioId, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: it.vallaIds })
+    if (!r.ok) throw new AppError(MENSAJE_VENTA[r.problema], 400)
+    return r
+  })
+  // Desde aquí la línea de vallas es una línea MENSUAL más.
+  d = { ...d, items: d.items.map((it, i) => (ventas[i] ? { ...it, unidad: UNIDAD_VALLAS, vallaIds: [...new Set(it.vallaIds)] } : { ...it, vallaIds: null })) }
+
   const dias = diasInclusivos(String(d.fechaInicio).slice(0, 10), String(d.fechaFin).slice(0, 10))
   const conCalculadora = d.items.some((it) => usaCalculadora(it))
   const loop = conCalculadora ? await datosDelLoop(d.items.map((it) => it.sitioId)) : null
@@ -325,6 +375,7 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
         // repo dice «sin franja», que es un hecho, y no «no me acordé». Un
         // `?? laPrimera` futuro no podría colarse sin tocar esta línea.
         franjaId: it.franjaId ?? null,
+        vallaIds: it.vallaIds ?? null,
         // Modo compatible: `cantidad` es 1, así que no puede alcanzar ningún
         // umbral (el mínimo es 2). Se resuelve igual y no se escribe un 0 a
         // mano: el día que este camino aprenda a contar, el volumen viajará
@@ -353,6 +404,7 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
       rentaPeriodicidad: it.rentaPeriodicidad ?? null,
       rentaArrendadorId: it.rentaArrendadorId ?? null,
       franjaId: it.franjaId ?? null,
+      vallaIds: it.vallaIds ?? null,
       // La cantidad que cuenta para el volumen es la EFECTIVA, la misma que
       // multiplica la tarifa — no la que llegó en el cuerpo. En unidades de
       // tiempo sale del rango de fechas, así que una `cantidad: 999` inflada a
@@ -398,7 +450,13 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
     // y por eso `calculadoras[idx]` es la de esta línea.
     const conCalc = calculadoras[idx]
     const deLoop = conCalc ? loop?.sitios.get(it.sitioId) : undefined
-    const calc = conCalc
+    // VALLAS-VENTA · la tarifa base de una línea de vallas es la suma de lo
+    // elegido (`tarifaDeVallas`), no la de la pantalla. La misma regla de
+    // siempre decide después si el precio enviado es «el de la tarifa».
+    const venta = ventas[idx]
+    const calc: { tarifa: number; calculable: boolean } = venta
+      ? { tarifa: venta.tarifa, calculable: venta.calculable }
+      : conCalc
       ? tarifaBaseCalculadora({
           sitio: sitio ?? {},
           franjaId: it.franjaId,

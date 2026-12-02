@@ -276,6 +276,12 @@ export async function retirarCreatividadSoft(id: string) {
 // CREA-ORIGEN (20/11): «lo que importa es el contenido». Con el arte nuevo, el
 // creativo lo «subió» quien puso ese arte: el origen se reescribe con `origen`.
 // Si no se tocara, un arte nuestro seguiría diciendo «Subido por: el cliente».
+//
+// CAMBIO-ARTE (01/12) · HISTORIAL: antes de pisar el contenido, la versión que
+// estaba al aire se copia a `creatividad_versiones` con sus fechas (desde el
+// reemplazo anterior, o desde que se creó, hasta ahora). Va en la MISMA
+// sentencia que el `update` (un CTE): las dos ven la fila de antes, y no hay
+// ventana en la que el arte viejo se pierda sin quedar guardado.
 export async function reemplazarCreatividad(
   id: string,
   input: {
@@ -287,7 +293,20 @@ export async function reemplazarCreatividad(
   origen: DatosOrigen,
 ) {
   const rows = await q(
-    `update creatividades set
+    `with previa as (
+       select * from creatividades where id = $1 and tenant_id = $6
+     ), guardada as (
+       insert into creatividad_versiones
+         (tenant_id, creatividad_id, campana_id, nombre, archivo_url, codigo, formato, resolucion, al_aire_desde, reemplazado_por)
+       select p.tenant_id, p.id, p.campana_id, p.nombre, p.archivo_url, p.codigo, p.formato, p.resolucion,
+              least(now(), coalesce((select max(v.al_aire_hasta) from creatividad_versiones v
+                                      where v.creatividad_id = p.id and v.tenant_id = p.tenant_id), p.creado_en)),
+              $9
+         from previa p
+        where p.archivo_url is not null or p.codigo is not null
+       returning 1
+     )
+     update creatividades set
         nombre = coalesce($2, nombre),
         archivo_url = $3,
         codigo = $4,

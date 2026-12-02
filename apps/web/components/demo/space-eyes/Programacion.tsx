@@ -8,6 +8,7 @@ import { Button } from '@/components/demo/ui/Button'
 import { ConfirmDialog } from '@/components/demo/ui/ConfirmDialog'
 import { InlinePanel } from '@/components/demo/ui/InlinePanel'
 import { ErrorSE, seApi, textoDeError } from '@/lib/data/space-eyes-se'
+import { fechaLocalISO } from '@/lib/fecha-local'
 import { formatNumero } from '@/lib/formato-numero'
 import { useIdioma } from '@/lib/i18n/contexto'
 import { traducir, type ClaveTexto } from '@/lib/i18n/diccionario'
@@ -181,7 +182,9 @@ function fechaCorta(iso: string, idioma: Idioma): string {
 
 /** null si dispara hoy; el motivo por el que no, si no. */
 function fueraDeVigencia(s: Programa): { tipo: 'espera' | 'vencida'; fecha: string } | null {
-  const hoy = new Date().toISOString().slice(0, 10)
+  // En la hora de quien mira: con UTC, una programacion vigente hasta hoy se
+  // daba por vencida a las 6 de la tarde.
+  const hoy = fechaLocalISO()
   const desde = fechaIso(s.valid_from)
   const hasta = fechaIso(s.valid_until)
   if (desde && desde > hoy) return { tipo: 'espera', fecha: desde }

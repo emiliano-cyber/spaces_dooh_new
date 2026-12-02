@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
 import { AlertTriangle, Info, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/demo/ui/Button'
@@ -12,6 +13,7 @@ import { useIdioma } from '@/lib/i18n/contexto'
 import { traducir, type ClaveTexto } from '@/lib/i18n/diccionario'
 import type { Idioma } from '@/lib/i18n/idiomas'
 import { interpolarNodos } from '@/lib/i18n/nodos'
+import { fechaLocalISO } from '@/lib/fecha-local'
 
 // ============================================================================
 //  CreativosConfig — la vigilancia de creativos de un equipo, en su parte de
@@ -48,6 +50,9 @@ type Config = {
 }
 type Creativo = {
   id: number
+  // La huella es la IDENTIDAD del creativo, no un detalle interno: es con lo
+  // que la galeria junta todas sus fotos (Space Eye, migracion 034).
+  phash: string
   photo_id: number | null
   descartado: number | boolean
   primera_vez: string
@@ -64,8 +69,56 @@ type Creativo = {
   ultima_thumbnail_path?: string | null
   ultima_storage_path?: string | null
   ultima_taken_at?: string | null
+  // La auditoria por dia (Space Eye, migracion 033): en cuantas revisiones de
+  // cada dia salio este anuncio, y la foto de ese dia. Viene del mas reciente
+  // al mas viejo y llega vacia contra un Space Eye anterior a esa migracion.
+  dias?: DiaCreativo[]
+  // Cuantas fotos del sitio salieron con este anuncio en pantalla, y entre
+  // que fechas (Space Eye, migracion 034). 0 contra un Space Eye anterior, y
+  // tambien en un sitio recien actualizado: las fotos de antes no dicen que
+  // ensenaban, y contarlas seria inventar.
+  fotos?: number
+  fotos_desde?: string | null
+  fotos_hasta?: string | null
+  // Quien lo encontro. 'servidor' es el que aparecio en una foto por horario y
+  // que el detector del equipo no vio: el caso de la programatica.
+  descubierto?: 'equipo' | 'servidor'
+  // De quien es, puesto a mano (Space Eye, migracion 034). Es lo que convierte
+  // «las fotos de un creativo» en «los comprobantes de Dessea».
+  nombre?: string | null
+  // De quien es, reconocido SOLO (Space Eye, migracion 035): el servidor
+  // comparo este anuncio con las creatividades que Operaciones subio y encontro
+  // de cual es. `campana_bits` dice a que distancia caso, para poder juzgarlo.
+  campaign_id?: number | null
+  campana_nombre?: string | null
+  campana_anunciante?: string | null
+  campana_bits?: number | null
 }
-type Resp = { config: Config | null; fotos_hoy: number; creativos: Creativo[] }
+
+/**
+ * Un dia de un creativo.
+ *
+ * `apariciones` NO son reproducciones y por eso viaja con `revisiones`: la
+ * camara mira cada tantos minutos, asi que puede decir en cuantas de SUS
+ * miradas estaba el anuncio, no cuantas veces lo saco el reproductor. Sin el
+ * denominador, «37» no se puede leer.
+ */
+type DiaCreativo = {
+  dia: string
+  apariciones: number
+  revisiones: number
+  foto: string | null
+  miniatura: string | null
+}
+type Resp = {
+  config: Config | null
+  fotos_hoy: number
+  creativos: Creativo[]
+  // Cuantos creativos nuevos lleva el sitio (Space Eye, migracion 034). Falta
+  // contra un Space Eye anterior, y entonces no se pinta nada: un «0 hoy»
+  // inventado diria que la pantalla no cambio, que es lo contrario del dato.
+  nuevos?: { hoy: number; semana: number; del_servidor: number; total: number }
+}
 
 // Cuándo manda las fotos nuevas. Mirar no cambia: el equipo sigue mirando
 // todo el tiempo y no se le escapa un creativo que sale una sola vez.
@@ -229,6 +282,21 @@ export function CreativosConfig({
     }
   }
 
+  // El nombre se guarda al salir del campo, no con un boton: es un dato de una
+  // linea y un boton «guardar» por tarjeta llenaria la rejilla de botones que
+  // casi nunca se pulsan. Si no cambio, no se manda nada.
+  async function ponerNombre(c: Creativo, nombre: string) {
+    if ((c.nombre ?? '') === nombre) return
+    setAviso(null)
+    try {
+      await seApi(`creativos/${c.id}`, { method: 'PUT', body: { nombre } })
+      await cargar()
+      onCambio?.()
+    } catch (e) {
+      setAviso(t('spaceeyes.comun.no-guardar', { motivo: mensaje(e, idioma) }))
+    }
+  }
+
   async function descartar(c: Creativo) {
     setDescartando(c.id)
     setAviso(null)
@@ -341,6 +409,20 @@ export function CreativosConfig({
               <div className="rounded-md border border-border p-3">
                 <p className="text-[11px] uppercase tracking-wide text-muted">{t('spaceeyes.creativos.catalogo')}</p>
                 <p className="mt-1 text-lg tabular-nums text-ink">{(datos.creativos ?? []).length}</p>
+                {/* Cuantos son NUEVOS. El tamano del catalogo no lo dice: un
+                    sitio con programatica y uno con un loop fijo pueden tener
+                    los mismos cuarenta anuncios y no parecerse en nada. */}
+                {datos.nuevos && (
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    {t('spaceeyes.creativos.nuevos.cuenta', { hoy: datos.nuevos.hoy, semana: datos.nuevos.semana })}
+                    {datos.nuevos.del_servidor > 0 && (
+                      <>
+                        <br />
+                        {t('spaceeyes.creativos.nuevos.servidor', { n: datos.nuevos.del_servidor })}
+                      </>
+                    )}
+                  </p>
+                )}
               </div>
               <div
                 className="col-span-2 rounded-md border border-border p-3"
@@ -475,6 +557,50 @@ export function CreativosConfig({
                               hace: hace(c.ultima_vez, idioma),
                             })}
                           </div>
+                          <DiasDelCreativo dias={c.dias} onAmpliar={onAmpliar} />
+                          {/* TODAS sus fotos, de un clic. Es lo que convierte
+                              la ficha en comprobantes: el dato ya existe por
+                              foto desde la 034, y sin este enlace habria que
+                              mirarlas una por una para juntar las de un
+                              cliente. */}
+                          {!!c.fotos && (
+                            <Link
+                              href={`/space-eyes/galeria/?device_id=${equipoId}&creativo=${c.phash}`}
+                              className="mt-1 inline-block text-accent hover:underline"
+                            >
+                              {t(c.fotos === 1 ? 'spaceeyes.creativo.comprobantes.uno' : 'spaceeyes.creativo.comprobantes.otros', { n: c.fotos })}
+                            </Link>
+                          )}
+                          {c.descubierto === 'servidor' && (
+                            <div className="text-muted">{t('spaceeyes.creativo.del-servidor')}</div>
+                          )}
+                          {/* De quien es, cuando el servidor pudo decirlo solo.
+                              Enlaza a los comprobantes de ESA campana: es la
+                              pregunta siguiente, siempre. */}
+                          {c.campaign_id && c.campana_nombre && (
+                            <Link
+                              href={`/space-eyes/galeria/?campaign_id=${c.campaign_id}`}
+                              title={t('spaceeyes.creativo.es-de.ayuda', { bits: c.campana_bits ?? 0 })}
+                              className="mt-1 block truncate text-accent hover:underline"
+                            >
+                              {t('spaceeyes.creativo.es-de', { campana: c.campana_anunciante || c.campana_nombre })}
+                            </Link>
+                          )}
+                          {puedeOperar ? (
+                            <input
+                              type="text"
+                              defaultValue={c.nombre ?? ''}
+                              maxLength={120}
+                              placeholder={t('spaceeyes.creativo.nombre.marcador')}
+                              title={t('spaceeyes.creativo.nombre.ayuda')}
+                              aria-label={t('spaceeyes.creativo.nombre')}
+                              onBlur={(e) => void ponerNombre(c, e.target.value.trim())}
+                              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+                              className="mt-1.5 w-full rounded border border-border bg-surface px-1.5 py-1 text-[11px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            />
+                          ) : (
+                            c.nombre && <div className="mt-1 text-ink">{c.nombre}</div>
+                          )}
                           {puedeOperar && (
                             <Button
                               size="sm"
@@ -572,6 +698,71 @@ function Aviso({ tono, children }: { tono: 'info' | 'alerta' | 'falla'; children
     <div className={cn('flex items-start gap-2 rounded-md border border-border border-l-[3px] p-2.5 text-[12px] text-ink', estilo)}>
       <Icono className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', color)} />
       <div className="min-w-0">{children}</div>
+    </div>
+  )
+}
+
+/**
+ * Los ultimos dias de un creativo: cuanto salio hoy, y una tira con la foto de
+ * cada dia.
+ *
+ * LA TIRA ES EL PUNTO. Una fila de catorce cuadros dice de un vistazo lo que
+ * una tabla de catorce renglones obliga a leer: que dias estuvo en rotacion,
+ * cuales no, y como se veia cada uno. Un dia sin foto se pinta igual, en gris:
+ * el hueco es informacion -ese dia no se consiguio la foto- y esconderlo
+ * dejaria una tira mas corta que parece otra cosa.
+ *
+ * Contra un Space Eye sin la migracion 033 no llega nada y no se pinta nada,
+ * que es lo correcto: una tira vacia diria que el anuncio no salio ningun dia.
+ */
+function DiasDelCreativo({
+  dias,
+  onAmpliar,
+}: {
+  dias?: DiaCreativo[]
+  onAmpliar?: (url: string) => void
+}) {
+  const { t, idioma } = useIdioma()
+  if (!dias?.length) return null
+  // `toISOString()` da el dia en UTC: a partir de las 18:00 de Mexico ya es
+  // manana, no encontraba la fila de hoy y la tarjeta decia «Hoy todavia no ha
+  // salido» cada tarde, con el anuncio en pantalla.
+  const hoy = fechaLocalISO()
+  const deHoy = dias.find((d) => d.dia === hoy)
+  const fecha = (d: string) =>
+    new Date(d + 'T12:00:00').toLocaleDateString(idioma === 'es' ? 'es-MX' : idioma, { day: '2-digit', month: 'short' })
+
+  return (
+    <div className="mt-1.5 border-t border-border pt-1.5">
+      <div className="text-ink">
+        {deHoy && deHoy.apariciones > 0
+          ? t('spaceeyes.creativo.hoy', { n: deHoy.apariciones, total: deHoy.revisiones })
+          : t('spaceeyes.creativo.hoy.no')}
+      </div>
+      <div className="mt-1 flex flex-wrap gap-0.5" title={t('spaceeyes.creativo.dias.titulo')}>
+        {dias.map((d) => {
+          const mini = fotoSE(d.miniatura || d.foto)
+          const grande = fotoSE(d.foto || d.miniatura)
+          const pie = mini
+            ? t('spaceeyes.creativo.dia', { fecha: fecha(d.dia), n: d.apariciones, total: d.revisiones })
+            : t('spaceeyes.creativo.dia.sin-foto', { fecha: fecha(d.dia) })
+          if (!mini) {
+            return <span key={d.dia} title={pie} className="h-7 w-7 rounded-sm border border-border bg-surface-2" />
+          }
+          return (
+            <button
+              key={d.dia}
+              type="button"
+              title={pie}
+              onClick={() => grande && onAmpliar?.(grande)}
+              className="h-7 w-7 overflow-hidden rounded-sm border border-border bg-surface-2 hover:border-border-strong"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={mini} alt={pie} className="h-full w-full object-cover" />
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }

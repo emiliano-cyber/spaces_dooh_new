@@ -1,0 +1,155 @@
+// ============================================================================
+//  lib/vallas/venta.ts — LA TARIFA DE UN RENGLÓN QUE VENDE VALLAS (26/11).
+//  Puro: sin servidor ni React. Lo usan la pantalla de propuestas y el
+//  servidor (`propuestas-controller.ts`, `prepararLineas`), por lo mismo que
+//  `lib/tarifa-calculada.ts`: si la pantalla calculara con una regla y el
+//  servidor con otra, el vendedor vería un precio y el servidor le contestaría
+//  «solo un gerente puede cambiar la tarifa» sin que nadie hubiera tocado nada.
+// ----------------------------------------------------------------------------
+//  Las tres reglas del dueño (26/11):
+//
+//   1. «Por valla y por sitio se maneja separado»: un renglón SIN vallas vende
+//      el sitio entero a la tarifa del sitio (eso no pasa por aquí); CON
+//      vallas, la tarifa base es la suma de lo elegido.
+//   2. «Si un sitio de 3 vallas se usa como solo una imagen, se considera un
+//      precio único»: un grupo `una_imagen` se vende ENTERO y a su
+//      `tarifaMensual`, no a la suma de sus vallas. Elegir solo una parte de
+//      él no se puede: no hay media imagen.
+//   3. Una valla suelta (o de un grupo `separadas`) cuesta su `tarifaMensual`.
+//
+//  Las tarifas de valla y de grupo son MENSUALES (como `sitios.tarifa_mensual`),
+//  así que un renglón por vallas se vende por mes: la cantidad son los meses
+//  del periodo, como cualquier renglón mensual. Otra unidad no se calcula.
+//
+//  Una tarifa que falta (NULL) no es cero: el renglón queda «sin tarifa
+//  calculada» y, como cualquier pantalla sin tarifa, solo un gerente puede
+//  ponerle precio (`decidirPrecioItem`).
+// ============================================================================
+
+import type { GrupoVallas, Valla } from './tipos'
+
+/** La única unidad en la que se tarifa un renglón de vallas. */
+export const UNIDAD_VALLAS = 'mensual'
+
+export type ParteVenta =
+  | { tipo: 'grupo'; grupoId: string; numero: string; vallaIds: string[]; tarifa: number | null }
+  | { tipo: 'valla'; vallaId: string; numero: string; tarifa: number | null }
+
+export type ProblemaVenta = 'vacia' | 'ajena' | 'silencio' | 'grupo-incompleto'
+
+export type TarifaVallas =
+  | {
+      ok: true
+      /** Suma de lo elegido, por mes. Con alguna parte sin tarifa, la suma de las que sí tienen. */
+      tarifa: number
+      /** ¿Todas las partes tienen tarifa? Si no, el número no es «la tarifa». */
+      calculable: boolean
+      partes: ParteVenta[]
+    }
+  | { ok: false; problema: ProblemaVenta; numero?: string }
+
+/** Lo que se puede vender de un sitio: sus vallas activas que no son silencio. */
+export function vallasVendibles(vallas: Valla[], sitioId: string): Valla[] {
+  return vallas.filter((v) => v.sitioId === sitioId && v.activo && !v.silencio)
+}
+
+const comparaNumero = (a: string, b: string) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' })
+const redondea = (n: number) => Math.round(n * 100) / 100
+
+/**
+ * La tarifa mensual de un renglón que vende `elegidas` del sitio `sitioId`.
+ * `vallas` y `grupos` pueden traer las de toda la organización: aquí se
+ * filtran las del sitio.
+ */
+export function tarifaDeVallas(e: { sitioId: string; vallas: Valla[]; grupos: GrupoVallas[]; elegidas: readonly string[] }): TarifaVallas {
+  const unicas = [...new Set(e.elegidas)]
+  if (!unicas.length) return { ok: false, problema: 'vacia' }
+  const delSitio = new Map(e.vallas.filter((v) => v.sitioId === e.sitioId).map((v) => [v.id, v]))
+  const vendibles = new Map(vallasVendibles(e.vallas, e.sitioId).map((v) => [v.id, v]))
+  for (const id of unicas) {
+    const v = delSitio.get(id)
+    if (!v || !v.activo) return { ok: false, problema: 'ajena' }
+    if (v.silencio) return { ok: false, problema: 'silencio', numero: v.numero }
+  }
+  const grupos = new Map(e.grupos.map((g) => [g.id, g]))
+  const elegidas = new Set(unicas)
+  const partes: ParteVenta[] = []
+  const vistos = new Set<string>()
+  const enOrden = [...unicas].map((id) => vendibles.get(id)!).sort((a, b) => comparaNumero(a.numero, b.numero))
+  for (const v of enOrden) {
+    const g = v.grupoId ? grupos.get(v.grupoId) : undefined
+    if (g && g.modo === 'una_imagen') {
+      if (vistos.has(g.id)) continue
+      vistos.add(g.id)
+      const miembros = [...vendibles.values()].filter((x) => x.grupoId === g.id)
+      if (miembros.some((m) => !elegidas.has(m.id))) return { ok: false, problema: 'grupo-incompleto', numero: g.numero }
+      partes.push({
+        tipo: 'grupo',
+        grupoId: g.id,
+        numero: g.numero,
+        vallaIds: miembros.map((m) => m.id),
+        tarifa: g.tarifaMensual ?? null,
+      })
+    } else {
+      partes.push({ tipo: 'valla', vallaId: v.id, numero: v.numero, tarifa: v.tarifaMensual ?? null })
+    }
+  }
+  const tarifa = redondea(partes.reduce((s, p) => s + (p.tarifa ?? 0), 0))
+  return { ok: true, tarifa, calculable: partes.every((p) => p.tarifa != null), partes }
+}
+
+/**
+ * Lo que se le ofrece a quien vende, en el orden de la pared: cada grupo
+ * `una_imagen` como UNA opción (con su precio único) y cada valla suelta o de
+ * grupo `separadas` como la suya. Elegir una opción de grupo elige todas sus
+ * vallas.
+ */
+export type OpcionVenta =
+  | { tipo: 'grupo'; grupoId: string; numero: string; vallaIds: string[]; tarifa: number | null }
+  | { tipo: 'valla'; vallaId: string; numero: string; tarifa: number | null }
+
+export function opcionesDeVenta(e: { sitioId: string; vallas: Valla[]; grupos: GrupoVallas[] }): OpcionVenta[] {
+  const grupos = new Map(e.grupos.map((g) => [g.id, g]))
+  const vendibles = vallasVendibles(e.vallas, e.sitioId).sort((a, b) => comparaNumero(a.numero, b.numero))
+  const out: OpcionVenta[] = []
+  const vistos = new Set<string>()
+  for (const v of vendibles) {
+    const g = v.grupoId ? grupos.get(v.grupoId) : undefined
+    if (g && g.modo === 'una_imagen') {
+      if (vistos.has(g.id)) continue
+      vistos.add(g.id)
+      out.push({
+        tipo: 'grupo',
+        grupoId: g.id,
+        numero: g.numero,
+        vallaIds: vendibles.filter((x) => x.grupoId === g.id).map((x) => x.id),
+        tarifa: g.tarifaMensual ?? null,
+      })
+    } else {
+      out.push({ tipo: 'valla', vallaId: v.id, numero: v.numero, tarifa: v.tarifaMensual ?? null })
+    }
+  }
+  return out
+}
+
+/**
+ * VALLAS-VENTA fase 4 (dueño, 26/11) · qué vallas vendibles del sitio ya ocupa
+ * otra campaña en el periodo pedido: valla → nombre de la campaña. Una
+ * ocupación sin `vallaIds` (reserva de antes, o de `reservar()`) ocupa TODAS
+ * las del sitio. Pura: la pantalla la usa para no ofrecer lo ocupado; el
+ * servidor lo vuelve a comprobar al generar la campaña (`choqueDeVallas`).
+ */
+export function vallasOcupadas(e: {
+  sitioId: string
+  vallas: Valla[]
+  ocupaciones: { sitioId: string; campanaNombre: string; vallaIds?: string[] | null }[]
+}): Map<string, string> {
+  const delSitio = vallasVendibles(e.vallas, e.sitioId).map((v) => v.id)
+  const out = new Map<string, string>()
+  for (const o of e.ocupaciones) {
+    if (o.sitioId !== e.sitioId) continue
+    const ids = o.vallaIds?.length ? o.vallaIds : delSitio
+    for (const id of ids) if (delSitio.includes(id) && !out.has(id)) out.set(id, o.campanaNombre)
+  }
+  return out
+}

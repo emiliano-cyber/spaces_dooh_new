@@ -4,6 +4,7 @@ import { tenantActual } from './tenant'
 import { folioDocumento } from './folios'
 import { rutaArteCreativo } from '@/lib/medios-url'
 import { sanearRequisitos } from '@/lib/requisitos-impresion'
+import { sanearEncuadre, type EncuadreVallas } from '@/lib/vallas/encuadre'
 
 // ============================================================================
 //  lib/server/impresion-repo.ts — Imprenta: órdenes de impresión (arte→montaje)
@@ -40,6 +41,9 @@ function rowToOrdenImpresion(r: any) {
     // de la campaña en la cola. Llega como TEXTO (`fecha_especial_txt`): una
     // columna `date` como `Date` de JS se corre un día en UTC-6.
     fechaEspecial: r.fecha_especial_txt ?? null,
+    // VALLAS-ENCUADRE (01/12) · qué pedazo de la imagen va en cada valla. Se
+    // sanea también al LEER: lo que haya en la base no rompe el dibujo.
+    encuadreVallas: sanearEncuadre(r.encuadre_vallas),
     creadoEn: r.creado_en instanceof Date ? r.creado_en.toISOString() : r.creado_en,
   }
 }
@@ -95,8 +99,14 @@ export async function listarOrdenesImpresion() {
         [tenant, campanaIds],
       )
     : []
+  // VALLAS-VENTA · la impresión por valla (26/11): en un sitio cuya reserva
+  // sabe sus vallas, la orden lleva sus PIEZAS (valla o grupo de una sola
+  // imagen, medida e imagen). Import diferido: las unitarias que simulan la
+  // base no cargan el repo de vallas.
+  const piezas = await (await import('./vallas-campana-repo')).piezasPorCampanaYSitio(campanaIds as string[])
   return rows.map((r: any) => ({
     ...rowToOrdenImpresion(r),
+    ...(piezas.has(`${r.campana_id}:${r.sitio_id}`) ? { vallas: piezas.get(`${r.campana_id}:${r.sitio_id}`) } : {}),
     campanaNombre: r.campana_nombre ?? null,
     tipoCampana: r.tipo_campana ?? null,
     campanaInicio: r.campana_inicio ?? null,
@@ -200,6 +210,21 @@ export async function fijarFechaEspecial(id: string, fecha: string | null) {
       where id = $1 and tenant_id = $2
       returning *, fecha_especial::text as fecha_especial_txt`,
     [id, await tenantActual(), fecha],
+  )
+  return rows[0] ? rowToOrdenImpresion(rows[0]) : null
+}
+
+/**
+ * VALLAS-ENCUADRE (01/12) · guarda el encuadre (ya saneado) de las piezas de
+ * una orden. `and tenant_id` además de la RLS: la de otra organización da
+ * null → 404, sin escribir nada.
+ */
+export async function fijarEncuadreVallas(id: string, encuadre: EncuadreVallas) {
+  const rows = await q(
+    `update ordenes_impresion set encuadre_vallas = $3::jsonb
+      where id = $1 and tenant_id = $2
+      returning *, fecha_especial::text as fecha_especial_txt`,
+    [id, await tenantActual(), JSON.stringify(encuadre)],
   )
   return rows[0] ? rowToOrdenImpresion(rows[0]) : null
 }

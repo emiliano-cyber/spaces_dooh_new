@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { obtenerPropuestaPublica, aceptarPropuestaPublica, PropuestaError } from '@/lib/server/propuestas-repo'
 import { planoVallasDeLiga } from '@/lib/server/vallas-publicas-controller'
 import { limitar, ipDe } from '@/lib/server/rate-limit'
+import { vallasActivas } from '@/lib/entorno'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -17,7 +18,8 @@ export const dynamic = 'force-dynamic'
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const data = await obtenerPropuestaPublica(params.id)
   if (!data) return NextResponse.json({ error: 'Propuesta no encontrada' }, { status: 404 })
-  const planoVallas = await planoVallasDeLiga(params.id)
+  // Sin `VALLAS=1` (dueño, 26/11) el cliente no ve el plano: ni se consulta.
+  const planoVallas = vallasActivas() ? await planoVallasDeLiga(params.id) : null
   return NextResponse.json(planoVallas ? { ...data, planoVallas } : data)
 }
 

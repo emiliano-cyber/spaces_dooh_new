@@ -2,6 +2,12 @@
 
 exports[`diccionario de NOTIFICACIONES · instantanea > el ESPANOL no cambia sin que se vea 1`] = `
 {
+  "notificaciones.arte.atrasado": "Cambio de arte atrasado",
+  "notificaciones.arte.atrasado.detalle": "{campana}: tocaba cambiar el arte el {fecha}",
+  "notificaciones.arte.hoy": "Hoy toca cambiar el arte",
+  "notificaciones.arte.hoy.detalle": "{campana}: cambiar el arte hoy",
+  "notificaciones.arte.proximo": "Cambio de arte próximo",
+  "notificaciones.arte.proximo.detalle": "{campana}: cambiar el arte el {fecha}",
   "notificaciones.campana.envio-cliente": "El cliente envió un creativo para revisión",
   "notificaciones.campana.envio-cliente.detalle": "{campana} — archivo «{archivo}»",
   "notificaciones.campana.envio-cliente.sitio": "{campana} — archivo «{archivo}» para {sitio}",
@@ -62,6 +68,12 @@ exports[`diccionario de NOTIFICACIONES · instantanea > el ESPANOL no cambia sin
 
 exports[`diccionario de NOTIFICACIONES · instantanea > el INGLES tampoco 1`] = `
 {
+  "notificaciones.arte.atrasado": "Overdue artwork change",
+  "notificaciones.arte.atrasado.detalle": "{campana}: the artwork was due to change on {fecha}",
+  "notificaciones.arte.hoy": "Artwork change due today",
+  "notificaciones.arte.hoy.detalle": "{campana}: change the artwork today",
+  "notificaciones.arte.proximo": "Upcoming artwork change",
+  "notificaciones.arte.proximo.detalle": "{campana}: change the artwork on {fecha}",
   "notificaciones.campana.envio-cliente": "The client sent a creative for review",
   "notificaciones.campana.envio-cliente.detalle": "{campana} — file “{archivo}”",
   "notificaciones.campana.envio-cliente.sitio": "{campana} — file “{archivo}” for {sitio}",

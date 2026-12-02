@@ -11,7 +11,8 @@ import { FRANJA_AVISO, TONO } from '@/components/demo/admin/Chip'
 import { cn } from '@/lib/cn'
 import { usePuede, useSesionCtx } from '@/components/demo/shell/SesionContext'
 import { puedeEditarCompetencia } from '@/lib/roles'
-import { useSitios } from '@/lib/data/client'
+import { useSitios, formatMonto } from '@/lib/data/client'
+import { useCandado, PasoContrasena } from '@/components/demo/ui/candado'
 import { useIdioma } from '@/lib/i18n/contexto'
 import type { ClaveTexto } from '@/lib/i18n/diccionario'
 import {
@@ -141,7 +142,7 @@ export function VallasPantalla() {
 // ─── Vallas ─────────────────────────────────────────────────────────────────
 
 function TarjetaVallas({ vallas, grupos, recargar }: { vallas: Valla[] | null; grupos: GrupoVallas[]; recargar: () => Promise<void> }) {
-  const { t } = useIdioma()
+  const { t, idioma } = useIdioma()
   const puede = usePuede('inventario', 'crear')
   const sitios = useSitios()
   const medida = useMedida()
@@ -188,13 +189,24 @@ function TarjetaVallas({ vallas, grupos, recargar }: { vallas: Valla[] | null; g
                       {t(`vallas.plano.esquina.rotulo.${v.dobla}` as ClaveTexto)}
                     </span>
                   )}
+                  {v.silencio && (
+                    <span className="rounded-full border border-ink bg-ink px-2 py-0.5 text-[11px] font-normal text-surface">{t('vallas.lista.silencio')}</span>
+                  )}
                 </div>
-                <div className="demo-num text-[12px] text-muted">
-                  {medida(v.ancho, v.alto)} · {g ? t('vallas.lista.grupo', { numero: g.numero }) : t('vallas.lista.sin-grupo')} ·{' '}
-                  {arte
-                    ? t(arte.origen === 'grupo' ? 'vallas.arte.grupo' : 'vallas.arte.valla', { medida: medida(arte.ancho, arte.alto) })
-                    : t('vallas.arte.sin-medida')}
-                </div>
+                {v.silencio ? (
+                  <div className="demo-num text-[12px] text-muted">{medida(v.ancho, v.alto)}</div>
+                ) : (
+                  <div className="demo-num text-[12px] text-muted">
+                    {medida(v.ancho, v.alto)} · {g ? t('vallas.lista.grupo', { numero: g.numero }) : t('vallas.lista.sin-grupo')} ·{' '}
+                    {arte
+                      ? t(arte.origen === 'grupo' ? 'vallas.arte.grupo' : 'vallas.arte.valla', { medida: medida(arte.ancho, arte.alto) })
+                      : t('vallas.arte.sin-medida')}{' '}
+                    ·{' '}
+                    {v.tarifaMensual != null
+                      ? t('vallas.lista.tarifa', { monto: formatMonto(v.tarifaMensual, idioma) })
+                      : t('vallas.lista.sin-tarifa')}
+                  </div>
+                )}
               </div>
               {puede && (
                 <div className="flex gap-1.5">
@@ -252,6 +264,14 @@ function FormValla({
   const [notas, setNotas] = useState(valla?.notas ?? '')
   // Esquina (dueño, 20/11): '' = no dobla.
   const [dobla, setDobla] = useState<Dobla | ''>(valla?.dobla ?? '')
+  // Silencio y tarifa (26/11). La tarifa es DINERO: cambiarla pide la
+  // contraseña, aquí mismo en el cuadro (`ui/candado.tsx`).
+  const [silencio, setSilencio] = useState(valla?.silencio === true)
+  const [tarifa, setTarifa] = useState(valla?.tarifaMensual != null ? String(valla.tarifaMensual) : '')
+  // VALLAS-CORTE (30/11): el marco o poste hasta la siguiente valla. Vacío =
+  // sin medir (la imprenta ve el aviso). No es dinero: no pide contraseña.
+  const [hueco, setHueco] = useState(valla?.huecoCm != null ? String(valla.huecoCm) : '')
+  const candado = useCandado()
   const [enviando, setEnviando] = useState(false)
 
   // Al elegir un sitio, se proponen sus medidas si la valla aún no tiene.
@@ -262,12 +282,16 @@ function FormValla({
     if (s && !alto && s.alto) setAlto(String(s.alto))
   }
 
-  const valido = sitioId && numero.trim() && Number(ancho) > 0 && Number(alto) > 0
+  const tarifaNum = tarifa.trim() === '' ? null : Number(tarifa)
+  const tarifaValida = tarifaNum === null || (Number.isFinite(tarifaNum) && tarifaNum >= 0)
+  const huecoNum = hueco.trim() === '' ? null : Number(hueco)
+  const huecoValido = huecoNum === null || (Number.isFinite(huecoNum) && huecoNum >= 0 && huecoNum <= 1000)
+  const valido = sitioId && numero.trim() && Number(ancho) > 0 && Number(alto) > 0 && tarifaValida && huecoValido
 
   async function guardar() {
     if (!valido) return
     setEnviando(true)
-    const d = {
+    const d: Parameters<typeof crearVallaApi>[0] = {
       sitioId,
       numero: numero.trim(),
       ancho: Number(ancho),
@@ -275,15 +299,21 @@ function FormValla({
       cara: cara ? Number(cara) : null,
       notas: notas.trim() || null,
       dobla: dobla || null,
+      silencio,
+      huecoCm: huecoNum,
     }
-    try {
-      if (valla) await actualizarVallaApi(valla.id, d)
-      else await crearVallaApi(d)
-      await onGuardado()
-      onClose()
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('vallas.error.guardar'))
-    }
+    // La tarifa viaja SOLO si cambió: mandarla sin tocarla pediría la
+    // contraseña para editar una medida. Un silencio no lleva tarifa.
+    if (!silencio && tarifaNum !== (valla?.tarifaMensual ?? null)) d.tarifaMensual = tarifaNum
+    await candado.ejecutar({
+      guardar: () => (valla ? actualizarVallaApi(valla.id, d) : crearVallaApi(d)),
+      alLograr: () => {
+        void onGuardado()
+        onClose()
+      },
+      alFallar: (m) => toast.error(m),
+      mensajeSiFalla: t('vallas.error.guardar'),
+    })
     setEnviando(false)
   }
 
@@ -336,9 +366,27 @@ function FormValla({
           </select>
           <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
         </Campo>
+        <Campo label={t('vallas.form.hueco')}>
+          <input type="number" min={0} max={1000} step="0.1" inputMode="decimal" value={hueco} onChange={(e) => setHueco(e.target.value)} className={ENTRADA} />
+          <span className="mt-1 block text-[11px] text-muted">{t('vallas.form.hueco-ayuda')}</span>
+        </Campo>
+        <label className="flex items-start gap-2 text-[13px] text-ink">
+          <input type="checkbox" checked={silencio} onChange={(e) => setSilencio(e.target.checked)} className="mt-1" />
+          <span>
+            {t('vallas.campo.silencio')}
+            <span className="block text-[11px] text-muted">{t('vallas.campo.silencio.ayuda')}</span>
+          </span>
+        </label>
+        {!silencio && (
+          <Campo label={t('vallas.campo.tarifa')}>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifa} onChange={(e) => setTarifa(e.target.value)} className={ENTRADA} />
+            <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.tarifa.ayuda')}</span>
+          </Campo>
+        )}
         <Campo label={t('vallas.campo.notas')}>
           <textarea value={notas} maxLength={1000} rows={2} onChange={(e) => setNotas(e.target.value)} className={ENTRADA} />
         </Campo>
+        {candado.reautenticando && <PasoContrasena candado={candado} onEnter={() => void guardar()} />}
       </div>
     </Modal>
   )
@@ -347,7 +395,7 @@ function FormValla({
 // ─── Grupos ─────────────────────────────────────────────────────────────────
 
 function TarjetaGrupos({ vallas, grupos, recargar }: { vallas: Valla[]; grupos: GrupoVallas[]; recargar: () => Promise<void> }) {
-  const { t } = useIdioma()
+  const { t, idioma } = useIdioma()
   const puede = usePuede('inventario', 'crear')
   const medida = useMedida()
   const [edicion, setEdicion] = useState<GrupoVallas | 'nuevo' | null>(null)
@@ -394,6 +442,8 @@ function TarjetaGrupos({ vallas, grupos, recargar }: { vallas: Valla[]; grupos: 
                   {t(miembros.length === 1 ? 'vallas.grupos.vallas.una' : 'vallas.grupos.vallas.otras', { n: miembros.length })}
                   {miembros.length > 0 && `: ${miembros.map((v) => v.numero).join(' · ')}`}
                   {g.ancho && g.alto ? ` · ${medida(g.ancho, g.alto)}` : ''}
+                  {g.modo === 'una_imagen' &&
+                    ` · ${g.tarifaMensual != null ? t('vallas.grupo.precio-unico', { monto: formatMonto(g.tarifaMensual, idioma) }) : t('vallas.grupo.sin-precio')}`}
                 </div>
                 {problemas.length > 0 && (
                   <div className="text-[12px] text-warning">
@@ -451,13 +501,21 @@ function FormGrupo({
   const [elegidas, setElegidas] = useState<string[]>(() =>
     grupo ? vallas.filter((v) => v.grupoId === grupo.id).sort((a, b) => (a.posicion ?? 0) - (b.posicion ?? 0)).map((v) => v.id) : [],
   )
+  const [tarifa, setTarifa] = useState(grupo?.tarifaMensual != null ? String(grupo.tarifaMensual) : '')
+  const candado = useCandado()
   const [enviando, setEnviando] = useState(false)
   const sugerida = medidaSugeridaDeGrupo(vallas.filter((v) => elegidas.includes(v.id)))
+  // Dueño, 26/11: un grupo vive en UN sitio, y un silencio no lleva imagen.
+  // Elegida la primera valla, solo se ofrecen las de su mismo sitio.
+  const sitioDelGrupo = vallas.find((v) => v.id === elegidas[0])?.sitioId ?? null
+  const elegibles = vallas.filter((v) => !v.silencio && (!sitioDelGrupo || v.sitioId === sitioDelGrupo))
+  const tarifaNum = tarifa.trim() === '' ? null : Number(tarifa)
+  const tarifaValida = tarifaNum === null || (Number.isFinite(tarifaNum) && tarifaNum >= 0)
 
   async function guardar() {
-    if (!numero.trim()) return
+    if (!numero.trim() || !tarifaValida) return
     setEnviando(true)
-    const d = {
+    const d: Parameters<typeof crearGrupoApi>[0] = {
       numero: numero.trim(),
       nombre: nombre.trim() || null,
       modo,
@@ -465,14 +523,17 @@ function FormGrupo({
       alto: Number(alto) > 0 ? Number(alto) : null,
       vallaIds: elegidas,
     }
-    try {
-      if (grupo) await actualizarGrupoApi(grupo.id, d)
-      else await crearGrupoApi(d)
-      await onGuardado()
-      onClose()
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : t('vallas.error.guardar'))
-    }
+    // Precio único: solo en una_imagen, y solo si cambió (pide la contraseña).
+    if (modo === 'una_imagen' && tarifaNum !== (grupo?.tarifaMensual ?? null)) d.tarifaMensual = tarifaNum
+    await candado.ejecutar({
+      guardar: () => (grupo ? actualizarGrupoApi(grupo.id, d) : crearGrupoApi(d)),
+      alLograr: () => {
+        void onGuardado()
+        onClose()
+      },
+      alFallar: (m) => toast.error(m),
+      mensajeSiFalla: t('vallas.error.guardar'),
+    })
     setEnviando(false)
   }
 
@@ -484,7 +545,7 @@ function FormGrupo({
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={onClose}>{t('comun.cancelar')}</Button>
-          <Button variant="success" size="sm" disabled={enviando || !numero.trim()} onClick={guardar}>{t('comun.guardar')}</Button>
+          <Button variant="success" size="sm" disabled={enviando || !numero.trim() || !tarifaValida} onClick={guardar}>{t('comun.guardar')}</Button>
         </div>
       }
     >
@@ -511,8 +572,9 @@ function FormGrupo({
         </fieldset>
         <fieldset className="space-y-1.5">
           <legend className="text-[12px] font-medium text-ink">{t('vallas.grupo.campo.vallas')}</legend>
+          <span className="block text-[11px] text-muted">{t('vallas.grupo.un-sitio')}</span>
           <div className="flex max-h-48 flex-col gap-1 overflow-y-auto">
-            {vallas.map((v) => (
+            {elegibles.map((v) => (
               <label key={v.id} className="inline-flex items-center gap-2 text-[13px] text-ink">
                 <input
                   type="checkbox"
@@ -548,6 +610,13 @@ function FormGrupo({
             </Button>
           )}
         </fieldset>
+        {modo === 'una_imagen' && (
+          <Campo label={t('vallas.grupo.campo.precio')}>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifa} onChange={(e) => setTarifa(e.target.value)} className={ENTRADA} />
+            <span className="mt-1 block text-[11px] text-muted">{t('vallas.grupo.campo.precio.ayuda')}</span>
+          </Campo>
+        )}
+        {candado.reautenticando && <PasoContrasena candado={candado} onEnter={() => void guardar()} />}
       </div>
     </Modal>
   )

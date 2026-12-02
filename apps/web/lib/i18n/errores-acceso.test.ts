@@ -81,9 +81,9 @@ describe('las pantallas de acceso pintan el error por mensajeDeAcceso', () => {
 describe('ola 6 · los dos 400 de acceso son los literales de sus rutas (que no se tocan)', () => {
   const { readFileSync } = require('node:fs') as typeof import('node:fs')
   const leer = (f: string) => readFileSync(require('node:path').join(__dirname, '../..', f), 'utf8') as string
-  it('login y codigo: «Cuerpo inválido»', () => {
+  // La ruta del código de recuperación se quitó el 26/11.
+  it('login: «Cuerpo inválido»', () => {
     expect(leer('app/api/auth/login/route.ts')).toContain("{ error: 'Cuerpo inválido' }")
-    expect(leer('app/api/auth/codigo/route.ts')).toContain("{ error: 'Cuerpo inválido' }")
   })
   it('reset: «Falta el enlace de restablecimiento.»', () => {
     expect(leer('app/api/auth/reset/route.ts')).toContain("{ error: 'Falta el enlace de restablecimiento.' }")

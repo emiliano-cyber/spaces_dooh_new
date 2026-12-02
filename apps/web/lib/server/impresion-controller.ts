@@ -6,10 +6,12 @@ import {
   avanzarOrdenImpresion,
   aprobarPruebaColor,
   fijarFechaEspecial,
+  fijarEncuadreVallas,
   sitioEsPropio,
   ImpresionError,
 } from './impresion-repo'
 import { esFechaReal } from '@/lib/pendientes-creativo'
+import { sanearEncuadre } from '@/lib/vallas/encuadre'
 import { comprobarImprentaDeOrden } from './imprentas-controller'
 
 // ============================================================================
@@ -75,6 +77,17 @@ export async function fijarFechaEspecialCtrl(id: string, body: unknown) {
   const b = (body ?? {}) as Record<string, unknown>
   if (!('fechaEspecial' in b)) throw new AppError('Fecha inválida', 400)
   const oi = await fijarFechaEspecial(id, leerFechaEspecial(b.fechaEspecial))
+  if (!oi) throw new AppError('Orden no encontrada', 404)
+  return oi
+}
+
+// VALLAS-ENCUADRE (01/12) · { encuadreVallas: {...} } reemplaza el encuadre de
+// la orden. Se sanea (lib/vallas/encuadre.ts): lo que no sirve se descarta o se
+// acota, nunca se guarda tal cual. Sin la clave → 400; {} lo quita.
+export async function fijarEncuadreCtrl(id: string, body: unknown) {
+  const b = (body ?? {}) as Record<string, unknown>
+  if (!('encuadreVallas' in b)) throw new AppError('Encuadre inválido', 400)
+  const oi = await fijarEncuadreVallas(id, sanearEncuadre(b.encuadreVallas))
   if (!oi) throw new AppError('Orden no encontrada', 404)
   return oi
 }

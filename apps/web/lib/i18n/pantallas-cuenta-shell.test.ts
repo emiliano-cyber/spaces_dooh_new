@@ -20,7 +20,7 @@ import type { Idioma } from './idiomas'
 //    (a) en ESPANOL sale el texto de siempre, letra por letra;
 //    (b) en INGLES no queda ninguna frase espanola y sale la inglesa.
 //
-//  Pantallas: codigos de recuperacion, restablecer / elegir la contrasena
+//  Pantallas: restablecer / elegir la contrasena
 //  (`/recuperar/[token]`), la bienvenida y su cuestionario, el portal del
 //  cliente (`/portal/[token]`), la propuesta publica (`/p/[id]`), el 404, la
 //  pagina de error global, el `_error` del Pages Router, la barra superior, el
@@ -372,7 +372,6 @@ const PANTALLAS: Pantalla[] = [
       'aria-label="Borrar la notificación Pago registrado"',
       'title="Borrar esta notificación"',
       'Configuración',
-      'Códigos de recuperación',
       'Cerrar sesión',
     ],
     ingles: [
@@ -384,7 +383,6 @@ const PANTALLAS: Pantalla[] = [
       'aria-label="Delete the notification Pago registrado"',
       'title="Delete this notification"',
       'Account settings',
-      'Recovery codes',
       'Sign out',
     ],
   },
@@ -559,108 +557,8 @@ const PANTALLAS: Pantalla[] = [
   },
 
   // ─── CUENTA ───────────────────────────────────────────────────────────────
-  {
-    nombre: 'cuenta · codigos de recuperacion, antes de mostrarlos',
-    pintar: async (idioma) => {
-      const { default: Pagina } = await import('../../app/(app)/(shell)/codigos-recuperacion/page')
-      return pintar(idioma, createElement(Pagina))
-    },
-    espanol: [
-      'Guarda tus códigos de recuperación',
-      'Tu forma de volver a entrar si algún día pierdes el acceso a tu cuenta.',
-      'Entras con Google, así que ',
-      'no tienes contraseña',
-      'Cada uno sirve ',
-      'una sola vez',
-      'Mostrar mis códigos',
-    ],
-    ingles: [
-      'Save your recovery codes',
-      'Your way back in if you ever lose access to your account.',
-      'You sign in with Google, so ',
-      'you have no password',
-      'Each one works ',
-      'only once',
-      'Show my codes',
-    ],
-  },
-  {
-    nombre: 'cuenta · codigos de recuperacion, mostrados',
-    pintar: async (idioma) => {
-      forzar(esNull, ['AAAA-1111', 'BBBB-2222']) // codigos
-      const { default: Pagina } = await import('../../app/(app)/(shell)/codigos-recuperacion/page')
-      return pintar(idioma, createElement(Pagina))
-    },
-    espanol: [
-      'Se muestran una sola vez.',
-      'Cópialos o imprímelos antes de',
-      'Tus 2 códigos',
-      'Copiar',
-      'Ya los guardé en un lugar seguro',
-      'Continuar',
-    ],
-    ingles: [
-      'They are shown only once.',
-      'Copy or print them before you continue: once you leave this screen they won’t be shown again.',
-      'Your 2 codes',
-      'Copy',
-      'I’ve saved them somewhere safe',
-      'Continue',
-    ],
-  },
-  {
-    nombre: 'cuenta · codigos de recuperacion, ya guardados',
-    pintar: async (idioma) => {
-      forzar(esNull, null) // codigos
-      forzar(esFalse, false) // guardados
-      forzar(esFalse, false) // ocupado
-      forzar(esFalse, true) // yaTenia
-      const { default: Pagina } = await import('../../app/(app)/(shell)/codigos-recuperacion/page')
-      return pintar(idioma, createElement(Pagina))
-    },
-    espanol: [
-      '>Códigos de recuperación<',
-      'Ya tienes tus códigos guardados. Si los perdiste, puedes generar otros: los',
-      'Generar códigos nuevos',
-      'Volver',
-    ],
-    ingles: [
-      '>Recovery codes<',
-      'You already have your codes saved. If you lost them, you can generate new ones: the old ones will stop working.',
-      'Generate new codes',
-      'Back',
-    ],
-  },
-  {
-    nombre: 'cuenta · codigos de recuperacion, pidiendo la contrasena',
-    pintar: async (idioma) => {
-      forzar(esNull, null)
-      forzar(esFalse, false)
-      forzar(esFalse, false)
-      forzar(esFalse, true) // yaTenia
-      forzar(esFalse, true) // pidePassword
-      const { default: Pagina } = await import('../../app/(app)/(shell)/codigos-recuperacion/page')
-      return pintar(idioma, createElement(Pagina))
-    },
-    espanol: [
-      'Teclea tu contraseña para confirmar. Los códigos que tengas guardados',
-      ' dejarán de funcionar',
-      'en cuanto se generen los nuevos.',
-      'Tu contraseña',
-      'placeholder="Tu contraseña"',
-      'Confirmar y generar',
-      'Cancelar',
-    ],
-    ingles: [
-      'Enter your password to confirm. Any codes you have saved',
-      ' will stop working',
-      'as soon as the new ones are generated.',
-      'Your password',
-      'placeholder="Your password"',
-      'Confirm and generate',
-      'Cancel',
-    ],
-  },
+  // Las cuatro pantallas de los códigos de recuperación se quitaron el 26/11
+  // junto con los códigos (decisión de Emiliano: la salida es el correo).
   {
     nombre: 'cuenta · recuperar, verificando el enlace',
     pintar: async (idioma) => {
@@ -1631,12 +1529,13 @@ describe('liga · «Así se ven tus vallas»', () => {
     return texto(pintar('es', createElement(Pagina, { params: { id: 'p1' } })))
   }
 
-  it('con dos vallas: la tarjeta, cada cuadro «Tu valla», sin Libre/Ocupada', async () => {
+  it('con dos vallas: la tarjeta, cada cuadro con su número y «Tu valla» en la leyenda, sin Libre/Ocupada', async () => {
     const t = await pagina({ planoVallas: PLANO })
     expect(t).toContain('Así se ven tus vallas')
     expect(t).toContain('>V-101<')
     expect(t).toContain('>V-102<')
-    expect(t.split('>Tu valla<').length - 1).toBe(2)
+    expect(t.split('>Tu valla<').length - 1).toBe(1)
+    expect(t.split(', Tu valla"').length - 1).toBe(2)
     expect(t).not.toContain('>Libre<')
     expect(t).not.toContain('Ocupada')
   })

@@ -1,7 +1,7 @@
 ---
 tipo: contrato
 estado: verificado
-actualizado: 2026-11-12
+actualizado: 2026-11-25
 tags: [backend, avisos, notificaciones, correo, brevo, resend, whatsapp, rls, rojo]
 archivos:
   - apps/web/lib/correo-proveedor.ts
@@ -136,10 +136,30 @@ Ruta: `GET/PUT /api/perfil/avisos` ([[02-Backend/api-endpoints]]), con
 `usuarioActual()` como `/api/perfil/idioma`: el id sale de la sesión; un
 `usuarioId` en el cuerpo se ignora.
 
+## 6 · En los servidores (2026-11-25)
+
+El dueño eligió **Resend** y lo encendió en la DEMO y en g500 con **una sola
+clave** y el remitente de pruebas `SPACE OS <onboarding@resend.dev>`, «por
+ahora, hasta nueva indicación». Con ese remitente Resend solo entrega al correo
+dueño de la cuenta: a clientes y usuarios no les llega nada hasta verificar un
+dominio y cambiar `EMAIL_FROM`. Envío real comprobado (`200`) desde el
+contenedor de g500. Procedimiento, respaldo y vuelta atrás en
+[[07-Agentes/diario/2026-11-25]].
+
+**2026-11-26 · el dominio, aplazado.** El dueño decidió que el dominio a
+verificar será **el del correo que él dejó**, no uno nuevo (se había propuesto
+`mail.space-os.io`), y que **por ahora se queda así**: `EMAIL_FROM` sigue en
+`onboarding@resend.dev` en todos los servidores hasta que lo indique. Ver
+[[07-Agentes/diario/2026-11-26]].
+
+> [!danger] Cambiar una variable de correo exige RECREAR el contenedor
+> `docker restart space-os` no relee `/etc/space-os/app.env`: el `--env-file` se
+> lee al crear el contenedor. Ver el diario del 25/11.
+
 ## Lo que NO se verificó
 
-- Un envío real por Resend o por Brevo: **no hay cuenta**, por decisión del
-  dueño. Se probó la forma del pedido, no la respuesta del proveedor.
+- ~~Un envío real por Resend o por Brevo~~ **Resend sí, el 25/11** (sección 6).
+  Brevo sigue sin probar: no hay cuenta.
 - La suite e2e completa con servidor (necesita build y Next en el 3311); se
   corrieron las 16 e2e de base (sin servidor).
 - La pantalla en el navegador.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { periodosLibres, capacidadDe } from './network-disponibilidad'
+import { periodosLibres, capacidadDe, libresConVallas } from './network-disponibilidad'
 
 // La regla es la del alta de reservas (`campanas-repo.ts`): si se separan, la
 // app de Network ofrece fechas que luego no se pueden vender.
@@ -62,5 +62,55 @@ describe('capacidadDe', () => {
     expect(capacidadDe('ESPECTACULAR', 6)).toBe(1)
     expect(capacidadDe('PANTALLA_DIGITAL', 6)).toBe(6)
     expect(capacidadDe('PANTALLA_DIGITAL', null)).toBeNull()
+  })
+})
+
+describe('libresConVallas (la regla de choqueDeVallas)', () => {
+  const vallas = [
+    { id: 'v1', grupoId: null },
+    { id: 'v2', grupoId: 'g1' },
+    { id: 'v3', grupoId: 'g1' },
+  ]
+  const mes = (r: any[]) => libresConVallas('2027-03-01', '2027-03-31', vallas, r)
+  const todo = [{ desde: '2027-03-01', hasta: '2027-03-31' }]
+
+  it('sin reservas, todo libre: sitio, cada valla y el grupo', () => {
+    const l = mes([])
+    expect(l.sitio).toEqual(todo)
+    expect(l.vallas.get('v1')).toEqual(todo)
+    expect(l.grupos.get('g1')).toEqual(todo)
+  })
+
+  it('una reserva de la valla 1 la ocupa a ella y al sitio entero, pero no a las demás ni al grupo', () => {
+    const l = mes([{ campanaId: 'A', desde: '2027-03-10', hasta: '2027-03-20', vallaIds: ['v1'] }])
+    const partido = [
+      { desde: '2027-03-01', hasta: '2027-03-09' },
+      { desde: '2027-03-21', hasta: '2027-03-31' },
+    ]
+    expect(l.vallas.get('v1')).toEqual(partido)
+    expect(l.sitio).toEqual(partido)
+    expect(l.vallas.get('v2')).toEqual(todo)
+    expect(l.vallas.get('v3')).toEqual(todo)
+    expect(l.grupos.get('g1')).toEqual(todo)
+  })
+
+  it('una valla del grupo ocupada ocupa el grupo (no hay media imagen)', () => {
+    const l = mes([{ campanaId: 'A', desde: '2027-03-01', hasta: '2027-03-31', vallaIds: ['v3'] }])
+    expect(l.grupos.get('g1')).toEqual([])
+    expect(l.vallas.get('v2')).toEqual(todo)
+  })
+
+  it('una reserva SIN vallas ocupa el sitio entero: todas las vallas y el grupo', () => {
+    const l = mes([{ campanaId: 'A', desde: '2027-03-01', hasta: '2027-03-15', vallaIds: [] }])
+    const resto = [{ desde: '2027-03-16', hasta: '2027-03-31' }]
+    for (const id of ['v1', 'v2', 'v3']) expect(l.vallas.get(id)).toEqual(resto)
+    expect(l.grupos.get('g1')).toEqual(resto)
+    expect(l.sitio).toEqual(resto)
+  })
+
+  it('una reserva solo de una valla que no se publica (silencio) no ocupa nada de lo publicado', () => {
+    const l = mes([{ campanaId: 'A', desde: '2027-03-01', hasta: '2027-03-31', vallaIds: ['v-silencio'] }])
+    expect(l.sitio).toEqual(todo)
+    expect(l.vallas.get('v1')).toEqual(todo)
   })
 })

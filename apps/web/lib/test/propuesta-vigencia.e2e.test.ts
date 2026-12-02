@@ -186,3 +186,41 @@ describe('las condiciones se COPIAN de la plantilla al crear', () => {
     expect((await fila(p.id)).condiciones).toBeNull()
   })
 })
+
+// CAMBIO-ARTE (dueño, 01/12): «en la cotización se debe de aclarar» el cambio
+// de arte. Dos campos de la propuesta —cuántos cambios incluye y qué cuesta
+// uno adicional, en texto— que viajan a la liga del cliente.
+describe('los cambios de arte de la cotización', () => {
+  const arte = async (id: string) =>
+    (await poolTest().query('select cambios_arte_incluidos, cambio_arte_adicional from propuestas where id = $1', [id])).rows[0]
+
+  it('se guardan, viajan a la liga, y vaciarlos los quita', async () => {
+    const p = await crear(ca, alfa.sitioId)
+    const r = await ca.pedir(`/api/propuestas/${p.id}/`, {
+      metodo: 'PATCH',
+      cuerpo: { cambiosArteIncluidos: 2, cambioArteAdicional: '  4500 + IVA por cambio  ' },
+    })
+    expect(r.status, JSON.stringify(r.datos)).toBe(200)
+    expect(await arte(p.id)).toEqual({ cambios_arte_incluidos: 2, cambio_arte_adicional: '4500 + IVA por cambio' })
+    const pub = await anonimo().pedir(`/api/propuestas/publica/${p.tokenPublico}/`)
+    expect([pub.datos.cambiosArteIncluidos, pub.datos.cambioArteAdicional]).toEqual([2, '4500 + IVA por cambio'])
+
+    await ca.pedir(`/api/propuestas/${p.id}/`, { metodo: 'PATCH', cuerpo: { cambiosArteIncluidos: null, cambioArteAdicional: '   ' } })
+    expect(await arte(p.id)).toEqual({ cambios_arte_incluidos: null, cambio_arte_adicional: null })
+  })
+
+  it('NEGATIVO · fuera de 0–99, con decimales o un texto de más de 200 → 400 y no se guarda', async () => {
+    const p = await crear(ca, alfa.sitioId)
+    for (const cuerpo of [{ cambiosArteIncluidos: 100 }, { cambiosArteIncluidos: -1 }, { cambiosArteIncluidos: 1.5 }, { cambioArteAdicional: 'x'.repeat(201) }]) {
+      expect((await ca.pedir(`/api/propuestas/${p.id}/`, { metodo: 'PATCH', cuerpo })).status, JSON.stringify(cuerpo)).toBe(400)
+    }
+    expect(await arte(p.id)).toEqual({ cambios_arte_incluidos: null, cambio_arte_adicional: null })
+  })
+
+  it('R2 · beta no puede escribirlos en una propuesta de alfa', async () => {
+    const p = await crear(ca, alfa.sitioId)
+    const r = await cb.pedir(`/api/propuestas/${p.id}/`, { metodo: 'PATCH', cuerpo: { cambiosArteIncluidos: 5 } })
+    expect(r.status).toBe(404)
+    expect((await arte(p.id)).cambios_arte_incluidos).toBeNull()
+  })
+})

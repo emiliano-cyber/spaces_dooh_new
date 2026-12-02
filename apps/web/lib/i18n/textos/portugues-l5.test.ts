@@ -113,10 +113,6 @@ export const COGNADOS_PT_L5 = new Set<string>([
   'compartidos.mapa.lib.mapa',                       // "Mapa" (B70, de main)
   'shell.candado.desbloquear',                       // "Desbloquear"
   'shell.confirmar.confirmar',                       // "Confirmar"
-  'cuenta.codigos.verificando',                      // "Verificando…"
-  'cuenta.codigos.copiar',                           // "Copiar"
-  'cuenta.codigos.continuar',                        // "Continuar"
-  'cuenta.codigos.copiados',                         // "Copiados"
   'notificaciones.correo.resumen.vencido.uno',       // "{n} vencido"
   'notificaciones.correo.resumen.vencido.otros',     // "{n} vencidos"
   'notificaciones.contrato.vencido',                 // "Contrato vencido: {contrato}"

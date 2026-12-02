@@ -72,6 +72,9 @@ export async function leerDatosPendientes(campanaId?: string | null): Promise<Da
   ])
 
   const num = (v: unknown) => (v == null ? null : Number(v))
+  // VALLAS-VENTA · las piezas de cada sitio de vallas (26/11), para que el
+  // pendiente diga QUÉ se imprime. Import diferido, como en impresion-repo.
+  const piezas = await (await import('./vallas-campana-repo')).piezasPorCampanaYSitio(ids)
   return {
     campanas: campanas.map((c) => ({
       id: String(c.id),
@@ -92,6 +95,7 @@ export async function leerDatosPendientes(campanaId?: string | null): Promise<Da
       creativos: (Array.isArray(r.creativos) ? r.creativos : [])
         .map((x: any) => String(x?.creatividadId ?? ''))
         .filter(Boolean),
+      ...(piezas.has(`${r.campana_id}:${r.sitio_id}`) ? { vallas: piezas.get(`${r.campana_id}:${r.sitio_id}`) } : {}),
     })),
     creativos: creativos.map((c) => ({
       id: String(c.id),

@@ -3,6 +3,7 @@
 import { toast } from 'sonner'
 import { conteo, plural } from '@/lib/plural'
 import { useIdioma, useTexto } from '@/lib/i18n/contexto'
+import type { ClaveTexto } from '@/lib/i18n/diccionario'
 import { interpolarNodos } from '@/lib/i18n/nodos'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
@@ -72,6 +73,10 @@ import { withTrail } from '@/lib/nav-trail'
 import { AvisoCompetenciaPropuesta } from '@/components/demo/propuestas/AvisoCompetencia'
 import { AvisoMarcaCliente } from '@/components/demo/propuestas/MarcaPropuesta'
 import { DibujarPlanoPropuesta } from '@/components/demo/propuestas/DibujarPlanoPropuesta'
+import { listarVallasApi, ocupacionVallasApi } from '@/lib/data/vallas-api'
+import { useFunciones } from '@/components/demo/shell/FuncionesContext'
+import { tarifaDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS } from '@/lib/vallas/venta'
+import type { Valla, GrupoVallas } from '@/lib/vallas/tipos'
 import { crearPropuestaApi, agregarSitiosPropuestaApi, cambiarEstatusPropuestaApi, aprobarItemPropuestaApi, generarCampanaDesdePropuestaApi, ConfirmacionCeroError, CodigoPendienteApiError } from '@/lib/data/estado-api'
 import {
   UNIDADES,
@@ -841,6 +846,10 @@ function NuevaPropuestaDialog({
     horasDia: string
     roadblock: boolean
     prima: string
+    // VALLAS-VENTA (dueño, 26/11) · null = el SITIO ENTERO a la tarifa del
+    // sitio (lo de siempre); una lista = esas vallas, a la tarifa de
+    // `lib/vallas/venta.ts` (precio único del grupo una_imagen + cada suelta).
+    vallaIds: string[] | null
   }
   const [cfg, setCfg] = useState<Record<string, CfgSitio>>({})
 
@@ -879,6 +888,55 @@ function NuevaPropuestaDialog({
   // Se usa la MISMA función que el servidor (`resolverVolumen`), así que las
   // dos no pueden divergir salvo por los datos; y si divergieran, manda lo que
   // se guardó.
+  // VALLAS-VENTA · las vallas y grupos, para ofrecer vender por valla. Sin
+  // ellas (o sin permiso de inventario) solo se vende el sitio entero, como
+  // siempre: no es un error que deba verse.
+  //
+  // Y solo con la función ENCENDIDA (`VALLAS=1`, 26/11): el dueño pidió que
+  // lo de vallas no sea usable todavía por quien ya usa el sistema. Apagada,
+  // no se leen ni se ofrecen, y la propuesta es exactamente la de antes.
+  const { vallas: vallasEncendidas } = useFunciones()
+  const [vyg, setVyg] = useState<{ vallas: Valla[]; grupos: GrupoVallas[] }>({ vallas: [], grupos: [] })
+  useEffect(() => {
+    if (!vallasEncendidas) return
+    let vivo = true
+    listarVallasApi()
+      .then((r) => {
+        if (vivo) setVyg(r)
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [vallasEncendidas])
+  // VALLAS-VENTA fase 4 · quién ocupa ya cada valla en el periodo de la
+  // propuesta, para no ofrecerla. Solo un aviso de pantalla: lo que manda es
+  // el servidor al generar la campaña (`choqueDeVallas`), que vuelve a mirar.
+  const [ocupVallas, setOcupVallas] = useState<{ sitioId: string; campanaNombre: string; vallaIds?: string[] | null }[]>([])
+  useEffect(() => {
+    if (!vallasEncendidas || !fechaInicio || !fechaFin || fechaFin < fechaInicio) {
+      setOcupVallas([])
+      return
+    }
+    let vivo = true
+    ocupacionVallasApi(fechaInicio, fechaFin)
+      .then((r) => {
+        if (vivo) setOcupVallas(r.ocupaciones)
+      })
+      .catch(() => {
+        if (vivo) setOcupVallas([])
+      })
+    return () => {
+      vivo = false
+    }
+  }, [vallasEncendidas, fechaInicio, fechaFin])
+  const ocupadasDe = (s: any) => vallasOcupadas({ sitioId: s.id, vallas: vyg.vallas, ocupaciones: ocupVallas })
+  const opcionesVallasDe = (s: any) => (vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos }) : [])
+  const ventaVallasDe = (s: any) => {
+    const ids = cfgDe(s).vallaIds
+    return ids ? tarifaDeVallas({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: ids }) : null
+  }
+
   const [escalaVolumen, setEscalaVolumen] = useState<TramoVolumenUI[]>([])
   useEffect(() => {
     let vivo = true
@@ -915,6 +973,7 @@ function NuevaPropuestaDialog({
     franjaId: '',
     tarifaManual: '',
     ...CALC_POR_OMISION,
+    vallaIds: null,
     // v0.12.3 · una pantalla PROPIA no lleva renta: ni autollenada de los campos
     // viejos del sitio, ni costo en el margen de la propuesta.
     ...(({ monto, per, arr }) => ({
@@ -1005,6 +1064,10 @@ function NuevaPropuestaDialog({
   // único que falta es el periodo.
   const tarifaBaseDe = (s: any): { tarifa: number; calculable: boolean } => {
     const c = cfgDe(s)
+    // VALLAS-VENTA · la MISMA `tarifaDeVallas` con la que el servidor la
+    // comprueba. Sin vallas elegidas todavía, no hay tarifa.
+    const venta = ventaVallasDe(s)
+    if (venta) return venta.ok ? { tarifa: venta.tarifa, calculable: venta.calculable } : { tarifa: 0, calculable: false }
     if (!usaCalcDe(s)) return tarifaCalculadaDe(s, c.unidad, c.franjaId)
     const total = Number(s.totalSpots ?? 0)
     const loop = loopDeLaLinea({
@@ -1117,7 +1180,7 @@ function NuevaPropuestaDialog({
 
   const setCfgSitio = (id: string, patch: Partial<CfgSitio>) => {
     const s = (sitios ?? []).find((x) => x.id === id)
-    const base = s ? cfgDe(s) : { unidad: 'mensual' as Unidad, cantidadManual: 1, spotsPorDia: '', rentaMonto: '', rentaPeriodicidad: 'MENSUAL', rentaArrendadorId: '', franjaId: '', tarifaManual: '', ...CALC_POR_OMISION }
+    const base = s ? cfgDe(s) : { unidad: 'mensual' as Unidad, cantidadManual: 1, spotsPorDia: '', rentaMonto: '', rentaPeriodicidad: 'MENSUAL', rentaArrendadorId: '', franjaId: '', tarifaManual: '', ...CALC_POR_OMISION, vallaIds: null }
     // H1 · cambiar la unidad o encender la calculadora quita (o vuelve a
     // montar) el campo de la cantidad. Lo ilegible que tuviera se descarta y
     // vale la última cantidad buena: si no, el campo nuevo pintaría «NaN» y
@@ -1149,6 +1212,8 @@ function NuevaPropuestaDialog({
         espacios: it.espaciosComprados != null ? String(it.espaciosComprados) : '',
         horasDia: it.horasDia != null ? String(it.horasDia) : '',
         roadblock: !!it.roadblock,
+        // VALLAS-VENTA · las mismas vallas de la original (a la tarifa de hoy).
+        vallaIds: it.vallaIds?.length ? it.vallaIds : null,
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1238,7 +1303,14 @@ function NuevaPropuestaDialog({
     }
     return null
   })()
-  const errFormulario = errComision ?? errDuracion ?? errFechas ?? errCalculadora ?? errCifras
+  const errVallas = (() => {
+    for (const s of seleccionados) {
+      const v = ventaVallasDe(s)
+      if (v && !v.ok) return t(`propuestas.alta.vallas.error.${v.problema}` as ClaveTexto, { sitio: s.nombre, numero: v.numero ?? '' })
+    }
+    return null
+  })()
+  const errFormulario = errComision ?? errDuracion ?? errFechas ?? errCalculadora ?? errCifras ?? errVallas
 
   // OBLIG-01 · los obligatorios son los del servidor (`crearSchema`,
   // propuestas-controller.ts:143-157): nombre, las dos fechas y al menos un
@@ -1299,6 +1371,8 @@ function NuevaPropuestaDialog({
             rentaMonto: renta > 0 ? renta : null,
             rentaPeriodicidad: renta > 0 ? c.rentaPeriodicidad : null,
             rentaArrendadorId: renta > 0 && c.rentaArrendadorId ? c.rentaArrendadorId : null,
+            // VALLAS-VENTA · las vallas elegidas; sin ellas, el sitio entero.
+            vallaIds: c.vallaIds?.length ? c.vallaIds : null,
           }
         })
       // PROP-COMPLETA · agregar: solo las líneas, con el periodo de la propuesta
@@ -1652,10 +1726,47 @@ function NuevaPropuestaDialog({
                 return (
                   <div key={s.id} className="flex flex-wrap items-center gap-2 border-b border-border pb-2 text-[12px] last:border-0 last:pb-0">
                     <span className="min-w-0 flex-1 truncate font-medium text-ink">{s.nombre}</span>
+                    {c.vallaIds && (
+                      <ListaVallasVenta
+                        opciones={opcionesVallasDe(s)}
+                        ocupadas={ocupadasDe(s)}
+                        elegidas={c.vallaIds}
+                        alCambiar={(ids) => setCfgSitio(s.id, { vallaIds: ids })}
+                        idioma={idioma}
+                      />
+                    )}
+                    {/* VALLAS-VENTA · qué se vende de un sitio con vallas:
+                        el sitio entero (lo de siempre) o vallas elegidas. */}
+                    {opcionesVallasDe(s).length > 0 && (
+                      <select
+                        className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
+                        value={c.vallaIds ? 'vallas' : 'sitio'}
+                        aria-label={t('propuestas.alta.vallas.que', { sitio: s.nombre })}
+                        // Las vallas se venden por mes y sin franja; un precio
+                        // manual puesto para otra cosa no vale aquí.
+                        onChange={(e) =>
+                          setCfgSitio(
+                            s.id,
+                            e.target.value === 'vallas'
+                              ? { vallaIds: [], unidad: UNIDAD_VALLAS as Unidad, franjaId: '', tarifaManual: '', manual: false }
+                              : { vallaIds: null, tarifaManual: '' },
+                          )
+                        }
+                      >
+                        <option value="sitio">{t('propuestas.alta.vallas.sitio-entero')}</option>
+                        <option value="vallas">{t('propuestas.alta.vallas.elegir')}</option>
+                      </select>
+                    )}
+                    {!c.vallaIds && ocupadasDe(s).size > 0 && (
+                      <p className="order-last basis-full text-[11px] text-warning">
+                        {t('propuestas.alta.vallas.sitio-ocupado', { campanas: [...new Set(ocupadasDe(s).values())].join(', ') })}
+                      </p>
+                    )}
                     {/* Unidad (de las modalidades publicadas del sitio) */}
                     <select
                       className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
-                      value={c.unidad}
+                      disabled={!!c.vallaIds}
+                      value={c.vallaIds ? UNIDAD_VALLAS : c.unidad}
                       // Cambiar la unidad cambia la tarifa calculada: un precio
                       // manual puesto para «mensual» no vale para «spot».
                       onChange={(e) => setCfgSitio(s.id, { unidad: e.target.value as Unidad, tarifaManual: '' })}
@@ -1671,7 +1782,7 @@ function NuevaPropuestaDialog({
                         tiene exactamente la misma forma que antes de que esto
                         existiera (invariante 1). «Todo el día» es la opción por
                         omisión y no un hueco: es lo que se ha vendido siempre. */}
-                    {franjas.length > 0 && (
+                    {franjas.length > 0 && !c.vallaIds && (
                       <select
                         className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
                         value={c.franjaId}
@@ -2252,5 +2363,63 @@ function FunnelRow({ label, n, bar }: { label: string; n: number; bar: React.Rea
       <span className="flex-1">{bar}</span>
       <span className="demo-num w-8 shrink-0 text-right text-[12px] font-medium text-ink">{n}</span>
     </div>
+  )
+}
+
+/**
+ * VALLAS-VENTA (dueño, 26/11) · las vallas que se pueden vender de un sitio,
+ * en el orden de la pared: un grupo de una sola imagen es UNA casilla con su
+ * precio único; cada valla suelta, la suya con su tarifa. Va en su propio
+ * renglón (`basis-full`) dentro de la fila del sitio.
+ */
+function ListaVallasVenta({
+  opciones,
+  ocupadas,
+  elegidas,
+  alCambiar,
+  idioma,
+}: {
+  opciones: ReturnType<typeof opcionesDeVenta>
+  /** Fase 4 · valla → campaña que ya la ocupa en esas fechas. */
+  ocupadas: Map<string, string>
+  elegidas: string[]
+  alCambiar: (ids: string[]) => void
+  idioma: Idioma
+}) {
+  const { t } = useIdioma()
+  const set = new Set(elegidas)
+  const idsDe = (o: (typeof opciones)[number]) => (o.tipo === 'grupo' ? o.vallaIds : [o.vallaId])
+  return (
+    <fieldset className="order-last basis-full rounded border border-border bg-surface-2 p-2">
+      <legend className="px-1 text-[11px] text-muted">{t('propuestas.alta.vallas.cuales')}</legend>
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {opciones.map((o) => {
+          const ids = idsDe(o)
+          const marcada = ids.every((id) => set.has(id))
+          // Fase 4 · ocupada por otra campaña: no se ofrece. Si ya estaba
+          // marcada (cambiaron las fechas), se deja desmarcar y se avisa.
+          const ocupa = ids.map((id) => ocupadas.get(id)).find(Boolean)
+          return (
+            <label key={ids.join('+')} className={`inline-flex items-center gap-1.5 text-[12px] ${ocupa ? (marcada ? 'text-danger' : 'text-muted') : 'text-ink'}`}>
+              <input
+                type="checkbox"
+                checked={marcada}
+                disabled={!!ocupa && !marcada}
+                onChange={(e) => {
+                  const resto = elegidas.filter((id) => !ids.includes(id))
+                  alCambiar(e.target.checked ? [...resto, ...ids] : resto)
+                }}
+              />
+              <span className="demo-num">{o.numero}</span>
+              {o.tipo === 'grupo' && <span className="text-muted">{t('propuestas.alta.vallas.grupo', { n: o.vallaIds.length })}</span>}
+              <span className="demo-num text-muted">
+                {o.tarifa != null ? t('propuestas.alta.vallas.al-mes', { monto: formatMonto(o.tarifa, idioma) }) : t('propuestas.alta.vallas.sin-tarifa')}
+              </span>
+              {ocupa && <span>{t('propuestas.alta.vallas.ocupada', { campana: ocupa })}</span>}
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }

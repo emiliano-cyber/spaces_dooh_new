@@ -1,7 +1,7 @@
 ---
 tipo: referencia
 estado: verificado
-actualizado: 2026-11-20
+actualizado: 2026-11-26
 tags: [backend, api, endpoints]
 archivos:
   - apps/web/app/api/
@@ -10,12 +10,11 @@ archivos:
   - apps/web/lib/server/cambios.ts
   - apps/web/lib/server/actualizaciones-repo.ts
   - apps/web/app/api/novedades/route.ts
+  - apps/web/app/api/campanas/[id]/vallas/route.ts
   - apps/web/app/api/tickets/route.ts
   - apps/web/lib/server/tickets-controller.ts
   - apps/web/lib/server/tickets-repo.ts
   - apps/web/lib/server/flota.ts
-  - apps/web/app/api/auth/codigo/route.ts
-  - apps/web/app/api/perfil/codigos-recuperacion/route.ts
   - apps/web/app/api/perfil/idioma/route.ts
   - apps/web/app/api/perfil/avisos/route.ts
   - apps/web/app/api/space-eyes/campanas/excel/route.ts
@@ -48,6 +47,10 @@ archivos:
 
 # API — los 159 endpoints (medidos el 2026-10-29 con `recuentos.mjs`)
 
+> **2026-11-26 · 193 (rama `feat/vallas-venta-campana`, venta por valla fase 3):**
+> `GET·PUT /api/campanas/[id]/vallas`, las vallas de cada reserva de la campaña y
+> qué imagen va en cada una. Medido con `recuentos.mjs`.
+>
 > **2026-11-20 · 189 (las dos ramas del 20/11 juntas en `integra/18-11`):** ver las dos entradas de abajo.
 >
 > **2026-11-20 · 188 (rama `feat/vallas-plano-por-sitio`):** `GET
@@ -187,13 +190,13 @@ Todos son Route Handlers de Next (`app/api/**/route.ts`), servidos bajo el
 | GET | `/api/auth/google/callback` | PÚBLICO | Canjea código, abre sesión |
 | POST | `/api/signup` | PÚBLICO | 503 salvo `AUTOREGISTRO=1` (fail-closed desde el 14/08; se lee al arrancar, no en el build) |
 | POST | `/api/bootstrap` | PÚBLICO | **De un solo uso.** 404 —nunca 401— si falta `BOOTSTRAP_TOKEN`, si no coincide, si `tenants` ya tiene algo o si se pasa de 10/h por IP. 201 solo con los tres cerrojos abiertos. **Desde el 02/11 (ADR 0048) el cuerpo admite `moneda: 'MXN' | 'USD'`** —la de la instancia, para siempre; sin ella MXN; cualquier otra, 400 sin crear nada (`lib/server/moneda-alta.ts`) |
-| POST | `/api/auth/codigo` | PÚBLICO | (05/10) Entrar con un **código de recuperación** (ADR 0028). Sin correo: el código identifica al usuario. **5/15min por IP**, más estricto que el login; la sesión se abre como `password`, no `google`. No está en la lista de exentos de CSRF, pero quien llega aquí no trae cookie de sesión y el middleware solo exige CSRF si la hay (`middleware.ts:134-135`) |
+| ~~POST~~ | ~~`/api/auth/codigo`~~ | — | **Retirada el 26/11** ([ADR 0053](../../docs/adr/0053-sin-codigos-de-recuperacion-y-el-dueno-con-contrasena.md)): ya no hay códigos de recuperación; quien pierde el acceso usa `/api/auth/forgot` |
 | PATCH | `/api/perfil` | usuarioActual | Exige `passwordActual` |
 | GET | `/api/perfil/idioma` | usuarioActual | (03/11, IDIOMA-USUARIO) `{ preferido, disponibles }`: la preferencia de idioma de la interfaz de la PROPIA cuenta (`null` = sigue al navegador; un idioma apagado se lee como `null`) y los idiomas encendidos |
 | GET | `/api/perfil/avisos` | usuarioActual | (12/11, AVISOS-CANAL) `{ tipos, activos, telefono, canales }`: qué avisos quiere la PROPIA cuenta por correo, su teléfono de WhatsApp y si cada canal está configurado (`whatsapp` siempre `sembrado`). Ver [[02-Backend/avisos-por-canal]] |
 | PUT | `/api/perfil/avisos` | usuarioActual (+ CSRF del middleware) | (12/11) `{ activos: [{tipo, canal}], telefono }`. Deja las preferencias **exactamente** como vienen (lo que falta se apaga). WhatsApp → 400 mientras esté sembrado; teléfono sin código de país → 400. El id sale de la sesión, nunca del cuerpo |
 | PUT | `/api/perfil/idioma` | usuarioActual (+ CSRF del middleware) | (03/11) `{ idioma: 'es'\|'en'\|'it'\|'navegador'\|null }`. Solo idiomas **encendidos** (400 si no). El id sale de la sesión, nunca del cuerpo. Deja la cookie `spaces_idioma_cuenta` de esta sesión al día (o la borra con `null`) para que la siguiente petición salga ya en ese idioma. Ver [[03-Frontend/idiomas-es-en]] |
-| POST | `/api/perfil/codigos-recuperacion` | usuarioActual; el **segundo** lote, además **REAUTH** | (05/10) Genera el lote y lo devuelve en claro **una vez** (`no-store`); `?ya=1` confirma que se guardaron. Resuelve con `usuarioActual()` y no con `exigir()` porque es la **salida** del corte de `exigir()` (`auth.ts:230-237`). Regenerar invalida los anteriores y va por `exigirReautenticacionSiempre()` |
+| ~~POST~~ | ~~`/api/perfil/codigos-recuperacion`~~ | — | **Retirada el 26/11** (ADR 0053) |
 | GET | `/api/permisos` | exigir | |
 | GET | `/api/admin/permisos-matriz` | exigir | |
 
@@ -270,7 +273,7 @@ en `:230-237`) y **no** puede condicionarse a que la ruta
 | POST | `/api/licencias` · PATCH·DELETE `/api/licencias/[id]` | exigir |
 | PATCH | `/api/sitios/[id]/modalidades` | (05/10) **SENSIBLE** `inventario:crear` — tarifas por unidad de venta; ruta aparte porque `sitio_modalidades.tarifa_publicada` es el mismo dinero que `sitios.tarifa_publicada` |
 | GET · PATCH | `/api/sitios/[id]/rejilla` | (05/10) `inventario:ver` · **SENSIBLE** `inventario:crear` — la rejilla franja×temporada de la pantalla, [[rejilla-franja-y-temporada]] |
-| GET | `/api/vallas/ocupacion?desde&hasta` | (20/11) `inventario:ver` — para el plano de las vallas: `{ desde, hasta, ocupaciones: [{ sitioId, marca, campanaId, campanaNombre, inicio, fin }] }`, POR SITIO (las reservas son por sitio) y con el mismo criterio que `POST /api/vallas/verificar` (no cancelada, tentativa sin caducar, solape inclusivo, solo sitios con vallas activas). Fechas obligatorias, reales y en orden, o 400. Ver [[vallas]] |
+| GET | `/api/vallas/ocupacion?desde&hasta` | (20/11) `inventario:ver` — para el plano de las vallas: `{ desde, hasta, ocupaciones: [{ sitioId, marca, campanaId, campanaNombre, inicio, fin, vallaIds? }] }`, POR SITIO; desde el 26/11 (fase 3) con `vallaIds` cuando la reserva sabe sus vallas (sin el campo = todo el sitio) y con el mismo criterio que `POST /api/vallas/verificar` (no cancelada, tentativa sin caducar, solape inclusivo, solo sitios con vallas activas). Fechas obligatorias, reales y en orden, o 400. Ver [[vallas]] |
 | PUT | `/api/vallas/orden` | (24/11) `inventario:crear` — mover con flechas desde el plano: `{ vallaIds }` = la fila ENTERA de un sitio y una cara, de izquierda a derecha, con cada grupo junto; escribe `posicion` 1..n en todas. Si no es la fila completa, mezcla filas, parte un grupo o trae una ajena, 400. Ver [[vallas]] |
 | GET·POST | `/api/energia/consumos` | (05/10) `operaciones:ver` · `operaciones:crear` — [[energia-consumos]] |
 | DELETE | `/api/energia/consumos/[id]` | (05/10) `operaciones:aprobar` |
@@ -323,6 +326,7 @@ en `:230-237`) y **no** puede condicionarse a que la ruta
 | GET | `/api/creativos/[id]/arte` | `comercial:ver`, o `imprenta:ver` si la campaña del creativo tiene orden de impresión (17/11) |
 | POST | `/api/campanas/[id]/confirmar` | exigir |
 | POST | `/api/campanas/[id]/contrato` | exigir |
+| GET·PUT | `/api/campanas/[id]/vallas` | (26/11, venta por valla fase 3) Solo con `VALLAS=1` (si no, 404). GET `comercial:ver`: `{ reservas: [{ reservaId, sitioId, sitioNombre, vallas: [{ vallaId, numero, grupoId, grupoNumero, grupoModo, creatividadId }] }], creativos }` · PUT `comercial:crear`, `{ reservaId, vallaId, creatividadId | null }`: la imagen de esa valla, o de todo su grupo si es de una sola imagen. Reserva ajena o valla fuera de la reserva → 404; creativo de otra campaña → 400. Ver [[vallas]] |
 | GET·POST | `/api/campanas/[id]/extender` | GET `comercial:ver` (las extensiones con su contrato) · POST `comercial:crear`, `{ fechaFin, contratoUrl }`: sin el contrato firmado de la extensión, 422 (EXT-CONTRATO, 29/10); ver [[comercial-propuestas-campanas]] |
 | POST | `/api/campanas/[id]/oc` | exigir |
 | POST | `/api/campanas/[id]/validar` | `comercial:crear` **y** rol Dueño o Administrador (`puedeAprobarEnCampana`, 18/11): cualquier otro rol, 403; ver [[comercial-propuestas-campanas]] |
@@ -396,11 +400,14 @@ agrupa las cuatro pantallas en `lib/modulos.ts:77-83`.
 | POST | `/api/ot/[id]/cerrar` | exigir |
 | PATCH | `/api/ot/[id]/costo` | exigirCambioSensible (`operaciones.costear`) · **409** si la OT está `COMPLETADA` (desde el 08/10; de otra organización, 404) — [[costo-real-de-ot]] |
 | PATCH | `/api/ot/[id]/checklist` | exigir (`operaciones.crear`) — un punto por petición, 2026-09-30 |
-| GET·POST | `/api/impresion` · PATCH `/api/impresion/[id]` | exigir — (20/11, FLUJO-CREA) el `POST` acepta `fechaEspecial` (`YYYY-MM-DD` que exista; si no → 400 «Fecha inválida») y un `sitioId` de otra organización → 400 «Sitio no encontrado». Las órdenes traen `fechaEspecial` |
-| GET | `/api/impresion/pendientes` | exigir `imprenta.ver` — (20/11, FLUJO-CREA) sitios **fijos** con creativo aprobado y sin orden de impresión («Por mandar a impresión»), derivados sin tabla (`lib/pendientes-creativo.ts`). Capas `pendientes-creativo-controller.ts` → `pendientes-creativo-repo.ts` |
+| GET·POST | `/api/impresion` · PATCH `/api/impresion/[id]` | exigir — (20/11, FLUJO-CREA) el `POST` acepta `fechaEspecial` (`YYYY-MM-DD` que exista; si no → 400 «Fecha inválida») y un `sitioId` de otra organización → 400 «Sitio no encontrado». Las órdenes traen `fechaEspecial`. (26/11, venta por valla fase 4) Con `VALLAS=1`, la orden de un sitio cuya reserva sabe sus vallas trae `vallas: [{ numero, vallas, ancho, alto, creativoId, creativoNombre }]` (el grupo de una sola imagen, UNA pieza); sin eso, el campo no viaja |
+| GET | `/api/impresion/pendientes` | exigir `imprenta.ver` — (20/11, FLUJO-CREA) sitios **fijos** con creativo aprobado y sin orden de impresión («Por mandar a impresión»), derivados sin tabla (`lib/pendientes-creativo.ts`). Capas `pendientes-creativo-controller.ts` → `pendientes-creativo-repo.ts`. (26/11) Con `VALLAS=1`, el pendiente de un sitio de vallas trae las mismas `vallas` (piezas) que la orden |
 | GET | `/api/creativos/pendientes` | exigir `comercial.ver` — (20/11, FLUJO-CREA) la «tarea 1» completa: `POR_APROBAR` (con origen CLIENTE/INTERNO), `IMPRIMIR` y `PROGRAMAR` |
 | PATCH | `/api/impresion/[id]/fecha-especial` | exigir `imprenta.crear` — (20/11, FLUJO-CREA) `{ fechaEspecial: 'YYYY-MM-DD' \| null }`: la fecha requerida, que manda sobre el inicio de la campaña en la cola. Fecha que no existe → 400; id no uuid, ajeno o inexistente → 404 |
+| PATCH | `/api/impresion/[id]/encuadre` | exigir `imprenta.crear` — (01/12, VALLAS-ENCUADRE) `{ encuadreVallas: {...} }`: qué pedazo de la imagen va en cada valla. Se sanea antes de guardar (`lib/vallas/encuadre.ts`); `{}` vuelve al corte de siempre; sin la clave → 400; id no uuid, ajeno o inexistente → 404 |
 | PATCH | `/api/impresion/[id]/prueba-color` | exigir |
+| GET·POST | `/api/campanas/[id]/cambios-arte` | GET `comercial.ver` → `{ cambios, historial }`: las fechas de cambio de arte y qué estuvo al aire de cada creativo. POST `comercial.crear` `{ fecha, nota? }` → 201; fecha que no existe → 400; campaña ajena → 404 (01/12, CAMBIO-ARTE) |
+| PATCH·DELETE | `/api/campanas/[id]/cambios-arte/[cambioId]` | `comercial.crear` — PATCH `{ hecho: boolean }` marca hecho o reabre; DELETE lo quita; ajeno o inexistente → 404 (01/12, CAMBIO-ARTE) |
 | PATCH | `/api/impresion/[id]/imprenta` | exigir `imprenta.crear` — (19/11, IMP-REQ) `{ imprentaId \| null }`: la imprenta que imprime la orden. Ajena o dada de baja → 400; id no uuid → 404 |
 | GET·POST | `/api/imprentas` · PATCH `/api/imprentas/[id]` | exigir `imprenta.ver` / `imprenta.crear` — (19/11, IMP-REQ) proveedores de impresión con sus requisitos de arte (`{ nombre, requisitos?, activo? }`, zod `.strict()`); nombre repetido en la organización → 409; **sin DELETE** (baja lógica). Capas `imprentas-controller.ts` → `imprentas-repo.ts`. El alta de `POST /api/impresion` acepta `imprentaId` |
 

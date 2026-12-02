@@ -63,7 +63,7 @@ export async function leerVallasDePropuestaPorToken(token: string): Promise<Vall
         where s.tenant_id = $2
      ),
      val as (
-       select v.id, v.sitio_id, v.numero, v.cara, v.ancho_m, v.alto_m, v.grupo_id, v.posicion, v.dobla
+       select v.id, v.sitio_id, v.numero, v.cara, v.ancho_m, v.alto_m, v.grupo_id, v.posicion, v.dobla, v.silencio
          from vallas v
          join sit on sit.id = v.sitio_id
         where v.tenant_id = $2
@@ -87,7 +87,7 @@ export async function leerVallasDePropuestaPorToken(token: string): Promise<Vall
             (select json_agg(json_build_object(
                       'id', id, 'sitioId', sitio_id, 'numero', numero, 'cara', cara,
                       'ancho', ancho_m, 'alto', alto_m, 'grupoId', grupo_id,
-                      'posicion', posicion, 'dobla', dobla) order by upper(numero)) from val) as vallas,
+                      'posicion', posicion, 'dobla', dobla, 'silencio', silencio) order by upper(numero)) from val) as vallas,
             (select json_agg(json_build_object(
                       'id', id, 'numero', numero, 'nombre', nombre, 'modo', modo,
                       'sigueFuera', sigue_fuera) order by upper(numero)) from gru) as grupos`,

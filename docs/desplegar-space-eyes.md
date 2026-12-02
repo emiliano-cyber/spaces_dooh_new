@@ -5,6 +5,12 @@ Escrito el 18-nov-2026 contra la rama `fix/space-eyes-fotos-rapidas`, punta
 despliegue de g500 está comprobado el 2-nov-2026 subiendo la 0.16.24-local, y
 lo marco donde toca.
 
+**Al día el 1-dic-2026.** Lo que entró después del 18-nov son tres cosas, las
+tres **sin migración**: los avisos falsos de pantalla apagada (§3 quinquies),
+el día del sitio (§3 sexies) y el panel de operación reordenado (§3 septies).
+La del día del sitio toca también `apps/web`, así que esta vez los dos
+despliegues van juntos de verdad.
+
 ## Lo primero, porque decide todo lo demás
 
 **Esto son DOS despliegues, no uno.**
@@ -62,7 +68,7 @@ Tres cosas que cuestan una hora si no se saben:
 **Si solo se cambia `EYES_IMAGEN` y no se corre el guion**, el despliegue ocurre
 igual, pero a las **4:27 AM** por cron, sin nadie mirando. Mejor correrlo.
 
-## 3 · Las migraciones: 031, 032 y 033
+## 3 · Las migraciones: 031 a 036
 
 **En las instancias se aplican solas.** `update-eyes.sh` las corre con la imagen
 NUEVA, en un contenedor desechable, **antes** de cambiar de versión; si una
@@ -72,12 +78,108 @@ mano.
 En el **`:4000` de producción sí van a mano**: ahí no corre ese guion.
 
 ```
-031_avisos_por_correo.sql     avisos por correo
-032_foto_al_recuperar.sql     la foto cuando una persona marca la falla
-033_creativo_por_dia.sql      la auditoría diaria de creativos
+031_avisos_por_correo.sql        avisos por correo
+032_foto_al_recuperar.sql        la foto cuando una persona marca la falla
+033_creativo_por_dia.sql         la auditoría diaria de creativos
+034_foto_de_que_creativo.sql     qué creativo enseña cada foto
+035_creativo_de_que_campana.sql  de qué campaña es cada creativo
+036_bitacora_de_pasadas.sql      cuántas veces salió cada uno y a qué hora
 ```
 
 La tabla de control es **`_migrations`**, no `migrations`.
+
+**La 036 sigue siendo la última.** Lo que entró después no toca el esquema.
+
+### Después de la 034: etiquetar las fotos de antes (opcional)
+
+La 034 hace que **cada foto nueva** quede marcada con el creativo que enseña, y
+eso es lo que permite juntar los comprobantes de una campaña de un clic. Las
+fotos **anteriores** quedan sin marcar, que es la verdad: nadie miró qué
+enseñaban. El reconocimiento hacia atrás va aparte, **equipo por equipo**:
+
+```
+# Primero en ENSAYO: no escribe nada, solo dice cuántas reconocería.
+docker compose -p space-eyes exec api node dist/etiquetar-fotos.js <device_id> --tope=200
+
+# Y si el resultado convence:
+docker compose -p space-eyes exec api node dist/etiquetar-fotos.js <device_id> --tope=200 --aplicar
+```
+
+**Va despacio a propósito**: hay que decodificar y enderezar cada JPEG, y
+medido en la instancia local sale a **varios segundos por foto**. Con 3 000
+fotos son horas. Por eso lleva `--tope` y se corre por equipo, fuera de las
+horas de más subidas. No estorba a nada: si se corta a la mitad, lo etiquetado
+se queda etiquetado y se puede seguir otro día.
+
+Lo que **no** hace es registrar creativos que no estén ya en el catálogo. En
+vivo sí los registra -ahí la foto acaba de llegar y se sabe de cuándo es-, pero
+en lote, sobre meses de historia, llenaría el catálogo de anuncios que ya no
+existen con fecha de hoy.
+
+**Antes de correrlo, el equipo necesita la pantalla marcada.** Sin las esquinas
+no se puede enderezar nada y no hay nada que comparar; el guion lo comprueba y
+se planta en vez de pasarse horas para decir «ilegibles».
+
+### Después de la 035: de quién es cada creativo (recomendado)
+
+Esto es lo que pone nombre a los anuncios **sin que nadie teclee nada y sin
+costar un peso**: compara cada creativo del catálogo con la creatividad que
+Operaciones ya subió para su campaña. Mismo normalizador, misma huella de 256
+bits, cero llamadas a internet.
+
+```
+# Toda la flota, en ENSAYO:
+docker compose -p space-eyes exec api node dist/identificar-creativos.js
+
+# Un solo equipo:
+docker compose -p space-eyes exec api node dist/identificar-creativos.js <device_id>
+
+# Y cuando el resultado convenza:
+docker compose -p space-eyes exec api node dist/identificar-creativos.js --aplicar
+```
+
+Va rápido: compara huellas ya calculadas, no vuelve a leer fotos. En vivo cada
+creativo nuevo se identifica solo al registrarse, así que esto solo hace falta
+**una vez** para el catálogo que ya existe, y después de que Operaciones suba
+campañas nuevas (lo que ya se había visto en pantalla queda identificado hacia
+atrás).
+
+Medido el 25-nov-2026 en el ensayo local: 43 de 324 creativos casaron, a 0-10
+bits; los 281 restantes son de un sitio sin campañas registradas y se quedan
+sin identificar, que es la respuesta correcta. El umbral está deliberadamente
+corto (20 bits, contra los 24 de tolerancia normal): lo dudoso se deja sin
+nombre, porque un anunciante equivocado en un comprobante es peor que
+ninguno.
+
+## 3 bis · Lo que cambia de comportamiento con la 034
+
+Dos cosas que conviene saber ANTES de desplegar, porque se notan solas:
+
+1. **El catálogo de creativos va a crecer.** Hasta ahora un anuncio solo
+   entraba si el equipo lo detectaba por esquinas (ORB), y con programática
+   -Hivestack- eso se pierde casi siempre. Ahora el servidor mira también las
+   fotos por horario y registra lo que no conocía, marcándolo como
+   `descubierto='servidor'`. En un sitio con programática eso pueden ser
+   decenas al día: no es un error, es lo que ya estaba pasando en la pantalla
+   y no se contaba. Hay un freno de 100 al día por equipo, y si se alcanza lo
+   dice en el registro del equipo: eso sí es señal de que algo está mal
+   (cámara movida, encuadre perdido).
+
+2. **No cuesta datos móviles.** Ni una foto más: todo sale de las que ya
+   llegaban. Lo que cuesta es CPU del droplet en cada subida, y no es nueva:
+   el servidor ya enderezaba cada foto para decidir si tocaba refoto.
+
+## 3 ter · Lo que cambia de comportamiento con la 035
+
+**El número de fotos de una campaña va a subir.** Hasta ahora eran solo las que
+se pidieron PARA ella; ahora también cuentan todas en las que salió su anuncio,
+aunque la foto fuera por horario. Eso es exactamente lo que se pidió -«en fotos
+programadas sale un creativo de la campaña»- y es el número que aparece en la
+tarjeta y al que lleva el enlace, así que los dos dicen lo mismo.
+
+Ese número solo crece para las fotos que estén **etiquetadas** (034). Las
+viejas no lo están hasta que se corra `etiquetar-fotos`, así que en los
+primeros días la cuenta subirá poco a poco.
 
 ## 4 · El agente de Raspberry
 
@@ -86,9 +188,18 @@ corresponde al paquete que hay. El de la rama sí:
 
 ```
 space-eye/pi-agent/dist/space-eye-pi-agent.tar.gz
-    versión 0.7.11 · 742 843 bytes
-    sha256 69d92200faf01ff81554955b283e8835716fa346f08b857f18509350c80acf80
+    versión 0.7.12 · 746 564 bytes
+    sha256 ab7d3c927ae4df2f332193b3ad7d25888222a34c28e278f1f84bf413d91ed5b9
 ```
+
+**El paquete viaja EN LA RAMA y la imagen lo mete dentro**
+(`Dockerfile.instancia:39` lo copia a `/app/agentes/`). Si alguien cambia el
+código del agente y no vuelve a correr `npm run empaquetar` en `pi-agent/`, la
+rama sigue llevando el paquete anterior y se construye una imagen con el agente
+viejo: el cambio no llega a ninguna Raspberry y nada avisa, porque el build no
+falla. Al tocar `pi-agent/`, los tres pasos van juntos: subir la versión en
+`package.json` **y** en `src/index.js` (el empaquetador se planta si no
+coinciden), empaquetar, y commitear `dist/`.
 
 Se copian los dos al `frontend/public/` del servidor, el **manifiesto al final**:
 
@@ -103,6 +214,220 @@ Esta versión lleva el arreglo de la cámara movida. **En los teléfonos ese mis
 arreglo no entra**: necesita APK, y las que hay están en la calle. Por eso el
 servidor lleva su propio filtro.
 
+## 3 quater · Lo que cambia de comportamiento con la 036
+
+**El equipo empieza a contar las veces, no solo a decir qué vio.** Hasta ahora
+reportaba las huellas reconocidas como un conjunto, así que doce apariciones
+dentro de una vuelta de cinco minutos se guardaban como una. Desde la 036 la
+Raspberry cuenta cada mirada, la mete en su hora, y al cambiar el día manda un
+cierre con su total.
+
+**Los teléfonos no mandan nada de esto y no lo van a mandar**: su APK ya está
+en la calle. Esos equipos conservan la resolución que tenían -la vuelta- y
+siguen dentro de la auditoría; cada fila declara con qué vara se midió
+(`medida` = `vuelta` o `vistazo`) y de dónde salió la hora (`zona` = `equipo` o
+`servidor`). Un reporte que mezcle las dos sin decirlo es un reporte que no se
+puede defender, así que la vara de un periodo es la **peor** de sus días.
+
+**Esto no son reproducciones.** Una cámara que mira cada tantos segundos puede
+decir en cuántas de SUS MIRADAS estaba el anuncio, no cuántas veces lo sacó el
+reproductor. Por eso ningún número sale sin su denominador y la palabra no
+aparece en el código.
+
+**El cierre es una suma de comprobación.** El equipo manda el total del día; lo
+que no cuadre con lo que fue llegando queda en `device_dias.perdidos`. En el
+registro sale como:
+
+```
+[auditoria] equipo 900000022 cerro 2026-11-26 con 14 miradas que nunca
+            llegaron (guardadas 1826)
+```
+
+Un día con huecos sigue sirviendo; lo que no puede es no saberse.
+
+**La pantalla sale el primer día con la historia que ya hay.** La auditoría se
+ve en dos sitios: la pestaña «Auditoría» de cada equipo y el desplegable
+«Dónde y cuándo salió» de cada tarjeta de campaña, las dos por el pasamanos
+(`/api/devices/:id/auditoria` y `/api/campaigns/:id/auditoria`).
+
+Lo que enseña el primer día NO es una pantalla vacía. `device_dias` -las
+miradas- nace con la 036 y empieza de cero, pero la 033 lleva meses guardando
+los recorridos de cada día, y el reporte se apoya en las DOS tablas: un equipo
+con historia aparece con sus recorridos desde el minuto uno y sus miradas van
+entrando a partir del despliegue. El titular cambia solo -«1 277 recorridos»
+mientras no haya miradas, «1 840 miradas» cuando las haya- y el sello dice con
+qué vara se midió cada día.
+
+**Comprobarlo despues de desplegar:**
+
+```
+docker exec -it <contenedor> node dist/prueba-auditoria.js
+```
+
+Solo lee. Avisa si algun equipo con historia saldria «sin nada medido», si
+algun anuncio aparece mas veces que recorridos tuvo el dia, y si la cuenta de
+una campana se pasa de los recorridos de su pantalla. Tambien dice si esa
+ultima comprobacion pudo fallar con los datos que miro: donde ninguna campana
+tiene dos artes en la misma pantalla, sale verde aunque el codigo este roto, y
+mas vale saberlo que leer un «ok» como una garantia.
+
+## 3 quinquies · Una pantalla que está pasando anuncios no está apagada
+
+**No lleva migración ni cambia nada en los equipos. Es solo el servidor.**
+
+Lo que pasó en g500 el 29-nov: PATRIOTISMO avisó «pantalla apagada» a las
+15:19, y no era. Se había apagado **un módulo**. Abriendo la foto de prueba de
+las 17 `pantalla_apagada` por vuelta que hay en el sitio, **9 de 17 son falsas**
+y todas tienen la misma cara: sol de la tarde, la cámara pierde contraste y la
+regla de textura (`sin_contenido`) da la pantalla por negra aunque el contenido
+esté cambiando delante.
+
+Y el aviso falso no es solo ruido: **ciega al detector de gabinetes**. Mientras
+una `pantalla_apagada` está abierta, el equipo no juzga zonas
+(`Seguimiento.kt`: `juzgable = { !it.startsWith("zona_") }`). Esas 16 horas
+taparon el módulo que de verdad estaba apagado, que a hoy **sigue sin
+reportarse**. El fallo caro no fue el aviso de más: fue el que no salió.
+
+Van **dos filtros independientes**, a propósito no encadenados — cada uno
+agarra casos que el otro no ve:
+
+1. **Al recibir la falla** (`reportarFalla`): si una `pantalla_apagada` por
+   vuelta trae `cambios / vistazos ≥ 0.60`, se rechaza con **422
+   `pantalla_con_contenido`** y queda anotada en `device_logs`, categoría
+   `pantalla`. El umbral está **medido, no supuesto**: las 9 falsas están todas
+   en 0.60 o más; las dos apagadas de verdad del historial están en 0.00 y 0.53.
+   **El margen es de una mirada** (0.53 → 0.60 sobre 13-17 vistazos), y conviene
+   decirlo: si alguna vez se cuela una apagada real con mucho movimiento de
+   fondo, es por aquí.
+
+2. **Al reconocer creativos** (`registrarRecorrido`): si el equipo reconoce
+   anuncios de su catálogo en esa misma pantalla, la `pantalla_apagada` abierta
+   se cierra sola, con nota explicando por qué. Un panel apagado no reconoce
+   nada. En el caso de PATRIOTISMO esto la habría cerrado **una hora después de
+   abrirse** en vez de a la mañana siguiente.
+
+Dos detalles que parecen de nada y no lo son:
+
+- Se cierra como **`recuperada`, con `cerrada_por='servidor'`**, nunca como
+  `descartada`. Una `descartada` dentro de 7 días mete el tipo en `silenciadas`
+  (`SILENCIO_DIAS`) y el equipo **deja de reportar apagones una semana**: el
+  remedio sería peor.
+- `revisarApagadaCorta` ahora solo cuenta las **cortas** (menos de 20 min).
+  Sin eso, los cierres del filtro 2 se contarían como apagones de ida y vuelta
+  y acabarían apagando el detector rápido, que no tiene nada que ver.
+
+**El camino rápido no se toca.** Las fallas con `rapido: true` no traen
+`cambios` y pasan como siempre: ese detector es el que agarra los apagones de
+verdad en el acto.
+
+Probado con los datos reales de g500: `npm run prueba:fallas-falsas` (pura, sin
+base, lleva dentro los 17 casos) y `npm run prueba:apagada-desmentida` (contra
+una base de desarrollo; guarda y devuelve las fallas abiertas que encuentre, no
+las pisa).
+
+**Qué mirar después de desplegar**, en la base de la instancia:
+
+```sql
+-- Avisos falsos atajados (tendría que haber alguno a media tarde):
+SELECT created_at, device_id, message FROM device_logs
+ WHERE category = 'pantalla' AND created_at >= NOW() - INTERVAL 3 DAY
+ ORDER BY created_at DESC;
+
+-- Y los que se cerraron solos al reconocer anuncios:
+SELECT id, device_id, detectada_en, recuperada_en, nota FROM pantalla_fallas
+ WHERE tipo = 'pantalla_apagada' AND cerrada_por = 'servidor'
+ ORDER BY recuperada_en DESC LIMIT 20;
+```
+
+Si en una semana no aparece ni una línea, el filtro no está arriba: es la
+imagen vieja.
+
+## 3 sexies · El día de una pantalla no es el día del servidor
+
+**Tampoco lleva migración. Toca servidor y web, y las dos partes hay que
+desplegarlas: si va solo una, la tira de días sigue mintiendo medio día.**
+
+El contenedor corre en **UTC** y las pantallas trabajan de 06:00 a 24:00 hora
+de México. Eso deja **seis horas cada tarde** —un tercio de la jornada— en las
+que `CURDATE()` en MySQL, y `toISOString()` en el navegador, ya son del día
+siguiente. Medido el 30-nov: MySQL decía `CURDATE() = 2026-12-01` mientras en
+la pantalla eran las 6:18 de la tarde del 30.
+
+Lo que rompía, y ninguna de las cinco se ve leyendo el código:
+
+- la foto del día de un creativo tomada a las 7 pm se archivaba como la de
+  mañana, y al día siguiente el `COALESCE` la conservaba: la tira enseñaba la
+  imagen de la víspera;
+- `pedirFotoDelDia` no encontraba la fila de hoy y pedía fotos de más, que son
+  **datos móviles del sitio**;
+- los topes diarios (`fotosDeHoy`, `refotosDeHoy`, `alertasDeHoy`) se
+  reiniciaban a las 18:00: seis fotos antes y seis después;
+- las filas de `device_creative_dias` se partían en dos, porque los agentes que
+  saben contar mandan SU día —el del sitio— y los teléfonos caían en
+  `CURDATE()`. Justo lo que la 036 acaba de empezar a mandar;
+- y en la web, la tarjeta del creativo decía **«Hoy todavía no ha salido»**
+  cada tarde, con el anuncio en pantalla.
+
+**La regla, que es lo único que hay que acordarse** al escribir «hoy» en Space
+Eyes:
+
+- columna `DATE` → `diaDelSitio()` de `space-eye/backend/src/utils/diaDelSitio.ts`,
+  la cadena `'AAAA-MM-DD'`;
+- columna `DATETIME` → `desdeElDiaDelSitio()`, el **instante**. Comparar un
+  `DATETIME` contra la cadena `'2026-11-30'` es compararlo contra las 00:00 UTC,
+  o sea las **6 de la tarde del día anterior** en México: el mismo error con
+  otra cara;
+- en el navegador, `fechaLocalISO()` de `apps/web/lib/fecha-local.ts`. **Nunca**
+  `new Date().toISOString().slice(0, 10)`.
+
+La zona sale de `ZONA_SITIO` (`utils/fallasFalsas.ts`,
+`'America/Mexico_City'`), que es la misma con la que ya se escriben los
+horarios del panel. Una instancia en otro huso se cambia ahí y en un solo
+sitio. El horario de verano lo resuelve `Intl`, no nosotros.
+
+`scheduleWorker` se quedó con `CURDATE()` **a propósito**: `valid_from` y
+`valid_until` son vigencias de varios días y unas horas de holgura no cambian
+nada.
+
+Prueba: `npm run prueba:dia-del-sitio` (pura, sin base ni red). Cubre las seis
+horas de la tarde, la madrugada, el instante de arranque y un cambio de horario
+de verano en otra zona.
+
+### Y de paso: el tope de fotos del día ya se puede poner
+
+`creative_fotos_dia` existía con un **6** de fábrica y **no había por dónde
+cambiarlo** —ni API ni pantalla—. Ahora entra por
+`PUT /api/devices/:id/creativos`, campo `fotos_dia` (0 a 100).
+
+**No lo subí yo: es gasto de datos móviles del sitio y lo decide el dueño.**
+La cuenta, para quien tenga que decidirlo: las fotos del día se piden sin
+apuntar a un creativo concreto, así que para cubrir un catálogo de N anuncios
+hacen falta del orden de **3.5 × N** disparos. Con catálogos de 19 a 48 por
+equipo en g500, un 6 al día no garantiza «una foto por anuncio por día»: da una
+muestra. Probar con **20 en un solo equipo** y mirar la tira a la semana —que
+ahora ya dice la verdad— antes de tocar la flota.
+
+## 3 septies · El panel de operación de Space Eye, reordenado
+
+**Tampoco lleva migración, y no toca SPACE OS.** Es el panel propio de Space
+Eye —el que el contenedor sirve desde `/frontend`—, no el módulo de Space Eyes
+dentro de SPACE OS. Van por caminos distintos y se ven distintos: que uno
+cambie no dice nada del otro.
+
+Arriba quedan cuatro destinos que se leen de un vistazo —Equipos, Galería,
+Campañas, Fallas—. Lo que se toca de vez en cuando se fue a **Ajustes**:
+Gráficas, Ajustar texto, Programación y Verificación. No desaparecen: viven
+detrás del menú del usuario y, una vez dentro, en una barra propia que deja ir
+de una sección a otra sin volver a salir. En móvil van como lista aparte.
+
+En la ficha del equipo la primera pestaña pasa a ser la de los creativos, y se
+llama **Comprobantes**, que es lo que son. Antes abría en la cámara en vivo,
+que es lo que menos veces se necesita.
+
+Se ve en cuanto la imagen nueva está arriba; **no hace falta vaciar caché**
+—los archivos los sirve el contenedor—, pero si alguien jura que sigue viendo
+el menú viejo, un recargado forzado lo descarta en diez segundos.
+
 ## 5 · Comprobar que quedó
 
 Tres comprobaciones, en orden de lo que más se rompe:
@@ -112,9 +437,30 @@ Tres comprobaciones, en orden de lo que más se rompe:
 2. **Los avisos por correo ya no se cuelgan:** abrir Space Eyes → Fallas. Si la
    tarjeta «Avisos por correo» aparece, la imagen nueva está arriba. Si la
    pantalla se queda sin esa tarjeta, sigue la vieja.
-3. **La auditoría diaria escribe:** `SELECT COUNT(*) FROM device_creative_dias
-   WHERE dia = CURDATE();` en la base de la instancia. A la hora de que los
-   equipos reporten tiene que haber filas.
+3. **La auditoría diaria escribe:** en la base de la instancia, y **con el día
+   del sitio, no con `CURDATE()`** —que es justo el error de §3 sexies y de
+   tarde contesta por el día siguiente—:
+
+   ```sql
+   SELECT dia, COUNT(*) FROM device_creative_dias
+    GROUP BY dia ORDER BY dia DESC LIMIT 3;
+   ```
+
+   A la hora de que los equipos reporten tiene que haber filas, y la de arriba
+   tiene que ser **el día que marca el reloj de la pantalla**, no el de mañana.
+
+4. **El servidor sabe en qué día vive la pantalla:**
+
+   ```
+   docker compose -p space-eyes exec api node -e "console.log('sitio', new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City'}).format(new Date()), '| UTC', new Date().toISOString().slice(0,10))"
+   ```
+
+   Corrido **después de las 6 de la tarde**, los dos días tienen que salir
+   DISTINTOS. Si salen iguales, o es antes de las 18:00 o el contenedor no está
+   donde se cree. Las pruebas de verdad (`prueba:dia-del-sitio`,
+   `prueba:fallas-falsas`) viven en `backend/scripts/` y **no van dentro de la
+   imagen** —el `Dockerfile.instancia` solo copia `src/` compilado—: se corren
+   desde una copia del código con `npm install`, no en el droplet.
 
 > [!warning] 24/11 · reconstruir con el MISMO nombre no cambiaba la API
 > Hasta el 24/11, `update-eyes.sh` hacía `up -d api` sin `--force-recreate` y

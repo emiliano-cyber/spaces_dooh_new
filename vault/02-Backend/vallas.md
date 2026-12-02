@@ -1,18 +1,39 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-11-24
-tags: [backend, vallas, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
+actualizado: 2026-12-01
+tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
+  - apps/web/lib/vallas/corte.ts
+  - apps/web/lib/vallas/encuadre.ts
+  - db/migrations/20261201_impresion_encuadre_vallas.sql
+  - apps/web/app/api/impresion/[id]/encuadre/route.ts
+  - apps/web/lib/vallas/medida-arte.ts
+  - apps/web/lib/vallas/pared.ts
+  - db/migrations/20261130_vallas_corte_de_imagen.sql
+  - apps/web/lib/test/vallas-corte.e2e.test.ts
+  - apps/web/components/vallas/ImagenesPorValla.tsx
+  - apps/web/lib/vallas/impresion.ts
+  - apps/web/lib/server/vallas-campana-repo.ts
+  - apps/web/components/vallas/PiezasImpresion.tsx
+  - apps/web/lib/test/vallas-disponibilidad.e2e.test.ts
+  - apps/web/components/demo/shell/FuncionesContext.tsx
+  - apps/web/components/demo/shell/vallas-ocultas.test.ts
   - db/migrations/20261119_vallas_esqueleto.sql
   - db/migrations/20261119_vallas_sembrar_competencia_por_omision.sql
   - db/migrations/20261120_vallas_esquina.sql
+  - db/migrations/20261126_vallas_silencio.sql
+  - db/migrations/20261126_vallas_venta_por_valla.sql
+  - apps/web/lib/server/vallas-candado.ts
+  - apps/web/lib/test/vallas-venta.e2e.test.ts
   - apps/web/lib/server/vallas-controller.test.ts
   - apps/web/lib/test/vallas-esquina.e2e.test.ts
   - apps/web/lib/vallas/competencia-por-omision.ts
   - apps/web/lib/roles.ts
   - apps/web/lib/server/cuentas-controller.ts
   - apps/web/lib/vallas/tipos.ts
+  - apps/web/lib/vallas/trazo.ts
+  - apps/web/components/vallas/PlanoVallas.tsx
   - apps/web/lib/vallas/numeracion.ts
   - apps/web/lib/vallas/reglas/tipos.ts
   - apps/web/lib/vallas/reglas/index.ts
@@ -70,6 +91,25 @@ archivos:
 ---
 
 # Vallas (esqueleto, 19/11)
+
+> [!important] 26/11 · OCULTAS por omisión: se encienden con `VALLAS=1`
+> Pedido del dueño: «júntalos en main, pero estos planos que aún no tenemos
+> contemplados guárdalos de tal forma que aún no sea usable por los usuarios
+> actuales». El código está en `main` (con la venta por valla fase 1), pero sin
+> `VALLAS=1` en el `.env` de la instancia **nadie ve**: la entrada del menú
+> (`conFunciones`, `components/demo/shell/FuncionesContext.tsx`), la página
+> `/vallas` (da 404, `app/(app)/(shell)/vallas/page.tsx`), «Dibujar plano» en la
+> propuesta (`DibujarPlanoPropuesta.tsx`) ni el plano en la liga del cliente
+> (`app/api/propuestas/publica/[id]/route.ts`). La bandera es `vallasActivas()`
+> en `lib/entorno.ts`: **solo `1` enciende**, como `AUTOREGISTRO`.
+>
+> **Lo que NO se apaga, a propósito:** las rutas `/api/vallas/**` (siguen
+> pidiendo sesión y permiso de inventario; sin pantalla nadie las llama), la
+> pestaña «Vallas» de Inventario (solo filtra sitios tipo `VALLA`, que existían
+> antes) y la regla de competencia de marcas en la propuesta. **Las migraciones
+> sí corren** al actualizar: solo agregan, y quedan sin uso hasta encender.
+> Para verlas en local: `VALLAS=1` en `apps/web/.env.local` y reiniciar.
+> Pruebas: `components/demo/shell/vallas-ocultas.test.ts`.
 
 Pedido del dueño el 2026-11-19: un módulo propio para las **vallas publicitarias**,
 al estilo de Imprenta/imprentas, donde se irán metiendo **más reglas de negocio**.
@@ -511,6 +551,295 @@ Las categorías: **ver** con `inventario.ver`; **crear y editar (incluida la baj
 puerta es el ROL, no el permiso. En PATCH el 403 va antes del 404, para no revelar qué
 ids existen. La pantalla esconde los botones con la misma función.
 
+## El dibujo del boceto (26/11)
+
+El dueño mandó un boceto y dijo «se tienen que ver así». Sustituye al dibujo «a escala»
+del 20/11, que hacía el alto relativo (`48 + altoRel × 64` px) y repartía la fila por
+metros: un cuadro de 4.30 × 7.20 m salía apaisado y no se parecía a la pared.
+
+```
+   9  8  7  6  5
+  ┌──┬──┬──┬──┬──┐
+  │C1│S1│S2│S3│  │        C1 = Coca Cola
+  └──┴──┴──┴──┼──┤        S1, S2, S3 = Sprite
+              │F1│ 4      F1 = Fiat
+              ├──┤
+              │R1│ 3
+              ├──┤
+              │  │ 2
+              ├──┤
+              │  │ 1
+              └──┘
+```
+
+- **Cuadros iguales** (44 px), pegados como celdas, con los bordes encimados. La medida
+  **ya no se dibuja**: va en el `aria-label`, en el `title` y en el detalle al tocar.
+- **El número va afuera**: en un tramo horizontal, abajo (arriba si la pared tiene
+  cuadros más abajo); en uno vertical, a la derecha (a la izquierda si hay cuadros más a
+  la derecha).
+- **La esquina dobla de verdad** (`trazarFila`, `lib/vallas/trazo.ts`, pura): el
+  cuadro siguiente al que dobla va **debajo** de él (derecha = giro horario) o **encima**
+  (izquierda). Varias esquinas encadenan los giros (U, etc.). Sustituye al tramo girado
+  en perspectiva y al separador «Esquina · dobla…».
+- **Código de marca** (`codigosDeSitio`): por sitio, cada marca toma su inicial y cada
+  cuadro ocupado un consecutivo en el orden de la pared (C1; S1, S2, S3). Si dos marcas
+  empiezan igual se alargan hasta distinguirse (Fi / Fa). Leyenda al lado del dibujo.
+- **Grupos**: un marco por cada tramo recto de sus cuadros, y una línea en la leyenda
+  con sus números.
+- **Tocar** un cuadro muestra debajo su número, código, medida y estado. Con acciones
+  (`/vallas`, `inventario.crear`) ahí están **Editar** y las flechas; las flechas
+  del teclado también mueven el cuadro elegido. Sustituye a las flechas bajo cada cuadro.
+- **Liga del cliente**: los cuadros en el color de acento y «Tu valla» en la leyenda.
+- **El silencio** (fase 1 de la venta por valla, abajo): el cuadro negro, sin número
+  y sin tocarse.
+
+## Venta por valla (26/11)
+
+Lo que decidió el dueño el 26/11:
+
+- **Tres formas de vender**: el **sitio entero** con la tarifa del sitio (lo de
+  siempre); un **grupo una_imagen** a su **precio único** («si un sitio de 3 vallas se
+  usa como solo una imagen, se considera un precio único»); o **vallas sueltas**, cada
+  una con su tarifa.
+- **Un grupo vive en UN sitio** («un grupo es el sitio de vallas»: 4 vallas usadas como
+  2 imágenes son un sitio de 2). Una campaña sí puede llevar vallas de dos sitios: un
+  renglón por sitio; se verifica y se guarda que quedan ocupadas.
+- **Al comprar el sitio completo** se dice qué imagen va en cada valla.
+- **El silencio**: un hueco de la pared que no es valla.
+
+**Diseño** (migraciones en [[04-Datos/migraciones]]): el renglón de propuesta y la
+reserva siguen siendo **uno por sitio** —más de cuarenta lugares los leen por
+`sitio_id`: disponibilidad, reportes, contratos, imprenta, OT, Space Eyes, DOOHmain,
+el congelado, los paquetes— y lo nuevo cuelga debajo: `propuesta_item_vallas` y
+`reserva_vallas` (con el creativo de cada valla). **Sin filas = el sitio entero.** El
+precio sigue en `propuesta_items.precio`, así que la cadena (volumen, descuento,
+código, paquete, comisión, IVA) no cambia: solo cambia de dónde sale la tarifa base.
+
+**Fase 1 — hecha (26/11, `feat/vallas-venta-por-valla`):**
+
+- `vallas.silencio`: el plano lo pinta negro y sin número (`PlanoVallas.tsx`);
+  `armarPlano` nunca lo marca ocupado; las reglas de competencia lo saltan
+  (`contextoParaVerificar`); la liga del cliente no lo cuenta como valla
+  (`mostrarPlanoEnLiga`). Un silencio no lleva tarifa (el repo la borra).
+- **Tarifas**: «Tarifa mensual de la valla» en el alta/edición y «Precio único
+  mensual» en el grupo `una_imagen`. Son DINERO: tocarlas pide la contraseña con el
+  mismo candado por campo que `tarifaMensual` de un sitio
+  (`lib/server/vallas-candado.ts`, en las cuatro rutas de escritura), dentro del mismo
+  cuadro (`ui/candado.tsx`). La pantalla solo las manda si cambiaron.
+- **Un grupo en un solo sitio**: `fijarMiembros` rechaza vallas de dos sitios y
+  silencios (400); mover a otro sitio una valla que está en un grupo, también. Antes
+  solo se avisaba (`grupo-varios-sitios`). El formulario del grupo solo ofrece las
+  vallas del sitio de la primera elegida.
+- **Una valla vendida no se borra**: el `restrict` sale como 409 con el porqué.
+
+**Fase 2 — hecha (26/11, `feat/vallas-venta-propuesta`):**
+
+- **La regla, pura y compartida**: `lib/vallas/venta.ts` — `tarifaDeVallas` (precio
+  único del grupo `una_imagen` + tarifa de cada suelta o de grupo `separadas`) y
+  `opcionesDeVenta` (lo que se ofrece, en el orden de la pared). La usan la pantalla y
+  el servidor, como `tarifa-calculada.ts`: si calcularan distinto, la venta se
+  bloquearía sin que nadie tocara nada.
+- **Problemas** (400 en el servidor, y la pantalla los dice antes con el número de la
+  valla): media imagen (`grupo-incompleto`), un silencio, una valla de otro sitio o de
+  baja (`ajena`), ninguna elegida (`vacia`).
+- **Servidor** (`prepararLineas`, `propuestas-controller.ts`): `vallaIds` por línea.
+  Una línea de vallas es **mensual** (las tarifas lo son), sin franja y sin
+  calculadora; su tarifa base es la de `tarifaDeVallas` y la decide la MISMA
+  `decidirPrecioItem`: un vendedor solo cotiza la calculada (403 si no), un gerente
+  puede ajustar y queda anotado. Una valla sin tarifa = «sin tarifa calculada». El repo
+  de vallas se importa en diferido: quien vende sitios enteros no lo carga.
+- **Detrás de `VALLAS=1`**, como el resto de Vallas: apagada, la pantalla no lee ni
+  ofrece vallas (`useFunciones`) y el servidor rechaza una línea con vallas (400, «La
+  venta por valla no está encendida en esta instancia»). La e2e de la fase 2 arranca
+  su servidor con `VALLAS=1`; la de la fase 1, sin ella, prueba el rechazo.
+- **Repo**: `insertarItem` escribe `propuesta_item_vallas` en la misma transacción;
+  la lista (`listarPropuestas`) y el congelado traen `vallaIds` (`VALLAS_DEL_ITEM`). El
+  congelado no le atribuye a una temporada el precio de una línea de vallas.
+- **Pantalla** (`propuestas/page.tsx`): en cada sitio con vallas, «Sitio entero /
+  Elegir vallas»; al elegir, las casillas con su precio (el grupo una_imagen es UNA
+  casilla), unidad fija en mensual y sin franja. Duplicar copia las vallas. La ficha
+  dice «Vallas: B-6, B-7…» en la contratación del renglón.
+- **Probado**: 13 unitarias de la regla; e2e `vallas-venta-propuesta` (35 000 = grupo +
+  suelta, el vendedor no cotiza otro precio ni la suma del grupo, media imagen /
+  silencio / otro sitio / otra unidad / franja → 400, sin tarifa solo el gerente,
+  borrar en cascada) y las 18 e2e de propuestas y precios sin cambio (301). En Chrome:
+  G-B (25 000) + B-9 (15 000) = 40 000 al mes, 120 000 por tres meses.
+
+**Fase 3 — hecha (26/11, `feat/vallas-venta-campana`):**
+
+- **Al generar la campaña** (`generarCampanaDesdePropuesta`, `campanas-repo.ts`), en la
+  misma transacción que la reserva: si el renglón vendió vallas, ESAS van a
+  `reserva_vallas`; si vendió el sitio entero y `VALLAS=1`, todas las vendibles del
+  sitio en ese momento (activas, sin silencios). Una valla dada de alta después no
+  estaba vendida y queda libre. Sin filas, la reserva ocupa el sitio entero.
+- **La imagen de cada valla**: `lib/server/vallas-campana-repo.ts` +
+  `GET·PUT /api/campanas/[id]/vallas` (detrás de `VALLAS=1`) + la tarjeta «Imagen de
+  cada valla» de la ficha de la campaña (`components/vallas/ImagenesPorValla.tsx`). Un
+  grupo de una sola imagen es UN renglón y el servidor pone el mismo creativo en
+  todas sus vallas. Solo creativos de la MISMA campaña, no retirados ni rechazados.
+- **La ocupación por valla**: `reservasVivasEnSitiosConVallas` trae `valla_ids`;
+  `ocupacionDeVallas` manda `vallaIds` solo cuando los hay (la forma de siempre no
+  cambia) y `armarPlano` pone la marca SOLO en esos cuadros. Las reglas de
+  competencia también: la valla ocupada es la de la reserva (el aviso sigue siendo
+  para todo el sitio, a propósito).
+- **Probado**: e2e `vallas-venta-campana` (7: las vallas pasan a la reserva, sitio
+  entero sin silencio, imagen de suelta y de grupo, creativo ajeno 400, valla fuera
+  404, el plano y la competencia por valla, aislamiento) y las de vallas, campañas,
+  creativos e imprenta (217); unitarias del plano por valla. En Chrome: PR-2026-0028
+  → campaña; G-B con «Sprite botella» en B-6/B-7/B-8 y B-9 con «Sprite lata»; el plano
+  de ene-feb 2027 marca S1…S4 solo en B-9…B-6.
+
+**Fase 4 — hecha (26/11, `feat/vallas-disponibilidad-impresion`, sin migraciones ni rutas):**
+
+- **Una valla no se vende dos veces.** Al generar la campaña, si la reserva sabe sus
+  vallas, `choqueDeVallas` (`campanas-repo.ts`) busca otra reserva viva del mismo sitio
+  (no cancelada, tentativa sin vencer), de OTRA campaña, que se solape en fechas y que
+  tenga esa valla **o no sepa sus vallas** (= ocupa el sitio entero: las de antes y las
+  de `reservar()`). Si la hay → `PropuestaCampanaError` → **409** con la valla, el sitio
+  y la campaña, y la transacción entera se deshace. Antes, un `select … for update` del
+  sitio serializa dos generaciones del mismo sitio. Sin filas en `reserva_vallas` (sitio
+  sin vallas, o Vallas apagada) **no se mira nada nuevo**: la generación es la de antes.
+  Aprobar la propuesta ya intenta generar; si choca, solo avisa por la campanita.
+- **`reservar()` no cambia**: reserva el sitio entero, y su chequeo de choque por sitio
+  ya ve cualquier reserva del sitio, con o sin vallas.
+- **El estatus del sitio**: al generar, el sitio pasa a RESERVADO salvo que la reserva
+  tomó solo algunas vallas y quedan vendibles sin ninguna reserva viva (`fecha_fin >=
+  hoy`): entonces sigue a la venta.
+- **La propuesta lo enseña**: `vallasOcupadas` (`lib/vallas/venta.ts`, pura) sobre
+  `GET /api/vallas/ocupacion` del periodo. Una valla ocupada sale «· ocupada por
+  {campaña}» y no se puede marcar (si ya lo estaba, se puede desmarcar); con «Sitio
+  entero» y vallas ocupadas, un aviso. Es solo aviso: el que manda es el servidor.
+- **La impresión por valla**: la orden sigue siendo UNA por campaña y sitio (cola,
+  folio, avance y fecha especial no cambian). Lo nuevo es lo que trae dentro:
+  `piezasPorCampanaYSitio` (`vallas-campana-repo.ts`) + `piezasDeImpresion`
+  (`lib/vallas/impresion.ts`, pura) arman las **piezas**: un grupo de una sola imagen
+  es UNA pieza a la medida del grupo; cualquier otra valla, la suya. Cada pieza con su
+  imagen o «sin imagen». Viajan como `vallas` en `GET /api/impresion` y en
+  `GET /api/impresion/pendientes` **solo** cuando la reserva sabe sus vallas y
+  `VALLAS=1`; la pantalla de Imprenta las pinta con `PiezasImpresion`.
+- **Probado**: e2e `vallas-disponibilidad` (6: dos campañas en el mismo sitio con
+  vallas distintas y el estatus; los tres 409 —valla ocupada sin dejar nada, sitio
+  entero con una ocupada, reserva que no sabe sus vallas—; las piezas en el pendiente y
+  en la orden; un sitio sin vallas sin piezas). **Mutado**: quitando el chequeo, los tres
+  negativos se ponen en rojo (con `npm run build` antes de medir). Unitarias de
+  `vallasOcupadas` y `piezasDeImpresion`.
+
+## Una imagen partida en varias vallas (30/11) — VALLAS-CORTE
+
+> [!important] Pedido y decisiones del dueño (30/11)
+> «Determinar en imprenta cómo se imprimirá la imagen, ya que con las vallas no
+> solo puede ser un cuadro sino una imagen dividida en varios cuadros por las
+> vallas rentadas.» Eligió, de cuatro preguntas:
+> 1. La imagen cruza vallas en un **grupo de una sola imagen** y también cuando
+>    **la campaña junta vallas contiguas** rentadas.
+> 2. **La imagen sigue detrás del marco**: se diseña al ancho total, huecos
+>    incluidos, y la franja del marco no se imprime.
+> 3. La imprenta recibe **el diagrama de corte y los archivos ya cortados**.
+> 4. Cada pieza lleva **el margen de la imprenta** de más en los lados cortados.
+
+**Datos** (`20261130_vallas_corte_de_imagen.sql`, ROJO R3, **aprobada por el dueño
+el 30/11** y aplicada a `spaces_hoy`; servidores pendiente):
+`vallas.hueco_cm` (separación hasta la SIGUIENTE de la fila; null = sin medir,
+cuenta 0 y se avisa) y `reserva_vallas.imagen_tramo` (mismo número dentro de
+una reserva = una imagen que cruza esas vallas).
+
+**El orden es el de la pared**, no el del número: `lib/vallas/pared.ts` reusa
+`armarPlano` (cara → bloques → cuadros, con la fila acomodada a mano) para dar
+a cada valla su lugar. Dos vallas son **contiguas** si están en la misma fila
+y una sigue a la otra; un silencio en medio las separa, una esquina no.
+
+**La campaña** (`ImagenesPorValla.tsx`, `PUT /api/campanas/[id]/vallas`):
+entre dos seguidas que se pueden juntar sale «Una sola imagen con…»
+(`{ reservaId, juntar: [ids] }`); juntar con una que ya va en un tramo **lo
+alarga**; «Separar» (`{ reservaId, separar: n }`) devuelve cada valla a su
+imagen. Poner la imagen a una del tramo la pone en todas. 400 si no son
+seguidas o si alguna es de un grupo de una sola imagen (ese ya es una imagen).
+
+**La imprenta** (`lib/vallas/corte.ts`, `PiezasImpresion.tsx`): la pieza de
+un tramo o de un grupo trae `tramo` (vallas en orden, medida y hueco) y la
+pantalla dibuja el lienzo (vallas + huecos), cada pieza con su medida de
+impresión (valla + margen en los lados cortados), los marcos en gris y los
+avisos (huecos sin medir, alturas distintas → alineadas abajo). «Descargar
+piezas cortadas» corta la imagen **en el navegador** (canvas) colocándola a
+sangre sobre el lienzo, como el resto de la impresión; con PDF o TIFF solo
+queda el diagrama. El margen es el de la imprenta de la orden; en pendientes,
+el de la empresa.
+
+**Inventario:** el formulario de la valla tiene «Separación con la siguiente
+(cm)» (`huecoCm`, 0–1000, no pide contraseña).
+
+**La valoración del arte** (proporción y DPI) en un sitio de vallas se mide
+contra la **pieza donde va el arte** —la valla, el grupo o el lienzo del
+tramo con sus marcos—, no contra el sitio entero (`lib/vallas/medida-arte.ts`,
+30/11 tarde, pedido del dueño). Debajo de cada miniatura dice contra cuál
+(«9.5 × 3 m · medida de B-4…B-2»), y la ventana de revisión pide el arte en
+esa proporción. Un arte que no está puesto en ninguna pieza se sigue midiendo
+contra el sitio. Lo que **no** cambió: al **subir** un arte nuevo desde la
+orden todavía no se sabe en qué pieza irá, así que se valora contra el sitio.
+
+Probado: unitarias de `corte`, `pared` e `impresion`; e2e `vallas-corte`
+(11, contra Postgres real; con la regla de contigüidad quitada, 2 en rojo) y
+la suite de vallas/imprenta/campañas/propuestas/aislamiento (30 archivos).
+Recorrido en Chrome sobre una copia desechable de `spaces_hoy` (detalle en
+[[2026-11-30]]).
+
+### La imagen recortada a la vista (01/12)
+
+Pedido del dueño: «en las vallas se debe de ver cómo se vería la imagen recortada en los tramos de cada imagen». Cuando el arte es una imagen, el diagrama de
+`PiezasImpresion.tsx` la pinta DENTRO de cada pieza (con su margen, nítida) y tenue en lo que no se imprime (marcos y lo que queda encima de una valla más
+baja). Debajo, «Así queda cada pieza»: cada pieza sola, a la misma escala, con el margen de la imprenta marcado en amarillo. Se dibuja con un `<image>` SVG
+con `preserveAspectRatio="xMidYMid slice"` sobre el lienzo: es la misma colocación a sangre de `recortePx`, así que lo que se ve es lo que baja
+«Descargar piezas cortadas». Con PDF o TIFF se queda el diagrama de siempre.
+
+De paso, el botón de cada orden de Imprenta ya no dice «Avanzar» sino **«Pasar a <fase siguiente>»** (`operaciones.imprenta.pasar-a`).
+
+### Qué pedazo de la imagen va en cada valla (01/12) — VALLAS-ENCUADRE
+
+Pedido del dueño: «se debe de dejar la opción de modificar qué se mostrará de
+cada pedazo de la imagen cuando está cortada». Eligió **los dos niveles** y
+**solo en Imprenta**:
+
+- **Toda la imagen** (`zoom` 1–4, `cx`/`cy` 0–1 = el centro de lo que se ve):
+  mover y acercar la imagen sobre el tramo entero. Las piezas se mueven juntas
+  y la imagen sigue continua.
+- **Ajuste fino de una pieza** (`piezas[valla]`: `zoom` 1–3, `dx`/`dy` ±0.5
+  de su propio tamaño): encima del encuadre, esa valla toma otro pedazo. Ahí la
+  imagen puede dejar de verse continua: es lo que se pidió.
+
+Regla pura en `lib/vallas/encuadre.ts` (`ventanaPx`, `recorteAjustadoPx`,
+`sanearEncuadre`, 10 unitarias). **Sin encuadre da bit a bit el
+`recortePx` de siempre**: las órdenes viejas no cambian de corte. Nunca pide
+píxeles fuera de la imagen. El diagrama, las miniaturas y «Descargar piezas
+cortadas» usan la misma función.
+
+Se guarda en `ordenes_impresion.encuadre_vallas` (jsonb, por pieza de
+impresión; migración `20261201_impresion_encuadre_vallas.sql`, ROJO R3
+aprobado para local el 01/12) con `PATCH /api/impresion/[id]/encuadre`
+(`imprenta.crear`, saneado antes de guardar, `{}` vuelve al corte de siempre,
+otra organización → 404; e2e en `vallas-corte.e2e.test.ts`).
+
+En pantalla: botón **«Ajustar la imagen»** en el diagrama de la orden →
+chips «Toda la imagen» / cada valla, tres deslizadores, arrastrar sobre el
+diagrama, «Guardar encuadre», «Cancelar», «Volver al corte de siempre». Una
+orden ajustada lleva la etiqueta «Encuadre ajustado».
+
+**Valla sola (01/12, tarde).** Una pieza de UNA valla —la valla sencilla de
+una sola vista, cada cara de un unipolar— no trae `tramo` (no se corta), pero
+es donde más se recorta el arte. `PiezasImpresion` le arma un «tramo» de una
+pieza (sin cortes ni margen) y enseña el diagrama con «Ajustar la imagen»,
+**solo en la orden y con imagen**: en «Por mandar a impresión» sería un
+recuadro vacío más. Sin cambios en el servidor.
+
+Ejemplos en `spaces_hoy` (`sembrar-vallas-ejemplo.cjs`, fuera del repo): nueve
+sitios `EJ-VAL-1…9` —grupo, dos juntas, alturas distintas, mural, valla
+sencilla, unipolar de dos caras, esquina, verticales angostas y pared con un
+silencio en medio—, once piezas en Imprenta.
+
+> [!warning] Límite conocido
+> La valoración del arte (DPI, verde/ámbar) **no** cuenta el acercamiento: un
+> arte acercado al 200 % tiene la mitad de resolución real en la valla y la
+> etiqueta no lo dice. Pendiente si el dueño lo pide.
+
 ## Del inventario al módulo (24/11)
 
 - **Inventario → pestaña Vallas** es una pestaña de MEDIO más (`ClaseMedio` suma
@@ -682,4 +1011,4 @@ que 90° (ochavo)? Hoy solo izquierda/derecha.
 Liga del cliente (20/11): como la reserva es **por sitio**, la liga enseña como «Tu valla» **todas** las vallas activas de cada sitio de la propuesta. Cuando la reserva sepa en qué cuadro cae, ¿solo las contratadas? ¿Y el cliente debería ver también las fechas o la medida del grupo para el arte?
 
 ## Relacionadas
-[[02-Backend/_indice]] · [[inventario-y-sitios]] · [[operaciones-y-ot]] · [[MOC-Proyecto]]
+[[02-Backend/_indice]] · [[inventario-y-sitios]] · [[operaciones-y-ot]] · [[network-api]] (vallas en Network: diseño del 30/11, sin código) · [[MOC-Proyecto]]

@@ -13,6 +13,7 @@
 // una foto de prueba ligada a la campana: una por campana al dia. La verificacion
 // de siempre la revisa.
 import { Request, Response } from 'express';
+import { diaDelSitio, desdeElDiaDelSitio } from '../utils/diaDelSitio';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { pool } from '../config/database';
@@ -134,13 +135,15 @@ export async function campanasDelEquipo(deviceId: number) {
   const [filas] = await pool.query<any[]>(
     `SELECT c.id, c.creative_sha,
             EXISTS (SELECT 1 FROM photos p WHERE p.device_id = cd.device_id AND p.campaign_id = c.id
-                      AND p.source = 'campana' AND p.uploaded_at >= CURDATE()) AS foto_hoy
+                      AND p.source = 'campana' AND p.uploaded_at >= ?) AS foto_hoy
        FROM campaigns c JOIN campaign_devices cd ON cd.campaign_id = c.id
       WHERE cd.device_id = ? AND c.active = TRUE AND c.creative_path IS NOT NULL
-        AND CURDATE() BETWEEN c.start_date AND c.end_date
+        AND ? BETWEEN c.start_date AND c.end_date
       ORDER BY c.id
       LIMIT 50`,
-    [deviceId]
+    // El dia es el del SITIO, no el del servidor: en UTC, «hoy» cambia a las
+    // 18:00 de Mexico y la prueba de la tarde contaba como la de manana.
+    [desdeElDiaDelSitio(), deviceId, diaDelSitio()]
   );
   return (filas as any[]).map((f) => ({
     id: Number(f.id),

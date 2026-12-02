@@ -1,6 +1,13 @@
 import 'server-only'
 import { qRaw, qConTenant } from './db'
-import { periodosLibres, capacidadDe, type Periodo, type ReservaOcupa } from './network-disponibilidad'
+import { vallasActivas } from '../entorno'
+import {
+  periodosLibres,
+  capacidadDe,
+  libresConVallas,
+  type Periodo,
+  type ReservaDeSitio,
+} from './network-disponibilidad'
 
 // ============================================================================
 //  lib/server/network-repo.ts — lo que la nueva app de Network ve de esta
@@ -24,7 +31,33 @@ import { periodosLibres, capacidadDe, type Periodo, type ReservaOcupa } from './
 //  —ni campaña, ni cliente, ni precio—. Es lo mismo que `listarSitiosRed`
 //  esconde a las otras organizaciones, y por la misma razón. El objeto se
 //  construye CLAVE A CLAVE: una columna nueva en `sitios` no se cuela sola.
+//
+//  ─── Vallas (dueño, 30/11) ────────────────────────────────────────────────
+//  Con `VALLAS=1`, un sitio con vallas vendibles (activas y no silencio) trae
+//  además `vallas` y `gruposVallas`, cada una con sus días libres; sin la
+//  bandera, o sin vallas, las dos valen `null` y el espacio se lee como antes.
+//  Decidido con lo recomendado en `vault/02-Backend/network-api.md`: SIN
+//  precio por valla (solo tienen la tarifa mensual, que es interna), SIN plano
+//  (posición, esquina) y sin catorcenas. Y de la ocupación, nada: ni marca, ni
+//  campaña, ni cliente de cada valla.
 // ============================================================================
+
+export interface VallaNetwork {
+  id: string
+  numero: string
+  cara: number | null
+  ancho: number
+  alto: number
+  grupoId: string | null
+  libres: Periodo[]
+}
+
+export interface GrupoVallasNetwork {
+  id: string
+  numero: string
+  modo: string
+  libres: Periodo[]
+}
 
 export interface EspacioNetwork {
   id: string
@@ -55,7 +88,11 @@ export interface EspacioNetwork {
   tieneFoto: boolean
   actualizadoEn: string
   disponibilidad: { desde: string; hasta: string; libres: Periodo[] }
+  vallas: VallaNetwork[] | null
+  gruposVallas: GrupoVallasNetwork[] | null
 }
+
+const comparaNumero = (a: string, b: string) => a.localeCompare(b, 'es', { numeric: true, sensitivity: 'base' })
 
 const num = (v: unknown): number | null => (v == null ? null : Number(v))
 const fecha = (v: unknown): string =>
@@ -92,7 +129,8 @@ export async function listarEspaciosNetwork(desde: string, hasta: string): Promi
     if (sitios.length === 0) continue
     const ids = sitios.map((s) => s.id)
 
-    const [mods, reservas] = await Promise.all([
+    const conVallas = vallasActivas()
+    const [mods, reservas, vallas] = await Promise.all([
       qConTenant(
         org.id,
         `select m.sitio_id, m.unidad, m.tarifa_publicada
@@ -101,17 +139,37 @@ export async function listarEspaciosNetwork(desde: string, hasta: string): Promi
           order by m.unidad`,
         [org.id, ids],
       ),
-      // Las MISMAS reservas que mira el alta: todas menos las canceladas
-      // (`campanas-repo.ts`). Solo las que pisan el rango.
+      // Las MISMAS reservas que mira el alta: las vivas = no canceladas y, si
+      // son tentativas, sin vencer (el criterio de `choqueDeVallas` en
+      // `campanas-repo.ts`; una tentativa vencida la cancela el barrido y no
+      // impide vender). Solo las que pisan el rango. `valla_ids` vacío = la
+      // reserva no sabe sus vallas y ocupa el sitio entero.
       qConTenant(
         org.id,
-        `select r.sitio_id, r.campana_id, r.fecha_inicio, r.fecha_fin
+        `select r.sitio_id, r.campana_id, r.fecha_inicio, r.fecha_fin,
+                coalesce((select array_agg(rv.valla_id::text) from reserva_vallas rv
+                           where rv.reserva_id = r.id and rv.tenant_id = r.tenant_id), '{}') as valla_ids
            from reservas r join sitios s on s.id = r.sitio_id
           where s.tenant_id = $1 and r.sitio_id = any($2::uuid[])
             and r.estatus <> 'CANCELADA'
+            and (r.estatus <> 'TENTATIVA' or r.expira_en is null or r.expira_en > now())
             and r.fecha_inicio <= $4::date and r.fecha_fin >= $3::date`,
         [org.id, ids, desde, hasta],
       ),
+      // Vallas: tablas con RLS fail-closed, por eso `qConTenant` y no `qRaw`
+      // (con `qRaw` saldrían CERO vallas sin un solo error, R2). Solo las
+      // vendibles; un grupo inactivo no se publica.
+      conVallas
+        ? qConTenant(
+            org.id,
+            `select v.id, v.sitio_id, v.numero, v.cara, v.ancho_m, v.alto_m,
+                    g.id as grupo_id, g.numero as grupo_numero, g.modo as grupo_modo
+               from vallas v
+               left join vallas_grupos g on g.id = v.grupo_id and g.tenant_id = v.tenant_id and g.activo
+              where v.tenant_id = $1 and v.sitio_id = any($2::uuid[]) and v.activo and not v.silencio`,
+            [org.id, ids],
+          )
+        : Promise.resolve([] as any[]),
     ])
 
     const modsPor = new Map<string, { unidad: string; tarifaPublicada: number }[]>()
@@ -120,14 +178,61 @@ export async function listarEspaciosNetwork(desde: string, hasta: string): Promi
       l.push({ unidad: m.unidad, tarifaPublicada: Number(m.tarifa_publicada) })
       modsPor.set(m.sitio_id, l)
     }
-    const resPor = new Map<string, ReservaOcupa[]>()
+    const resPor = new Map<string, ReservaDeSitio[]>()
     for (const r of reservas) {
       const l = resPor.get(r.sitio_id) ?? []
-      l.push({ campanaId: r.campana_id, desde: fecha(r.fecha_inicio), hasta: fecha(r.fecha_fin) })
+      l.push({
+        campanaId: r.campana_id,
+        desde: fecha(r.fecha_inicio),
+        hasta: fecha(r.fecha_fin),
+        vallaIds: (r.valla_ids ?? []).map(String),
+      })
       resPor.set(r.sitio_id, l)
+    }
+    const vallasPor = new Map<string, any[]>()
+    for (const v of vallas) {
+      const l = vallasPor.get(v.sitio_id) ?? []
+      l.push(v)
+      vallasPor.set(v.sitio_id, l)
     }
 
     for (const s of sitios) {
+      const res = resPor.get(s.id) ?? []
+      const vs = (vallasPor.get(s.id) ?? []).sort((a, b) => comparaNumero(a.numero, b.numero))
+      let libres: Periodo[]
+      let vallasNet: VallaNetwork[] | null = null
+      let gruposNet: GrupoVallasNetwork[] | null = null
+      if (vs.length > 0) {
+        const l = libresConVallas(
+          desde,
+          hasta,
+          vs.map((v) => ({ id: v.id, grupoId: v.grupo_id ?? null })),
+          res,
+        )
+        libres = l.sitio
+        vallasNet = vs.map((v) => ({
+          id: v.id,
+          numero: v.numero,
+          cara: num(v.cara),
+          ancho: Number(v.ancho_m),
+          alto: Number(v.alto_m),
+          grupoId: v.grupo_id ?? null,
+          libres: l.vallas.get(v.id) ?? [],
+        }))
+        const vistos = new Map<string, GrupoVallasNetwork>()
+        for (const v of vs) {
+          if (!v.grupo_id || vistos.has(v.grupo_id)) continue
+          vistos.set(v.grupo_id, {
+            id: v.grupo_id,
+            numero: v.grupo_numero,
+            modo: v.grupo_modo,
+            libres: l.grupos.get(v.grupo_id) ?? [],
+          })
+        }
+        gruposNet = [...vistos.values()].sort((a, b) => comparaNumero(a.numero, b.numero))
+      } else {
+        libres = periodosLibres(desde, hasta, res, capacidadDe(s.tipo_medio, num(s.total_spots)))
+      }
       fuera.push({
         id: s.id,
         organizacionId: s.tenant_id,
@@ -156,11 +261,9 @@ export async function listarEspaciosNetwork(desde: string, hasta: string): Promi
         modalidades: modsPor.get(s.id) ?? [],
         tieneFoto: !!s.tiene_foto,
         actualizadoEn: new Date(s.actualizado_en).toISOString(),
-        disponibilidad: {
-          desde,
-          hasta,
-          libres: periodosLibres(desde, hasta, resPor.get(s.id) ?? [], capacidadDe(s.tipo_medio, num(s.total_spots))),
-        },
+        disponibilidad: { desde, hasta, libres },
+        vallas: vallasNet,
+        gruposVallas: gruposNet,
       })
     }
   }

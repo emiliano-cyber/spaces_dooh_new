@@ -22,9 +22,10 @@ import { configDe as configCreativos, fotosDeHoy as fotosCreativosDeHoy } from '
 import { encuadreDe } from './dashboard.controller';
 import { horarioParaElReloj } from '../utils/relojEquipo';
 import {
-  fueraDeHorario, minutoDelSitio, hhmm, zonaFueContenido,
-  ZONAS_PARA_DUDAR, ZONAS_DIAS, CONFIRMACIONES_TOPE,
+  fueraDeHorario, minutoDelSitio, hhmm, zonaFueContenido, vueltaConContenido,
+  ZONAS_PARA_DUDAR, ZONAS_DIAS, CONFIRMACIONES_TOPE, APAGADA_CAMBIOS_FRACCION,
 } from '../utils/fallasFalsas';
+import { desdeElDiaDelSitio } from '../utils/diaDelSitio';
 import { campanasDelEquipo } from './campanasSpaceos.controller';
 import { equipoAjeno } from '../utils/dueno';
 import { ordenarEquipo } from '../utils/espejo';
@@ -101,10 +102,17 @@ async function revisarApagadaCorta(deviceId: number, fallaId: number, minutos: n
   await pool.query(`UPDATE pantalla_fallas SET nota = ?, cerrada_por = 'servidor' WHERE id = ?`,
     [nota, fallaId]).catch(() => null);
 
+  // Solo las CORTAS, que son de las que habla esta regla. Antes contaba todas
+  // las que cerro el servidor, y desde que `desmentirApagada` cierra tambien las
+  // que duraron horas, eso apagaria el aviso rapido con pruebas de otro
+  // detector: el rapido mira foto por foto y no tiene nada que ver con la vuelta
+  // que se deslumbro.
   const [f] = await pool.query<any[]>(
     `SELECT COUNT(*) n FROM pantalla_fallas
       WHERE device_id = ? AND tipo = 'pantalla_apagada' AND cerrada_por = 'servidor'
-        AND recuperada_en >= NOW() - INTERVAL ? DAY`, [deviceId, APAGADAS_DIAS]);
+        AND recuperada_en >= NOW() - INTERVAL ? DAY
+        AND TIMESTAMPDIFF(MINUTE, detectada_en, recuperada_en) < ?`,
+    [deviceId, APAGADAS_DIAS, APAGADA_FALSA_MIN]);
   const n = Number((f as any[])[0]?.n || 0);
   if (n < APAGADAS_PARA_DUDAR) return;
 
@@ -310,7 +318,8 @@ async function alertasDeHoy(deviceId: number) {
   const [f] = await pool.query<any[]>(
     // Por cuando LLEGO, no por la hora que dice el equipo: un aviso encolado
     // de ayer (o un reloj corrido) se saltaba el tope del dia.
-    `SELECT COUNT(*) n FROM pantalla_fallas WHERE device_id = ? AND created_at >= CURDATE()`, [deviceId]);
+    `SELECT COUNT(*) n FROM pantalla_fallas WHERE device_id = ? AND created_at >= ?`,
+    [deviceId, desdeElDiaDelSitio()]);
   return Number((f as any[])[0]?.n || 0);
 }
 
@@ -442,6 +451,28 @@ export async function reportarFalla(req: Request, res: Response) {
       console.warn(`[monitoreo] equipo ${did}: "${e.tipo}" de las ${hhmm(minutoDelSitio(detectadaEn))}, `
         + 'fuera del horario de la pantalla. No se registra.');
       return res.status(422).json({ error: 'fuera_de_horario', hora_sitio: hhmm(minutoDelSitio(detectadaEn)) });
+    }
+
+    // Una vuelta en la que el contenido CAMBIO no puede ser una pantalla sin
+    // contenido: es la camara, deslumbrada, la que dejo de ver (ver la nota de
+    // `vueltaConContenido`). 422 como el de fuera de horario, y por lo mismo: el
+    // equipo la olvida en vez de darla por abierta, y si la pantalla de verdad
+    // esta apagada, la vuelta siguiente -con el contenido ya quieto- la abre.
+    //
+    // Se rechaza, no se guarda como descartada: lo descartado entra en
+    // `silenciadas` y callaria las pantallas apagadas de ese equipo 7 dias.
+    // Queda en la bitacora para poder auditar el umbral con datos de verdad.
+    if (vueltaConContenido(e.tipo, e.detalle)) {
+      const d = ((): any => { try { return JSON.parse(e.detalle || '{}'); } catch { return {}; } })();
+      await pool.query(
+        `INSERT INTO device_logs (device_id, level, category, message) VALUES (?, 'warning', 'pantalla', ?)`,
+        [did, `Aviso de "pantalla apagada" no registrado: el contenido cambio ${d.cambios} de ${d.vistazos} `
+          + `vistazos de la vuelta (el tope es ${Math.round(APAGADA_CAMBIOS_FRACCION * 100)}%). `
+          + 'La pantalla estaba reproduciendo; la camara perdio contraste.']
+      ).catch(() => null);
+      console.warn(`[monitoreo] equipo ${did}: "pantalla apagada" con ${d.cambios}/${d.vistazos} `
+        + 'cambios de contenido. No se registra.');
+      return res.status(422).json({ error: 'pantalla_con_contenido', cambios: d.cambios, vistazos: d.vistazos });
     }
 
     // Camara movida de la que el servidor no se cree una palabra: se registra

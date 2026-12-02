@@ -12,6 +12,7 @@ import { periodicidadLabel } from '@/lib/renta-periodicidad'
 import { etiquetaCalculadora } from '@/lib/calculadora-spots'
 import { AvisoFranjaCMS } from '@/components/demo/rejilla/AvisoFranjaCMS'
 import { useEffect, useState } from 'react'
+import { listarVallasApi } from '@/lib/data/vallas-api'
 import Link from 'next/link'
 import { rutaListaPropuestas } from '@/components/demo/crm/PestanasCrm'
 import { useRouter } from 'next/navigation'
@@ -109,6 +110,20 @@ export default function PropuestaDetallePage({ params }: { params: { id: string 
   // pone la cifra y elige singular o plural; el espanol sale identico.
   const nSitios = (n: number) => conteo(n, t('propuestas.unidad.sitio'), t('propuestas.unidad.sitios'))
   const propuestas = usePropuestas()
+  // VALLAS-VENTA (26/11) · el número de cada valla, para decir qué vende un
+  // renglón por vallas. Sin permiso de inventario, la línea no se pinta.
+  const [numeroDeValla, setNumeroDeValla] = useState<Map<string, string>>(new Map())
+  useEffect(() => {
+    let vivo = true
+    listarVallasApi()
+      .then((r) => {
+        if (vivo) setNumeroDeValla(new Map(r.vallas.map((v) => [v.id, v.numero])))
+      })
+      .catch(() => {})
+    return () => {
+      vivo = false
+    }
+  }, [])
   const clientes = useClientes()
   // Solo para pintar el paso «Campaña generada» de la barra de estado. No
   // cambia qué botones se ofrecen (eso es el defecto D, decisión del dueño).
@@ -1077,6 +1092,13 @@ export default function PropuestaDetallePage({ params }: { params: { id: string 
                               cosa de lo que se vendió. Si el nombre no viajó
                               —consulta sin el join—, se enseña el identificador
                               antes que inventar una etiqueta. */}
+                          {it.vallaIds && it.vallaIds.length > 0 && numeroDeValla.size > 0 && (
+                            <div className="demo-num text-[11px] text-muted">
+                              {t('propuestas.ficha.vallas', {
+                                lista: it.vallaIds.map((id) => numeroDeValla.get(id) ?? '—').sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).join(', '),
+                              })}
+                            </div>
+                          )}
                           {it.franjaId && (
                             <div className="text-[11px] font-medium text-amber-800">
                               {it.franjaNombre ?? it.franjaId}
@@ -1189,6 +1211,8 @@ export default function PropuestaDetallePage({ params }: { params: { id: string 
           vigenteHasta={p.vigenteHasta ?? null}
           vencida={!!p.vencida}
           editable={puedeEditar && p.estatus !== 'APROBADA'}
+          cambiosArteIncluidos={p.cambiosArteIncluidos ?? null}
+          cambioArteAdicional={p.cambioArteAdicional ?? null}
         />
       </CardColapsable>
 

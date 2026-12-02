@@ -5,6 +5,156 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-02 · Space Eyes: sin falsas «pantalla apagada» y el día de cada pantalla es el suyo (v0.12.17)
+
+- **Una pantalla que está pasando anuncios ya no se reporta como apagada.** Con el sol de la tarde la cámara perdía contraste y daba avisos falsos (PATRIOTISMO, 29/11). Además, esos avisos tapaban fallas reales de módulos mientras estaban abiertos.
+- **El día de cada pantalla es el de su hora local**, no el del servidor. Antes, de 6 de la tarde a medianoche Space Eyes ya creía que era mañana: la tira de días decía «Hoy todavía no ha salido» con el anuncio al aire, y se pedían fotos de más.
+- **El panel propio de Space Eye** (el del contenedor) queda con cuatro destinos arriba (Equipos, Galería, Campañas, Fallas) y lo demás en Ajustes. La ficha del equipo abre en Comprobantes.
+- Para que se note hay que desplegar **los dos**: SPACE OS y la imagen nueva de Space Eye en g500 (`docs/desplegar-space-eyes.md`). No lleva migración nueva.
+- Trabajo de Jose (rama `fix/space-eyes-fotos-rapidas`). Las notas de la versión **v0.12.17** juntan esto con lo que ya estaba en `main` desde el 24/11: cambio de arte, Imprenta y acceso sin códigos de recuperación.
+
+---
+
+## 2026-12-01 · Imprenta: una valla sola también se puede encuadrar
+
+- En **Imprenta**, una valla que va sola (una valla sencilla de una sola vista, o cada cara de un unipolar) ahora también enseña cómo se ve su imagen y el botón **«Ajustar la imagen»**. Antes solo lo tenían las imágenes repartidas en varias vallas, y es justo en una valla sola donde más se recorta un arte que viene en otra proporción.
+- No cambia nada en la base de datos. Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`).
+- Pedido de Emiliano, junto con más ejemplos de formas de vallas para probarlo.
+
+---
+
+## 2026-12-01 · Campañas largas: recordatorio para cambiar el arte, historial de creativos y la cotización lo aclara
+
+- En la ficha de la campaña hay una tarjeta nueva, **«Cambios de arte»**. Ahí se programan las **fechas en que toca cambiar el arte**, con una nota (por ejemplo «versión de verano»).
+- **La app avisa** por la campanita y por correo, a quien lo tenga encendido: **3 días antes**, **el día** y, si nadie lo marca hecho, **cada día que siga atrasado**. El cambio se sigue haciendo a mano (reemplazar en Creativos o una orden nueva en Imprenta) y luego se marca **hecho**.
+- **Historial de creativos:** al reemplazar un creativo, la versión anterior **ya no se pierde**. La tarjeta enseña qué estuvo al aire de cada creativo, de qué fecha a qué fecha, con su imagen y quién lo reemplazó.
+- **En la cotización:** en «Condiciones y vigencia» de la propuesta se escriben **cuántos cambios de arte incluye** y **qué cuesta uno adicional**. Sale en el PDF y en la liga del cliente, y la campaña recuerda cuántos van hechos.
+- Necesita una migración nueva, aprobada por Emiliano para la base local, que **todavía no se aplica** en ningún servidor.
+- Pedido de Emiliano.
+
+---
+
+## 2026-12-01 · Imprenta: elegir qué pedazo de la imagen va en cada valla
+
+- En **Imprenta**, en el diagrama de corte de una imagen que cruza varias vallas, hay un botón nuevo: **«Ajustar la imagen»**.
+- **Toda la imagen:** se puede acercar y mover sobre todas las vallas a la vez (arrastrándola o con las barras). La imagen sigue de corrido de una valla a otra.
+- **Una pieza:** eligiendo una valla, se ajusta solo esa: acercarla o mover qué pedazo de la imagen le toca.
+- Lo que se ve es lo que baja **«Descargar piezas cortadas»**. «Volver al corte de siempre» deshace todo. Una orden ajustada muestra la etiqueta «Encuadre ajustado».
+- Lo puede ajustar quien puede mover las órdenes de Imprenta. Se guarda en la orden.
+- Necesita una migración nueva, aprobada por Emiliano para la base local, que **todavía no se aplica** en ningún servidor. Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`).
+- Pedido de Emiliano.
+
+---
+
+## 2026-12-01 · Imprenta: se ve la imagen recortada en cada valla, y el botón dice a qué fase pasa
+
+- En **Imprenta**, el diagrama de corte de una imagen que cruza varias vallas ahora **muestra la imagen**: nítida en lo que se imprime de cada valla y tenue en lo que cae en el marco. Debajo aparece **«Así queda cada pieza»**, cada pieza recortada tal como se descarga, con el margen de la imprenta marcado.
+- El botón de cada orden ya no dice «Avanzar»: dice **«Pasar a» y el nombre de la fase siguiente** (por ejemplo «Pasar a Validado»).
+- Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`). No cambia nada en la base de datos.
+- Pedido de Emiliano.
+
+---
+
+## 2026-11-30 · Una imagen partida en varias vallas: la imprenta sabe cómo cortarla
+
+- En la campaña, en «Imagen de cada valla», las vallas salen en el orden en que están en la pared y entre dos seguidas aparece **«Una sola imagen con…»**: desde ahí llevan una imagen que las cruza. **«Separar»** las devuelve a una imagen cada una.
+- En **Imprenta**, una imagen que cruza varias vallas (las que juntó la campaña o un grupo de una sola imagen) trae su **diagrama de corte**: a qué medida se diseña la imagen, qué medida se imprime en cada valla con el margen de la imprenta en cada corte, y qué franja cae en el marco y no se imprime. El botón **«Descargar piezas cortadas»** baja cada pieza ya recortada (con PDF o TIFF solo queda el diagrama).
+- La revisión del arte en Imprenta mide cada imagen contra la pieza donde va (la valla, el grupo o el tramo), no contra el sitio entero: debajo de la miniatura dice cuál, y la ventana de revisión pide el arte en esa proporción.
+- En **Vallas**, cada valla tiene «Separación con la siguiente (cm)»: el marco o poste. Si falta, se calcula como 0 y la imprenta ve el aviso.
+- Todo sigue dentro de Vallas, oculto mientras no se encienda (`VALLAS=1`). Necesita una migración nueva, aprobada por Emiliano, que **todavía no se aplica** en ningún servidor.
+- Pedido de Emiliano: que con las vallas la imagen pueda dividirse en varios cuadros.
+
+---
+
+## 2026-11-26 · Vallas queda oculto mientras se termina
+
+- El módulo **Vallas** y sus **planos** dejan de verse: ya no aparecen en el menú de Comercial, ni el botón «Dibujar plano» en las propuestas, ni el plano en la liga que se le manda al cliente. Si alguien abre la dirección `/vallas`, sale «no encontrado».
+- No se borra nada: las vallas capturadas, sus grupos y la competencia de marcas siguen guardados. Se volverá a mostrar cuando el módulo esté terminado, encendiéndolo en la configuración del servidor (`VALLAS=1`), sin publicar otra versión.
+- La pestaña «Vallas» de Inventario sigue igual: solo filtra los sitios de tipo valla.
+- Pedido de Emiliano: guardar los planos sin que los usuarios actuales puedan usarlos todavía.
+
+---
+
+## 2026-11-26 · Ya no hay códigos de recuperación, y el Dueño también entra con contraseña
+
+- Se quitan los **códigos de recuperación**: ya no aparece la pantalla que obligaba a guardarlos al entrar con Google, ni la opción «Códigos de recuperación» en el menú de la cuenta.
+- **El Dueño ya puede entrar con su contraseña**, además de con Google. Antes, si tenía la cuenta marcada «solo Google», la contraseña correcta no lo dejaba entrar.
+- Si alguien pierde el acceso, la salida es **«¿Olvidaste tu contraseña?» por correo**. Mientras el correo no tenga dominio propio, la salida es que un administrador le restablezca la contraseña.
+- Nada cambia en la base de datos ni en los importes. Decisión de Emiliano (ADR 0053).
+
+---
+
+## 2026-11-26 · «¿Olvidaste tu contraseña?» ya no aparece si está apagado
+
+- En los servidores la recuperación de contraseña está **apagada** mientras el correo no tenga dominio propio. Aun así, el enlace «¿Olvidaste tu contraseña?» **se veía en la pantalla de entrar** y, al usarlo, daba un error.
+- Ahora la pantalla le pregunta al servidor y **solo muestra el enlace si la función está encendida**. Cuando se encienda, aparecerá sin tener que publicar otra versión.
+- El correo para restablecer la contraseña sale **en el idioma del servidor**, como hasta ahora (decisión del 26/11).
+- En la máquina de desarrollo el correo no salía por un dato mal puesto en la configuración local; ya está corregido. Falta revisar que la DEMO y g500 no tengan el mismo error.
+- Nada cambia en la base de datos ni en los importes.
+
+---
+
+## 2026-11-26 · Vallas: una valla no se vende dos veces, y la imprenta ve qué imprimir en cada una
+
+- **Dos campañas pueden compartir un sitio de vallas** si toman vallas distintas. Mientras al sitio le queden vallas libres, sigue apareciendo disponible.
+- **Al generar la campaña, si una de sus vallas ya la tiene otra campaña en esas fechas, no se genera**. El mensaje dice qué valla y qué campaña la tiene. Lo mismo si el sitio está ocupado entero.
+- **En la propuesta, las vallas ocupadas en esas fechas aparecen marcadas** con el nombre de la campaña y no se pueden elegir.
+- **En Imprenta, la orden y el pendiente de un sitio de vallas dicen qué se imprime**: cada valla con su medida y su imagen, o «sin imagen» en rojo si falta. Un grupo de una sola imagen es una sola pieza, a la medida del grupo.
+- Todo esto solo con Vallas encendida en la instancia; lo demás sigue igual.
+
+---
+
+## 2026-11-26 · Campañas: qué imagen va en cada valla
+
+- Al generar una campaña de una propuesta que vendió vallas, la campaña **sabe qué vallas ocupa**. Si se vendió el sitio entero, toma todas las vallas del sitio (sin los silencios).
+- En la ficha de la campaña hay un bloque nuevo, **«Imagen de cada valla»**: por cada valla, un selector con los creativos de la campaña. Un **grupo de una sola imagen es un solo renglón** y su imagen se pone en todas sus vallas.
+- **El plano de Vallas pone la marca solo en las vallas que la campaña ocupa**: las demás del sitio salen libres. El aviso de marcas que compiten sigue valiendo para todo el sitio, pero señala la valla correcta.
+- Todo esto solo se ve con Vallas encendida en la instancia. La imprenta sigue trabajando por sitio por ahora.
+
+---
+
+## 2026-11-26 · Propuestas: vender vallas sueltas o el grupo de una sola imagen
+
+- Al armar una propuesta, en un sitio que tiene vallas aparece **«Sitio entero / Elegir vallas»**. «Sitio entero» es lo de siempre, con la tarifa del sitio.
+- Con **«Elegir vallas»** salen las casillas de cada valla con su precio al mes. Un **grupo de una sola imagen es una sola casilla** y se cobra a su **precio único** (no a la suma de sus vallas). No se puede vender media imagen ni un silencio.
+- El precio del renglón es la suma de lo elegido por los meses del periodo. Como con cualquier pantalla, **el vendedor solo puede cotizar ese precio**; un gerente o superior puede ajustarlo y queda anotado. Si una valla no tiene tarifa, solo un gerente le pone precio.
+- En la ficha de la propuesta, la contratación dice qué vallas se venden («Vallas: B-6, B-7, B-8, B-9»). Duplicar una propuesta copia sus vallas.
+- Los descuentos, códigos, volumen, comisión e IVA se aplican igual que siempre. Todavía no cambia la campaña: pasar las vallas a la reserva y elegir la imagen de cada una viene en la siguiente fase.
+
+---
+
+## 2026-11-26 · Vallas: silencios, tarifa por valla y precio único del grupo
+
+- **Silencio**: en el alta de una valla hay una casilla «Es un silencio». Es un espacio de la pared sin valla: en el plano sale **negro y sin número**, no se vende, no se reserva y no lleva imagen.
+- **Tarifa de cada valla**: «Tarifa mensual de la valla», para poder venderla suelta. Vacía = no se vende suelta. Se ve en la lista de vallas («$ 15,000.00 al mes»).
+- **Precio único del grupo**: un grupo de «una sola imagen» tiene su «Precio único mensual»: se vende entero a ese precio, no a la suma de sus vallas.
+- Las dos son dinero: si tu organización pide contraseña para los cambios sensibles, **cambiarlas la pide ahí mismo**, en el cuadro. Cambiar medidas, número o esquina no la pide.
+- **Un grupo vive en un solo sitio**: ya no se puede armar un grupo con vallas de dos sitios (antes solo avisaba), ni meter un silencio en un grupo.
+- **Una valla que ya está en una propuesta o campaña no se puede borrar**: el sistema lo dice y pide darla de baja.
+- Lleva dos cambios de base de datos, aprobados por el dueño para su base local; en los servidores los aplica una persona. Todavía no cambia cómo se cotiza ni se reserva: eso viene en las siguientes fases.
+
+---
+
+## 2026-11-26 · Vallas: el plano se dibuja como la pared
+
+- El plano de las vallas ahora se ve **como el boceto del dueño**: cuadros iguales pegados uno al otro, con **el número afuera** del cuadro.
+- **En una esquina la pared dobla de verdad**: si una valla «dobla a la derecha», las que siguen se dibujan hacia abajo, en L; a la izquierda, hacia arriba.
+- **Dentro de cada cuadro ocupado va un código corto de la marca** (C1, S1, S2…) y al lado la leyenda: «C1 = Coca Cola», «S1, S2, S3 = Sprite». Los libres van en blanco.
+- La medida ya no se dibuja: **al tocar un cuadro** aparece abajo su número, su medida y si está libre u ocupado. Quien puede editar vallas tiene ahí mismo «Editar» y las flechas para moverlo.
+- Es el mismo dibujo en **Vallas**, en **«Dibujar plano» de la propuesta** y en **la liga del cliente** (ahí solo sus vallas, sin marcas de otros).
+- Por ahora una campaña sigue ocupando **todas** las vallas de su sitio. Reservar valla por valla y el cuadro de «silencio» ya están decididos y vienen después.
+- Nada cambia en la base de datos ni en los importes.
+
+---
+
+## 2026-11-26 · Correo: el dominio del remitente queda para después
+
+- El 25/11 se encendió el correo (Resend) en la DEMO y en g500 con el remitente de pruebas `onboarding@resend.dev`. Con ese remitente **solo le llegan correos al dueño**; a clientes y usuarios todavía no.
+- Para que les lleguen a todos hay que verificar un dominio en Resend. **Decisión del dueño (26/11):** el dominio será **el del correo que dejó él**, no uno nuevo de SPACE OS. **Por ahora se deja así**: no se verifica nada ni se cambia el remitente hasta que lo indique.
+- Mientras tanto «¿Olvidaste tu contraseña?» sigue apagado. Nada cambia en la aplicación ni en los importes.
+
+---
+
 ## 2026-11-24 · Space Eyes: la actualización ya no dice «listo» sin haber cambiado
 
 - Al instalar Space Eyes 0.16.26 en g500, el actualizador dijo «listo» pero el servicio **siguió con la versión de antes**: cuando la versión nueva se construye en el propio servidor con el mismo nombre, el cambio no se aplicaba y nadie se enteraba.

@@ -6,7 +6,7 @@ function deviceDetail() {
     deviceId: null,
     // Pestaña visible. Va en la URL (#fallas, #fotos...) para poder compartir un
     // enlace directo y para que recargar no devuelva a la primera.
-    tab: (['vivo', 'fotos', 'fallas', 'creativos', 'telemetria', 'equipo'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'vivo'),
+    tab: (['vivo', 'fotos', 'fallas', 'creativos', 'telemetria', 'equipo'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'creativos'),
     device: null,
     status: null,
     dataUsage: null,   // consumo de datos (movil/wifi) del dispositivo
@@ -111,11 +111,14 @@ function deviceDetail() {
     _charts: {},
 
     pestanas() {
+      // El orden es el del trabajo diario: primero lo que hay que enseñar
+      // -los comprobantes de que el anuncio salió-, luego la cámara para
+      // mirar el sitio ahora mismo, y después lo que falla.
       return [
+        { id: 'creativos', nombre: 'Comprobantes' },
         { id: 'vivo', nombre: 'En vivo' },
-        { id: 'fotos', nombre: 'Fotos' },
         { id: 'fallas', nombre: 'Pantalla y fallas', contador: this.fallasAbiertas().length },
-        { id: 'creativos', nombre: 'Creativos' },
+        { id: 'fotos', nombre: 'Fotos' },
         { id: 'telemetria', nombre: 'Telemetría' },
         { id: 'equipo', nombre: 'Equipo' },
       ];

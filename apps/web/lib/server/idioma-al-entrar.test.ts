@@ -91,13 +91,12 @@ describe('idiomaDeLaCuentaAlEntrar', () => {
   })
 })
 
-describe('las tres entradas usan la misma regla', () => {
+describe('las entradas usan la misma regla (el código de recuperación se quitó el 26/11)', () => {
   // Una prueba de fuente, a proposito: el defecto era que cada ruta repetia la
   // llamada y en la cookie se le olvidaba la lista. Si una vuelve a llamar a
   // `normalizarIdioma` por su cuenta, puede volver a olvidarla.
   const RUTAS = [
     'app/api/auth/login/route.ts',
-    'app/api/auth/codigo/route.ts',
     'app/api/auth/google/callback/route.ts',
   ]
   for (const ruta of RUTAS) {

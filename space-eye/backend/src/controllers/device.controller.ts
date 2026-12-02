@@ -6,7 +6,8 @@ import { deviceJwt } from '../utils/jwt';
 import { z } from 'zod';
 import { versionVigilancia } from '../utils/versionVigilancia';
 import { uploadPhoto } from '../services/photoStorage.service';
-import { configDe, registrarRecorrido, ligarFoto, yaConocida, medirPantallaEnFoto, obstruccionEnFoto, refrescarCreativo, refrescarConFoto, tocaRefoto } from './creativos.controller';
+import { cerrarDia, cierreSchema, pasadasSchema } from './auditoria.controller';
+import { configDe, registrarRecorrido, ligarFoto, yaConocida, medirPantallaEnFoto, obstruccionEnFoto, refrescarCreativo, catalogarFoto, tocaRefoto } from './creativos.controller';
 import {
   adjuntarFotoDeRecuperacion, abrirObstruccion, cerrarObstruccion, registrarResumen,
 } from './monitoreo.controller';
@@ -162,6 +163,21 @@ const statusSchema = z.object({
   creativos: z.object({
     vistas: z.array(z.string()).optional(),
     nuevas: z.array(z.string()).optional(),
+    // La bitacora (036): cuantas veces salio cada uno y a que hora. Opcional
+    // a proposito y para siempre: la APK de los telefonos ya esta en la calle
+    // y nunca va a mandarla. Un equipo que no la manda se sigue auditando con
+    // resolucion de vuelta, que es la que tenia.
+    //
+    // SIN VALIDAR AQUI, A PROPOSITO. Puesta como `pasadasSchema.optional()`,
+    // una bitacora mal formada hacia que Zod rechazara el reporte ENTERO con
+    // un 400: bateria, señal, GPS y consumo de datos se perdian con ella, y
+    // un equipo con el archivo de bitacora corrupto desaparecia del panel.
+    // Es la misma regla que ya tenia `salud` dos campos mas abajo. Se
+    // comprueba abajo, con safeParse, donde lo que se pierde es la bitacora y
+    // nada mas.
+    bitacora: z.unknown().optional(),
+    // El resumen de fin de dia, que lo cierra. Igual de laxo y por lo mismo.
+    cierre: z.unknown().optional(),
   }).optional(),
   // Resumen de la ultima vuelta del monitoreo de la pantalla (APK 0.15.0+).
   // Unos cientos de bytes; solo sirve para que el dashboard diga "ultima
@@ -268,9 +284,40 @@ export async function reportStatus(req: Request, res: Response) {
   if (d.creativos && (d.creativos.vistas?.length || d.creativos.nuevas?.length)) {
     try {
       const cfg = await configDe(did);
-      await registrarRecorrido(did, d.creativos.vistas || [], d.creativos.nuevas || [], !!cfg?.aprendiendo);
+      // Una bitacora que no cuadra se tira sola y el recorrido se registra
+      // igual, con resolucion de vuelta: perder el detalle de una vuelta es
+      // mucho menos grave que perder el recorrido.
+      const bit = pasadasSchema.safeParse(d.creativos.bitacora);
+      if (d.creativos.bitacora !== undefined && !bit.success) {
+        console.warn(`[auditoria] equipo ${did} mando una bitacora que no cuadra, se ignora:`,
+                     bit.error.issues[0]?.message);
+      }
+      await registrarRecorrido(did, d.creativos.vistas || [], d.creativos.nuevas || [],
+                               !!cfg?.aprendiendo, bit.success ? bit.data : null);
     } catch (err) {
       console.error('[creativos] no se pudo registrar el recorrido:', (err as any)?.message);
+    }
+  }
+
+  // El cierre del dia va APARTE del recorrido: llega en un latido que puede no
+  // traer ninguna vuelta -el equipo cierra cuando cambia el dia, no cuando ve
+  // algo- y si se colgara del `if` de arriba, el dia de una pantalla apagada
+  // de madrugada no se cerraria nunca.
+  if (d.creativos?.cierre !== undefined) {
+    try {
+      const c = cierreSchema.safeParse(d.creativos.cierre);
+      if (!c.success) {
+        console.warn(`[auditoria] equipo ${did} mando un cierre que no cuadra, se ignora:`,
+                     c.error.issues[0]?.message);
+        throw new Error('cierre invalido');
+      }
+      const r = await cerrarDia(did, c.data);
+      if (r.perdidos > 0) {
+        console.warn(`[auditoria] equipo ${did} cerro ${c.data.dia} con ${r.perdidos} ` +
+                     `miradas que nunca llegaron (guardadas ${r.guardados})`);
+      }
+    } catch (err) {
+      console.error('[auditoria] no se pudo cerrar el dia:', (err as any)?.message);
     }
   }
 
@@ -531,14 +578,28 @@ export async function uploadPhotoEndpoint(req: Request, res: Response) {
   } else {
     // Cualquier OTRA foto del sitio -la de por horario, la que pidio alguien
     // desde el panel- tambien ensena la pantalla. El servidor la endereza, le
-    // saca la huella y, si reconoce un creativo del catalogo, la deja como su
-    // "asi se ve ahora". Es la unica forma de que esa segunda foto exista sin
-    // publicar una APK nueva, y no cuesta un solo byte de datos moviles: la
-    // foto ya estaba subida.
+    // saca la huella y la compara con el catalogo. Con lo que salga de ahi hace
+    // tres cosas, y las tres sin gastar un solo byte de datos moviles, porque
+    // la foto ya estaba subida:
     //
-    // Nunca tumba la subida ni la retrasa de verdad: es decodificar un JPEG.
+    //   · la ETIQUETA con el creativo que sale en ella (034), que es lo que
+    //     permite juntar despues los comprobantes de una campana sin abrirlas
+    //     una por una;
+    //   · si ese creativo no tenia foto de HOY, esta se la queda;
+    //   · y si no lo conociamos, lo registra. Ese es el caso de la
+    //     programatica: con Hivestack el loop cambia solo y el detector por
+    //     esquinas del equipo no lo ve, asi que hasta ahora ese anuncio no
+    //     existia para el sistema aunque estuviera retratado.
+    //
+    // Nunca tumba la subida, pero SI la alarga: enderezar la pantalla de un
+    // JPEG se midio en varios segundos, y el equipo espera la respuesta. Ese
+    // costo ya existia -el servidor enderezaba cada foto desde la 029 para
+    // decidir si tocaba refoto- y por eso aqui se endereza UNA sola vez y el
+    // resultado se reparte entre las tres preguntas. Lo unico que se suma de
+    // verdad es la comprobacion de obstruccion, y solo cuando la pantalla no
+    // casa con nada del catalogo.
     try {
-      const reconocido = await refrescarConFoto(did, req.file.buffer, result.photo_id);
+      const reconocido = await catalogarFoto(did, req.file.buffer, result.photo_id);
       // Basta con RECONOCER la pantalla -no con refrescar su foto- para cerrar
       // una obstruccion: la pantalla volvio a verse entera. Mirar el refresco
       // seria mirar la pregunta equivocada, porque solo toca una vez cada

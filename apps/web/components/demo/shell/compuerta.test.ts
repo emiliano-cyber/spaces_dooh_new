@@ -7,6 +7,9 @@ import { decidirPantalla, salidaObligatoria, type SituacionUsuario } from './com
 //  Lo que estas pruebas protegen: que cuando el servidor CORTA la aplicación y
 //  exige una acción, la pantalla que resuelve esa acción se pueda ver.
 //
+//  (26/11: los códigos de recuperación ya no existen; la historia de abajo se
+//  conserva porque la regla que dejó sigue valiendo para la contraseña temporal.)
+//
 //  El fallo que las motiva se midió en el PADRE el 2026-09-08. El Dueño entra
 //  con Google, `codigos_vistos_en` está en null, y `exigir()` responde 403 en
 //  TODAS las rutas (`lib/server/auth.ts:230`). Con eso `/api/estado` falla, el
@@ -25,7 +28,6 @@ import { decidirPantalla, salidaObligatoria, type SituacionUsuario } from './com
 // ============================================================================
 
 const LIBRE: SituacionUsuario = {
-  debeGuardarCodigos: false,
   debeCambiarPassword: false,
   ruta: '/inicio',
   noAutorizado: false,
@@ -39,78 +41,18 @@ const situacion = (cambios: Partial<SituacionUsuario>): SituacionUsuario => ({
 
 describe('salidaObligatoria — la pantalla que saca de un estado bloqueante', () => {
   it('sin nada pendiente no hay salida obligatoria', () => {
-    expect(salidaObligatoria({ debeGuardarCodigos: false, debeCambiarPassword: false })).toBeNull()
-  })
-
-  it('códigos sin guardar → /codigos-recuperacion', () => {
-    expect(salidaObligatoria({ debeGuardarCodigos: true, debeCambiarPassword: false })).toBe(
-      '/codigos-recuperacion',
-    )
+    expect(salidaObligatoria({ debeCambiarPassword: false })).toBeNull()
   })
 
   it('contraseña temporal → /configuracion', () => {
-    expect(salidaObligatoria({ debeGuardarCodigos: false, debeCambiarPassword: true })).toBe(
-      '/configuracion',
-    )
+    expect(salidaObligatoria({ debeCambiarPassword: true })).toBe('/configuracion')
   })
 
-  // El orden no es preferencia: quien entra con Google no tiene contraseña que
-  // cambiar, así que mandarlo a Configuración lo dejaría dando vueltas en una
-  // pantalla que no le sirve. Mismo orden que el efecto de `AuthGate`.
-  it('con los dos puestos gana el de los códigos', () => {
-    expect(salidaObligatoria({ debeGuardarCodigos: true, debeCambiarPassword: true })).toBe(
-      '/codigos-recuperacion',
-    )
-  })
+  // 26/11: los códigos de recuperación se quitaron. Entrar con Google ya no
+  // deja ningún estado bloqueante: no hay pantalla de códigos a la que mandar.
 })
 
 describe('decidirPantalla — lo que no puede pasar', () => {
-  // ─── El defecto del 08/09, en rojo ─────────────────────────────────────────
-  it('códigos pendientes y YA en su pantalla → la renderiza, aunque el store esté en error', () => {
-    expect(
-      decidirPantalla(
-        situacion({
-          debeGuardarCodigos: true,
-          ruta: '/codigos-recuperacion',
-          estadoCarga: 'error',
-        }),
-      ),
-    ).toBe('contenido')
-  })
-
-  it('códigos pendientes y en su pantalla → la renderiza aunque el store no haya cargado', () => {
-    expect(
-      decidirPantalla(
-        situacion({
-          debeGuardarCodigos: true,
-          ruta: '/codigos-recuperacion',
-          estadoCarga: 'pendiente',
-        }),
-      ),
-    ).toBe('contenido')
-  })
-
-  it('códigos pendientes FUERA de su pantalla → espera la redirección, no pinta el error', () => {
-    expect(
-      decidirPantalla(
-        situacion({ debeGuardarCodigos: true, ruta: '/inicio', estadoCarga: 'error' }),
-      ),
-    ).toBe('cargando')
-  })
-
-  it('con los dos puestos manda el de los códigos: en /configuracion todavía espera', () => {
-    expect(
-      decidirPantalla(
-        situacion({
-          debeGuardarCodigos: true,
-          debeCambiarPassword: true,
-          ruta: '/configuracion',
-          estadoCarga: 'error',
-        }),
-      ),
-    ).toBe('cargando')
-  })
-
   // ─── Lo que ya funcionaba y no se puede romper de paso ─────────────────────
   it('contraseña temporal y ya en Configuración → la renderiza aunque el store esté en error', () => {
     expect(
@@ -156,8 +98,8 @@ describe('decidirPantalla — lo que no puede pasar', () => {
     expect(
       decidirPantalla(
         situacion({
-          debeGuardarCodigos: true,
-          ruta: '/spaces-dooh/codigos-recuperacion',
+          debeCambiarPassword: true,
+          ruta: '/spaces-dooh/configuracion',
           estadoCarga: 'error',
         }),
       ),

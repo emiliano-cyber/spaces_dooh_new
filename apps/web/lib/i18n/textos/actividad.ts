@@ -142,6 +142,8 @@ const FILAS = [
   ['actividad.borro-valla', 'Borró una valla', 'Deleted a poster panel', 'Ha eliminato un poster', 'Excluiu um outdoor'],
   // Mover con flechas desde el plano (dueño, 24/11) · app/api/vallas/orden
   ['actividad.reacomodo-vallas', 'Reacomodó vallas en el plano', 'Rearranged poster panels on the layout', 'Ha riordinato i poster nella pianta', 'Reorganizou os outdoors na planta'],
+  // Venta por valla, fase 3 (26/11) · app/api/campanas/[id]/vallas
+  ['actividad.imagen-valla', 'Puso la imagen de una valla', 'Set the image of a poster panel', 'Ha impostato l’immagine di un poster', 'Definiu a imagem de um outdoor'],
   ['actividad.alta-grupo-vallas', 'Dio de alta un grupo de vallas', 'Added a poster panel group', 'Ha aggiunto un gruppo di poster', 'Cadastrou um grupo de outdoors'],
   ['actividad.actualizo-grupo-vallas', 'Actualizó un grupo de vallas', 'Updated a poster panel group', 'Ha aggiornato un gruppo di poster', 'Atualizou um grupo de outdoors'],
   ['actividad.borro-grupo-vallas', 'Borró un grupo de vallas', 'Deleted a poster panel group', 'Ha eliminato un gruppo di poster', 'Excluiu um grupo de outdoors'],
@@ -149,6 +151,11 @@ const FILAS = [
   ['actividad.actualizo-categoria-competencia', 'Actualizó una categoría de competencia', 'Updated a competing brands category', 'Ha aggiornato una categoria di marchi concorrenti', 'Atualizou uma categoria de marcas concorrentes'],
   ['actividad.asigno-imprenta', 'Asignó la imprenta de una orden', 'Set the print shop of an order', 'Ha assegnato la tipografia di un ordine', 'Definiu a gráfica de uma ordem'],
   ['actividad.puso-fecha-especial', 'Puso fecha especial de impresión: {fecha}', 'Set a special print date: {fecha}', 'Ha impostato una data speciale di stampa: {fecha}', 'Definiu uma data especial de impressão: {fecha}'],
+  ['actividad.programo-cambio-arte', 'Programó un cambio de arte: {fecha}', 'Scheduled an artwork change: {fecha}', 'Ha programmato un cambio di grafica: {fecha}', 'Programou uma troca de arte: {fecha}'],
+  ['actividad.marco-cambio-arte', 'Marcó hecho un cambio de arte', 'Marked an artwork change as done', 'Ha segnato fatto un cambio di grafica', 'Marcou uma troca de arte como feita'],
+  ['actividad.reabrio-cambio-arte', 'Reabrió un cambio de arte', 'Reopened an artwork change', 'Ha riaperto un cambio di grafica', 'Reabriu uma troca de arte'],
+  ['actividad.quito-cambio-arte', 'Quitó un cambio de arte', 'Removed an artwork change', 'Ha rimosso un cambio di grafica', 'Removeu uma troca de arte'],
+  ['actividad.ajusto-encuadre-vallas', 'Ajustó qué parte de la imagen va en cada valla', 'Adjusted which part of the image goes on each billboard', 'Ha regolato quale parte dell’immagine va su ogni cartellone', 'Ajustou que parte da imagem vai em cada painel'],
   ['actividad.quito-fecha-especial', 'Quitó la fecha especial de impresión', 'Removed the special print date', 'Ha tolto la data speciale di stampa', 'Removeu a data especial de impressão'],
   ['actividad.aprobo-prueba-color', 'Aprobó prueba de color', 'Approved a color proof', 'Ha approvato una prova colore', 'Aprovou uma prova de cor'],
   ['actividad.prueba-color-pendiente', 'Marcó prueba de color pendiente', 'Marked a color proof as pending', 'Ha segnato una prova colore come in sospeso', 'Marcou uma prova de cor como pendente'],

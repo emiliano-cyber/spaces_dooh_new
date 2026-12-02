@@ -50,3 +50,12 @@ describe('mostrarPlanoEnLiga', () => {
     expect(mostrarPlanoEnLiga({ ...LIGA, vallas: LIGA.vallas.slice(0, 2) })).toBe(true)
   })
 })
+
+describe('mostrarPlanoEnLiga con un silencio (26/11)', () => {
+  it('NEGATIVO · una valla y un silencio no son «más de una valla»', async () => {
+    const { mostrarPlanoEnLiga } = await import('./plano-publico')
+    const [a, b] = LIGA.vallas
+    expect(mostrarPlanoEnLiga({ ...LIGA, vallas: [a, { ...b, silencio: true }] })).toBe(false)
+    expect(mostrarPlanoEnLiga({ ...LIGA, vallas: [a, b] })).toBe(true)
+  })
+})
