@@ -94,12 +94,19 @@ La entrada más reciente va arriba.
 
 ---
 
-## 2026-11-26 · Vallas: vender por catorcena (en una rama aparte, sin publicar)
+## 2026-11-26 · Vallas: vender por catorcena (sin publicar)
 
 - Cada valla y cada grupo de una sola imagen pueden tener **su precio por catorcena**, además del mensual.
 - En la propuesta, un renglón de vallas se puede vender **por mes o por catorcena**.
 - Las catorcenas siguen un **calendario fijo numerado**: la 18 de 2026 va del 1 al 14 de septiembre. Al elegir la catorcena de inicio, las fechas se ponen solas en los cortes; si no caen en un corte, la propuesta avisa y no deja guardar.
 - Una valla sin precio por catorcena no lo calcula a partir del mes: solo un gerente puede ponerle precio.
+
+## 2026-11-26 · Propuestas: bonificaciones (sin publicar)
+
+- Una propuesta nueva puede marcarse como **bonificación de una campaña pagada** del mismo cliente (la que compensa o premia). Puede llevar precio.
+- **Solo el Dueño o un Administrador la aprueban**; un vendedor puede proponerla. El cliente no la puede aceptar por la liga.
+- **No cuenta como venta**: no entra en el embudo, la tasa de cierre, lo ganado por vendedor ni el conteo diario. En Reportes › Rentabilidad por vendedor sale en su propia fila, «Bonificaciones», al final, y no se le suma a quien la creó. En el resumen de Propuestas sale aparte, con lo que vale a precio de lista y lo que se cobra. Lo que cobre sí se factura y entra en Finanzas.
+- La ficha de la propuesta dice a qué campaña bonifica, y la ficha de la campaña pagada lista sus bonificaciones.
 
 ---
 

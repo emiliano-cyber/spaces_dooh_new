@@ -659,6 +659,11 @@ erDiagram
 > `reserva_vallas.imagen_tramo` (mismo número en una reserva = una imagen que
 > cruza esas vallas). Ver [[02-Backend/vallas]].
 
+> [!note] Bonificación (2026-11-26, rama `feat/bonificacion`, `20261127_propuestas_bonificacion.sql`, ROJO R3 + R4 aprobado por el dueño solo para local)
+> `propuestas.bonifica_campana_id`: NULL = venta; con valor, la propuesta bonifica a esa
+> campaña pagada. FK compuesta a `campanas (id, tenant_id)` con `restrict`. Ver
+> [[comercial-propuestas-campanas]].
+
 > [!note] Venta por valla (2026-11-26, `20261126_vallas_silencio.sql` y `20261126_vallas_venta_por_valla.sql`, ROJO R3 + R4 aprobado por el dueño solo para local)
 > `vallas.silencio` (hueco de la pared), `vallas.tarifa_mensual` y
 > `vallas_grupos.tarifa_mensual` (precio único de una_imagen); y, en la rama

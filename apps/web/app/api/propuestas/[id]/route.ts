@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { AppError, respuestaError } from '@/lib/server/errores'
 import { soloDe as soloDeOportunidades } from '@/lib/server/oportunidades-controller'
 import { exigir } from '@/lib/server/auth'
+import { esMando } from '@/lib/roles'
 import {
   cambiarEstatusPropuesta,
   actualizarPropuesta,
@@ -13,6 +14,8 @@ import {
   PropuestaCeroError,
   CodigoPendienteError,
   TopeVigenteError,
+  esBonificacion,
+  BONIFICACION_SOLO_MANDO,
 } from '@/lib/server/propuestas-repo'
 import { generarCampanaDesdePropuesta, PropuestaCampanaError } from '@/lib/server/campanas-repo'
 import { registrarAccion } from '@/lib/server/acciones-repo'
@@ -162,6 +165,12 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
         { status },
       )
     }
+  }
+
+  // BONIFICACION (dueño, 26/11) · aprobar una bonificación es regalar
+  // inventario: solo el Dueño o un Administrador. Un vendedor la propone.
+  if (body?.estatus === 'APROBADA' && !esMando(g.usuario.rol) && (await esBonificacion(params.id))) {
+    return NextResponse.json({ error: traducirError(BONIFICACION_SOLO_MANDO, idiomaDeLaPeticion()) }, { status: 403 })
   }
 
   try {

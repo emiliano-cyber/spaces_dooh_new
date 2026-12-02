@@ -660,6 +660,14 @@ export interface DatosRentabilidad extends DatosAtribucion {
    * segunda la tuvo y no sabe de quién. La cobertura las cuenta por separado.
    */
   vendedorDeCampana?: VendedorDeCampana[]
+  /**
+   * BONIFICACION (dueño, 26/11) · campañas nacidas de una propuesta que
+   * bonifica a otra. Su dinero es real y sigue en el reporte por pantalla y
+   * por emisora, pero NO es venta de nadie: el reporte por vendedor lo deja
+   * fuera de cada vendedor y de «Sin vendedor», y lo pinta en su propia fila
+   * al final («Bonificaciones»), para que las filas sigan sumando el total.
+   */
+  campanasBonificacion?: string[]
   reservas: ReservaReporte[]
   ordenesTrabajo: OtReporte[]
   /** Costo por tipo de OT de ESTE tenant. Vacío = manda `COSTOS_OT_RESPALDO`. */
@@ -1340,6 +1348,8 @@ function matriz(datos: DatosRentabilidad, opts: OpcionesReporte): Matriz {
   const vendedorDeCampana = new Map<string, string | null>()
   for (const v of datos.vendedorDeCampana ?? []) vendedorDeCampana.set(v.campanaId, v.usuarioId)
   const idsDeVendedor = new Set((datos.vendedores ?? []).map((v) => v.id))
+  const deBonificacion = new Set(datos.campanasBonificacion ?? [])
+  const esBonificacion = (r: ReservaReporte) => r.campanaId != null && deBonificacion.has(r.campanaId)
 
   const vendedorDeReserva = new Map<ReservaReporte, string>()
   const porVendedor: PorVendedor = {
@@ -1351,7 +1361,7 @@ function matriz(datos: DatosRentabilidad, opts: OpcionesReporte): Matriz {
     dePropuestaSinVendedor: 0,
   }
   for (const r of datos.reservas) {
-    if (!cuentaComoVenta(r)) continue
+    if (!cuentaComoVenta(r) || esBonificacion(r)) continue
     if (!r.campanaId || !vendedorDeCampana.has(r.campanaId)) {
       vendedorDeReserva.set(r, CLAVE_SIN_ASIGNAR)
       porVendedor.sinPropuesta += 1
@@ -1425,7 +1435,9 @@ function matriz(datos: DatosRentabilidad, opts: OpcionesReporte): Matriz {
         // una aritmética delicada y dos copias divergen el día que una cambie.
         // Aquí divergir significaría que el reporte por pantalla y el reporte
         // por vendedor dieran dos ventas distintas del mismo mes.
-        const v = vendedorDeReserva.get(r) ?? CLAVE_SIN_ASIGNAR
+        // Una bonificación no se le cuenta a ningún vendedor (dueño, 26/11):
+        // va a su propia fila, que no entra en el ranking.
+        const v = esBonificacion(r) ? CLAVE_BONIFICACION : vendedorDeReserva.get(r) ?? CLAVE_SIN_ASIGNAR
         suma(porVendedor.ingreso, v, parte)
         if (lista != null) {
           suma(porVendedor.ingresoLista, v, lista * (dentroDelBucket / diasTotales))
@@ -2238,6 +2250,12 @@ export function rentabilidadPorM2(
  */
 /** La fila del dinero que no se puede poner a nombre de nadie. */
 const CLAVE_SIN_ASIGNAR = ''
+/**
+ * BONIFICACION (dueño, 26/11) · la fila de lo que cobran las bonificaciones en
+ * el reporte por vendedor. No es un uuid ni lleva el prefijo `baja:`, así que no
+ * choca con ningún vendedor.
+ */
+export const CLAVE_BONIFICACION = 'bonificacion'
 
 export function notaDeAtribucion(a: Omit<AtribucionEntidad, 'nota'>, idioma: Idioma = 'es'): string {
   const pesos = (v: number) =>
@@ -2722,6 +2740,10 @@ export function rentabilidadPorVendedor(
         'Campañas de Comercial y propuestas anteriores al 2026-09-28',
       ),
     )
+  }
+  // Y DESPUÉS, las bonificaciones: dinero real que no es venta de nadie.
+  if ((ingresoDe.get(CLAVE_BONIFICACION) ?? 0) !== 0 || listaDe.has(CLAVE_BONIFICACION)) {
+    filas.push(fila(CLAVE_BONIFICACION, 'Bonificaciones', 'No son venta: no cuentan para ningún vendedor'))
   }
 
   const sinNota: Omit<CoberturaVendedor, 'nota'> = {

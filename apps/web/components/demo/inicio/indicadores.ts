@@ -133,6 +133,8 @@ export function pipelineComercial(
     vendedorNombre?: string | null
     aprobadaEn?: string | null
     rechazadaEn?: string | null
+    /** BONIFICACION (26/11) · con valor, no es venta y no cuenta aquí. */
+    bonificaCampanaId?: string | null
   }[],
   usuarios: { id: string; nombre: string }[],
   hoy: Date,
@@ -164,6 +166,9 @@ export function pipelineComercial(
   let decididas = 0
 
   for (const p of propuestas) {
+    // BONIFICACION (dueño, 26/11) · no es venta: fuera del pipeline, de lo
+    // ganado, del reparto por vendedor y de la tasa de cierre.
+    if (p.bonificaCampanaId) continue
     if (p.estatus === 'BORRADOR' || p.estatus === 'ENVIADA') {
       abierto.n += 1
       abierto.valor += Number(p.neto) || 0

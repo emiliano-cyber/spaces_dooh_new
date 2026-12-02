@@ -756,6 +756,18 @@ function NuevaPropuestaDialog({
   // PROP-MARCA (20/11) · opcional; vacía = cuenta el cliente. Al duplicar se
   // conserva; al agregar sitios es la de la propuesta y no se edita aquí.
   const [marca, setMarca] = useState(base?.marca ?? '')
+  // BONIFICACION (dueño, 26/11) · '' = venta normal; con valor, la campaña
+  // pagada DEL MISMO CLIENTE a la que bonifica. Al duplicar se conserva.
+  const [bonificaCampanaId, setBonificaCampanaId] = useState(base?.bonificaCampanaId ?? '')
+  const campanasTodas = useCampanas()
+  const propuestasTodas = usePropuestas()
+  const bonificables = useMemo(() => {
+    // Las campañas que son bonificación no se bonifican (el servidor lo vuelve a mirar).
+    const deBonificacion = new Set((propuestasTodas ?? []).filter((p) => p.bonificaCampanaId).map((p) => p.id))
+    return (campanasTodas ?? []).filter(
+      (c) => clienteId && c.clienteId === clienteId && c.estadoComercial !== 'CANCELADA' && !(c.propuestaId && deBonificacion.has(c.propuestaId)),
+    )
+  }, [campanasTodas, propuestasTodas, clienteId])
 
   // Agencias = clientes tipo AGENCIA (una agencia se asocia a un cliente directo).
   const agencias = (clientes ?? []).filter((c) => c.tipo === 'AGENCIA')
@@ -1409,6 +1421,7 @@ function NuevaPropuestaDialog({
         // plantilla vigente, como a toda propuesta nueva.
         ...(modo?.tipo === 'duplicar' ? { notas: base!.notas ?? null } : {}),
         marca: marca.trim() || null,
+        bonificaCampanaId: bonificaCampanaId || null,
         items,
       })
       onClose(creada.id)
@@ -1547,6 +1560,27 @@ function NuevaPropuestaDialog({
               cliente elegido, un aviso informativo mientras se escribe (y al
               duplicar). No bloquea «Crear». */}
           <AvisoMarcaCliente marca={marca} cliente={clientes?.find((c) => c.id === clienteId)?.nombre ?? null} />
+          {/* BONIFICACION (dueño, 26/11) · una propuesta puede ser bonificación de
+              una campaña pagada del mismo cliente. No cuenta como venta y la
+              aprueba el Dueño o un Admin. */}
+          <Campo label={t('propuestas.alta.bonificacion')}>
+            <select
+              className={inputCls}
+              value={bonificaCampanaId}
+              disabled={!clienteId}
+              onChange={(e) => setBonificaCampanaId(e.target.value)}
+            >
+              <option value="">{t('propuestas.alta.bonificacion.no')}</option>
+              {bonificables.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.folio ? `${c.folio} · ${c.nombre}` : c.nombre}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-[11px] text-muted">
+              {clienteId ? t('propuestas.alta.bonificacion.ayuda') : t('propuestas.alta.bonificacion.sin-cliente')}
+            </span>
+          </Campo>
           {/* Aviso de negociación sin validar (bloquea crear la propuesta) */}
           {negociacionPendiente && (
             <div className="flex items-start gap-2 rounded-md border border-[#f59e0b40] bg-[#f59e0b0d] p-2.5 text-[12px]">

@@ -768,6 +768,16 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'Selling by billboard is not turned on in this instance.',
   'Esa reserva no es de esta campaña':
     'That booking is not part of this campaign',
+  'No se bonifica una campaña cancelada':
+    'A cancelled campaign can’t get a bonus',
+  'Una bonificación se liga a una campaña pagada, no a otra bonificación':
+    'A bonus is linked to a paid campaign, not to another bonus',
+  'La bonificación tiene que ser para el mismo cliente que la campaña':
+    'The bonus has to be for the same client as the campaign',
+  'Esta propuesta es una bonificación: la aprueba la empresa, no se acepta por la liga':
+    'This proposal is a bonus: the company approves it, it can’t be accepted through the link',
+  'Solo el Dueño o un Administrador aprueban una bonificación':
+    'Only the Owner or an Administrator can approve a bonus',
   'Esa valla no está en la reserva':
     'That billboard is not in the booking',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
@@ -1511,6 +1521,16 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'La vendita per cartellone non è attiva in questa istanza.',
   'Esa reserva no es de esta campaña':
     'Quella prenotazione non è di questa campagna',
+  'No se bonifica una campaña cancelada':
+    'Non si dà un omaggio a una campagna annullata',
+  'Una bonificación se liga a una campaña pagada, no a otra bonificación':
+    'Un omaggio si lega a una campagna pagata, non a un altro omaggio',
+  'La bonificación tiene que ser para el mismo cliente que la campaña':
+    'L’omaggio deve essere per lo stesso cliente della campagna',
+  'Esta propuesta es una bonificación: la aprueba la empresa, no se acepta por la liga':
+    'Questa proposta è un omaggio: la approva l’azienda, non si accetta dal link',
+  'Solo el Dueño o un Administrador aprueban una bonificación':
+    'Solo il Titolare o un Amministratore approvano un omaggio',
   'Esa valla no está en la reserva':
     'Quel cartellone non è nella prenotazione',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
@@ -2016,6 +2036,16 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'A venda por painel não está ativada nesta instância.',
   'Esa reserva no es de esta campaña':
     'Essa reserva não é desta campanha',
+  'No se bonifica una campaña cancelada':
+    'Uma campanha cancelada não recebe bonificação',
+  'Una bonificación se liga a una campaña pagada, no a otra bonificación':
+    'Uma bonificação se liga a uma campanha paga, não a outra bonificação',
+  'La bonificación tiene que ser para el mismo cliente que la campaña':
+    'A bonificação tem que ser para o mesmo cliente da campanha',
+  'Esta propuesta es una bonificación: la aprueba la empresa, no se acepta por la liga':
+    'Esta proposta é uma bonificação: quem aprova é a empresa, não se aceita pelo link',
+  'Solo el Dueño o un Administrador aprueban una bonificación':
+    'Só o Dono ou um Administrador aprovam uma bonificação',
   'Esa valla no está en la reserva':
     'Esse painel não está na reserva',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':

@@ -608,6 +608,8 @@ export interface Propuesta {
   vendedorNombre?: string | null
   // ADR 0051 · la oportunidad del CRM a la que responde (opcional).
   oportunidadId?: string | null
+  // BONIFICACION (26/11) · la campaña pagada a la que bonifica; null = venta.
+  bonificaCampanaId?: string | null
   // PROP-COMPLETA (29/10) · términos de ESTA propuesta (copiados de la
   // plantilla al crear) y su vigencia. `vigenteHasta` se pone al enviar; null =
   // sin vigencia (todo lo enviado antes del 29/10). `vencida` lo calcula el

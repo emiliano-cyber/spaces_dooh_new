@@ -25,6 +25,7 @@ import { EnviosClienteCampana } from '@/components/demo/campanas/EnviosClienteCa
 import { ActualizarCampana } from '@/components/demo/campanas/ActualizarCampana'
 import { FranjaProgramadaCampana } from '@/components/demo/campanas/FranjaProgramadaCampana'
 import { ImagenesPorValla } from '@/components/vallas/ImagenesPorValla'
+import { BonificacionesDeCampana } from '@/components/demo/propuestas/LigaBonificacion'
 import { ResumenCampana } from '@/components/demo/campanas/ResumenCampana'
 import { ListaImpresionCampana, ListaOTCampana } from '@/components/demo/campanas/ListasCampana'
 import { CLAVE_ESTADO_CAMPANA, CLAVE_RESERVA, CLAVE_CREATIVIDAD } from '@/components/demo/campanas/etiquetas'
@@ -264,6 +265,10 @@ export default function CampanaDetallePage({ params }: { params: { id: string } 
       <CardColapsable id="campana.pipeline" titulo={t('campanas.ficha.pipeline')}>
         <PipelineView campanaId={id} />
       </CardColapsable>
+
+      {/* BONIFICACION (dueño, 26/11) · de qué campaña pagada es bonificación,
+          o qué bonificaciones tiene esta. */}
+      <BonificacionesDeCampana campanaId={id} propuestaId={c.propuestaId} />
 
       {/* PROG-01 · en qué franja se TRANSMITE (no toca lo vendido) */}
       <FranjaProgramadaCampana campanaId={id} />
