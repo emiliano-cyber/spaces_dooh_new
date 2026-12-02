@@ -19,7 +19,12 @@
 //
 //  Las tarifas de valla y de grupo son MENSUALES (como `sitios.tarifa_mensual`),
 //  así que un renglón por vallas se vende por mes: la cantidad son los meses
-//  del periodo, como cualquier renglón mensual. Otra unidad no se calcula.
+//  del periodo, como cualquier renglón mensual.
+//
+//  VALLAS-CATORCENA (26/11) · o POR CATORCENA, con su tarifa PROPIA
+//  (`tarifaCatorcenal`, decisión del dueño: no se deriva del mes) y en el
+//  calendario fijo de `lib/vallas/catorcenas.ts`. La cantidad son las
+//  catorcenas del periodo. Otra unidad no se calcula.
 //
 //  Una tarifa que falta (NULL) no es cero: el renglón queda «sin tarifa
 //  calculada» y, como cualquier pantalla sin tarifa, solo un gerente puede
@@ -28,8 +33,16 @@
 
 import type { GrupoVallas, Valla } from './tipos'
 
-/** La única unidad en la que se tarifa un renglón de vallas. */
+/** La unidad por omisión de un renglón de vallas. */
 export const UNIDAD_VALLAS = 'mensual'
+/** Las unidades en las que se tarifa un renglón de vallas (26/11). */
+export const UNIDADES_VALLAS = ['mensual', 'catorcenal'] as const
+export type UnidadVallas = (typeof UNIDADES_VALLAS)[number]
+export const esUnidadVallas = (u: unknown): u is UnidadVallas => UNIDADES_VALLAS.includes(u as UnidadVallas)
+
+/** La tarifa de lista de una valla o un grupo en esa unidad. */
+const tarifaEn = (x: { tarifaMensual?: number | null; tarifaCatorcenal?: number | null }, unidad: UnidadVallas) =>
+  (unidad === 'catorcenal' ? x.tarifaCatorcenal : x.tarifaMensual) ?? null
 
 export type ParteVenta =
   | { tipo: 'grupo'; grupoId: string; numero: string; vallaIds: string[]; tarifa: number | null }
@@ -40,7 +53,7 @@ export type ProblemaVenta = 'vacia' | 'ajena' | 'silencio' | 'grupo-incompleto'
 export type TarifaVallas =
   | {
       ok: true
-      /** Suma de lo elegido, por mes. Con alguna parte sin tarifa, la suma de las que sí tienen. */
+      /** Suma de lo elegido, por periodo de la unidad. Con alguna parte sin tarifa, la suma de las que sí tienen. */
       tarifa: number
       /** ¿Todas las partes tienen tarifa? Si no, el número no es «la tarifa». */
       calculable: boolean
@@ -57,11 +70,18 @@ const comparaNumero = (a: string, b: string) => a.localeCompare(b, 'es', { numer
 const redondea = (n: number) => Math.round(n * 100) / 100
 
 /**
- * La tarifa mensual de un renglón que vende `elegidas` del sitio `sitioId`.
- * `vallas` y `grupos` pueden traer las de toda la organización: aquí se
- * filtran las del sitio.
+ * La tarifa de un renglón que vende `elegidas` del sitio `sitioId`, por
+ * periodo de `unidad` (mes por omisión, o catorcena). `vallas` y `grupos`
+ * pueden traer las de toda la organización: aquí se filtran las del sitio.
  */
-export function tarifaDeVallas(e: { sitioId: string; vallas: Valla[]; grupos: GrupoVallas[]; elegidas: readonly string[] }): TarifaVallas {
+export function tarifaDeVallas(e: {
+  sitioId: string
+  vallas: Valla[]
+  grupos: GrupoVallas[]
+  elegidas: readonly string[]
+  unidad?: UnidadVallas
+}): TarifaVallas {
+  const unidad = e.unidad ?? UNIDAD_VALLAS
   const unicas = [...new Set(e.elegidas)]
   if (!unicas.length) return { ok: false, problema: 'vacia' }
   const delSitio = new Map(e.vallas.filter((v) => v.sitioId === e.sitioId).map((v) => [v.id, v]))
@@ -88,10 +108,10 @@ export function tarifaDeVallas(e: { sitioId: string; vallas: Valla[]; grupos: Gr
         grupoId: g.id,
         numero: g.numero,
         vallaIds: miembros.map((m) => m.id),
-        tarifa: g.tarifaMensual ?? null,
+        tarifa: tarifaEn(g, unidad),
       })
     } else {
-      partes.push({ tipo: 'valla', vallaId: v.id, numero: v.numero, tarifa: v.tarifaMensual ?? null })
+      partes.push({ tipo: 'valla', vallaId: v.id, numero: v.numero, tarifa: tarifaEn(v, unidad) })
     }
   }
   const tarifa = redondea(partes.reduce((s, p) => s + (p.tarifa ?? 0), 0))
@@ -108,7 +128,8 @@ export type OpcionVenta =
   | { tipo: 'grupo'; grupoId: string; numero: string; vallaIds: string[]; tarifa: number | null }
   | { tipo: 'valla'; vallaId: string; numero: string; tarifa: number | null }
 
-export function opcionesDeVenta(e: { sitioId: string; vallas: Valla[]; grupos: GrupoVallas[] }): OpcionVenta[] {
+export function opcionesDeVenta(e: { sitioId: string; vallas: Valla[]; grupos: GrupoVallas[]; unidad?: UnidadVallas }): OpcionVenta[] {
+  const unidad = e.unidad ?? UNIDAD_VALLAS
   const grupos = new Map(e.grupos.map((g) => [g.id, g]))
   const vendibles = vallasVendibles(e.vallas, e.sitioId).sort((a, b) => comparaNumero(a.numero, b.numero))
   const out: OpcionVenta[] = []
@@ -123,10 +144,10 @@ export function opcionesDeVenta(e: { sitioId: string; vallas: Valla[]; grupos: G
         grupoId: g.id,
         numero: g.numero,
         vallaIds: vendibles.filter((x) => x.grupoId === g.id).map((x) => x.id),
-        tarifa: g.tarifaMensual ?? null,
+        tarifa: tarifaEn(g, unidad),
       })
     } else {
-      out.push({ tipo: 'valla', vallaId: v.id, numero: v.numero, tarifa: v.tarifaMensual ?? null })
+      out.push({ tipo: 'valla', vallaId: v.id, numero: v.numero, tarifa: tarifaEn(v, unidad) })
     }
   }
   return out

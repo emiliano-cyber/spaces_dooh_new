@@ -58,6 +58,8 @@ export type Valla = {
    * null = sin medir (se toma 0 y la imprenta ve el aviso).
    */
   huecoCm?: number | null
+  /** VALLAS-CATORCENA (26/11) · la de lista por catorcena; null = sin ella. */
+  tarifaCatorcenal?: number | null
 }
 
 export type GrupoVallas = {
@@ -77,6 +79,8 @@ export type GrupoVallas = {
    * vende entero a este precio, no a la suma de sus vallas.
    */
   tarifaMensual?: number | null
+  /** VALLAS-CATORCENA (26/11) · la de lista por catorcena; null = sin ella. */
+  tarifaCatorcenal?: number | null
 }
 
 /** Una categoría de marcas que compiten entre sí («Refrescos de cola»). */

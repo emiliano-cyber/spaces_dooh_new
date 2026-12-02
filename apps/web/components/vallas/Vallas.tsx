@@ -205,6 +205,7 @@ function TarjetaVallas({ vallas, grupos, recargar }: { vallas: Valla[] | null; g
                     {v.tarifaMensual != null
                       ? t('vallas.lista.tarifa', { monto: formatMonto(v.tarifaMensual, idioma) })
                       : t('vallas.lista.sin-tarifa')}
+                    {v.tarifaCatorcenal != null && ` · ${t('vallas.lista.tarifa-catorcenal', { monto: formatMonto(v.tarifaCatorcenal, idioma) })}`}
                   </div>
                 )}
               </div>
@@ -271,6 +272,8 @@ function FormValla({
   // VALLAS-CORTE (30/11): el marco o poste hasta la siguiente valla. Vacío =
   // sin medir (la imprenta ve el aviso). No es dinero: no pide contraseña.
   const [hueco, setHueco] = useState(valla?.huecoCm != null ? String(valla.huecoCm) : '')
+  // VALLAS-CATORCENA (26/11) · su precio por catorcena, propio (no sale del mes).
+  const [tarifaCat, setTarifaCat] = useState(valla?.tarifaCatorcenal != null ? String(valla.tarifaCatorcenal) : '')
   const candado = useCandado()
   const [enviando, setEnviando] = useState(false)
 
@@ -283,7 +286,8 @@ function FormValla({
   }
 
   const tarifaNum = tarifa.trim() === '' ? null : Number(tarifa)
-  const tarifaValida = tarifaNum === null || (Number.isFinite(tarifaNum) && tarifaNum >= 0)
+  const tarifaCatNum = tarifaCat.trim() === '' ? null : Number(tarifaCat)
+  const tarifaValida = [tarifaNum, tarifaCatNum].every((x) => x === null || (Number.isFinite(x) && x >= 0))
   const huecoNum = hueco.trim() === '' ? null : Number(hueco)
   const huecoValido = huecoNum === null || (Number.isFinite(huecoNum) && huecoNum >= 0 && huecoNum <= 1000)
   const valido = sitioId && numero.trim() && Number(ancho) > 0 && Number(alto) > 0 && tarifaValida && huecoValido
@@ -305,6 +309,7 @@ function FormValla({
     // La tarifa viaja SOLO si cambió: mandarla sin tocarla pediría la
     // contraseña para editar una medida. Un silencio no lleva tarifa.
     if (!silencio && tarifaNum !== (valla?.tarifaMensual ?? null)) d.tarifaMensual = tarifaNum
+    if (!silencio && tarifaCatNum !== (valla?.tarifaCatorcenal ?? null)) d.tarifaCatorcenal = tarifaCatNum
     await candado.ejecutar({
       guardar: () => (valla ? actualizarVallaApi(valla.id, d) : crearVallaApi(d)),
       alLograr: () => {
@@ -383,6 +388,11 @@ function FormValla({
             <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.tarifa.ayuda')}</span>
           </Campo>
         )}
+        {!silencio && (
+          <Campo label={t('vallas.campo.tarifa-catorcenal')}>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifaCat} onChange={(e) => setTarifaCat(e.target.value)} className={ENTRADA} />
+          </Campo>
+        )}
         <Campo label={t('vallas.campo.notas')}>
           <textarea value={notas} maxLength={1000} rows={2} onChange={(e) => setNotas(e.target.value)} className={ENTRADA} />
         </Campo>
@@ -444,6 +454,7 @@ function TarjetaGrupos({ vallas, grupos, recargar }: { vallas: Valla[]; grupos: 
                   {g.ancho && g.alto ? ` · ${medida(g.ancho, g.alto)}` : ''}
                   {g.modo === 'una_imagen' &&
                     ` · ${g.tarifaMensual != null ? t('vallas.grupo.precio-unico', { monto: formatMonto(g.tarifaMensual, idioma) }) : t('vallas.grupo.sin-precio')}`}
+                  {g.modo === 'una_imagen' && g.tarifaCatorcenal != null && ` · ${t('vallas.lista.tarifa-catorcenal', { monto: formatMonto(g.tarifaCatorcenal, idioma) })}`}
                 </div>
                 {problemas.length > 0 && (
                   <div className="text-[12px] text-warning">
@@ -502,6 +513,7 @@ function FormGrupo({
     grupo ? vallas.filter((v) => v.grupoId === grupo.id).sort((a, b) => (a.posicion ?? 0) - (b.posicion ?? 0)).map((v) => v.id) : [],
   )
   const [tarifa, setTarifa] = useState(grupo?.tarifaMensual != null ? String(grupo.tarifaMensual) : '')
+  const [tarifaCat, setTarifaCat] = useState(grupo?.tarifaCatorcenal != null ? String(grupo.tarifaCatorcenal) : '')
   const candado = useCandado()
   const [enviando, setEnviando] = useState(false)
   const sugerida = medidaSugeridaDeGrupo(vallas.filter((v) => elegidas.includes(v.id)))
@@ -510,7 +522,8 @@ function FormGrupo({
   const sitioDelGrupo = vallas.find((v) => v.id === elegidas[0])?.sitioId ?? null
   const elegibles = vallas.filter((v) => !v.silencio && (!sitioDelGrupo || v.sitioId === sitioDelGrupo))
   const tarifaNum = tarifa.trim() === '' ? null : Number(tarifa)
-  const tarifaValida = tarifaNum === null || (Number.isFinite(tarifaNum) && tarifaNum >= 0)
+  const tarifaCatNum = tarifaCat.trim() === '' ? null : Number(tarifaCat)
+  const tarifaValida = [tarifaNum, tarifaCatNum].every((x) => x === null || (Number.isFinite(x) && x >= 0))
 
   async function guardar() {
     if (!numero.trim() || !tarifaValida) return
@@ -525,6 +538,7 @@ function FormGrupo({
     }
     // Precio único: solo en una_imagen, y solo si cambió (pide la contraseña).
     if (modo === 'una_imagen' && tarifaNum !== (grupo?.tarifaMensual ?? null)) d.tarifaMensual = tarifaNum
+    if (modo === 'una_imagen' && tarifaCatNum !== (grupo?.tarifaCatorcenal ?? null)) d.tarifaCatorcenal = tarifaCatNum
     await candado.ejecutar({
       guardar: () => (grupo ? actualizarGrupoApi(grupo.id, d) : crearGrupoApi(d)),
       alLograr: () => {
@@ -614,6 +628,11 @@ function FormGrupo({
           <Campo label={t('vallas.grupo.campo.precio')}>
             <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifa} onChange={(e) => setTarifa(e.target.value)} className={ENTRADA} />
             <span className="mt-1 block text-[11px] text-muted">{t('vallas.grupo.campo.precio.ayuda')}</span>
+          </Campo>
+        )}
+        {modo === 'una_imagen' && (
+          <Campo label={t('vallas.grupo.campo.precio-catorcenal')}>
+            <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifaCat} onChange={(e) => setTarifaCat(e.target.value)} className={ENTRADA} />
           </Campo>
         )}
         {candado.reautenticando && <PasoContrasena candado={candado} onEnter={() => void guardar()} />}

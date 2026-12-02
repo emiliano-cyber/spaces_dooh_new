@@ -11,7 +11,7 @@ import { exigirDesbloqueo, respuestaDesbloqueo } from './cambios'
 //  cambiar su precio, sí.
 // ============================================================================
 
-const CAMPOS_DE_DINERO = ['tarifaMensual'] as const
+const CAMPOS_DE_DINERO = ['tarifaMensual', 'tarifaCatorcenal'] as const
 
 /** null si se puede seguir; si no, la respuesta que pide desbloquear. */
 export async function candadoDeTarifa(body: unknown): Promise<NextResponse | null> {

@@ -13,6 +13,10 @@ archivos:
   - db/migrations/20261130_vallas_corte_de_imagen.sql
   - apps/web/lib/test/vallas-corte.e2e.test.ts
   - apps/web/components/vallas/ImagenesPorValla.tsx
+
+  - apps/web/lib/vallas/catorcenas.ts
+  - db/migrations/20261126_vallas_tarifa_catorcenal.sql
+  - apps/web/lib/test/vallas-catorcenas.e2e.test.ts
   - apps/web/lib/vallas/impresion.ts
   - apps/web/lib/server/vallas-campana-repo.ts
   - apps/web/components/vallas/PiezasImpresion.tsx
@@ -839,6 +843,35 @@ silencio en medio—, once piezas en Imprenta.
 > La valoración del arte (DPI, verde/ámbar) **no** cuenta el acercamiento: un
 > arte acercado al 200 % tiene la mitad de resolución real en la valla y la
 > etiqueta no lo dice. Pendiente si el dueño lo pide.
+
+## Vallas por catorcena (26/11; fusionada a main el 02/12) — VALLAS-CATORCENA
+
+Lo pidió el dueño tras ver la pantalla de la competencia («Asignación Vallas»,
+Catorcena 18 = 01/09–14/09/2026). Decidió: **tarifa catorcenal PROPIA** (no se
+deriva del mes) y **calendario FIJO NUMERADO**.
+
+- **Migración** `20261126_vallas_tarifa_catorcenal.sql` (R3 + R4, solo local):
+  `vallas.tarifa_catorcenal` y `vallas_grupos.tarifa_catorcenal`, `numeric(14,2)` ≥ 0.
+  NULL = sin precio por catorcena (el renglón queda sin tarifa calculada; solo un
+  gerente le pone precio). Se captura en el formulario de la valla y del grupo
+  una_imagen, con el mismo candado de dinero que la mensual (`vallas-candado.ts`).
+- **El calendario** (`lib/vallas/catorcenas.ts`, puro): cadena continua de 14 días
+  desde el ancla `2026-01-06` (la 1 de 2026, sale de «la 18 = 01/09/2026»); cada
+  catorcena se numera en el año en que empieza. Algunos años salen con 27. Si el
+  calendario del dueño hace otra cosa, se cambia solo ahí.
+- **La venta** (`lib/vallas/venta.ts`): `tarifaDeVallas` y `opcionesDeVenta` toman
+  `unidad` (`mensual` por omisión o `catorcenal`) y usan la tarifa de esa unidad.
+- **El servidor** (`propuestas-controller.ts`, `prepararLineas`): una línea de vallas
+  acepta `mensual` o `catorcenal`; por catorcena el periodo tiene que empezar y
+  terminar en cortes del calendario (`catorcenasEnPeriodo`), si no **400**. La
+  cantidad son las catorcenas del periodo; el precio, la cadena de siempre.
+- **La propuesta**: el renglón de vallas deja elegir mes o catorcena, y con Vallas
+  encendida hay un selector «Catorcena de inicio» que pone «Desde» en su primer día
+  y la duración en catorcenas; debajo dice «Catorcenas 1/2027 a 2/2027» o avisa que
+  las fechas no caen en cortes.
+- **Probado**: unitarias del calendario (la 18/2026, la cadena sin huecos, 26 o 27
+  por año) y de la tarifa por catorcena; e2e `vallas-catorcenas` (6), **mutada**
+  (sin el control del calendario, el negativo se pone en rojo).
 
 ## Del inventario al módulo (24/11)
 

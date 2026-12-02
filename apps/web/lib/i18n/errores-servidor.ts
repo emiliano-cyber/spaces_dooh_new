@@ -750,8 +750,10 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'A billboard line does not use the spot calculator.',
   'Una línea de vallas no lleva franja horaria.':
     'A billboard line has no time slot.',
-  'Las vallas se venden por mes.':
-    'Billboards are sold by the month.',
+  'Las vallas se venden por mes o por catorcena.':
+    'Poster panels are sold by the month or by the two-week period.',
+  'Por catorcena, el periodo tiene que empezar y terminar en los cortes del calendario de catorcenas.':
+    'By two-week period, the dates have to start and end on the cut-offs of the two-week period calendar.',
   'Falta la tarifa de la línea de vallas.':
     'The billboard line is missing its rate.',
   'Elige al menos una valla.':
@@ -1491,8 +1493,10 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'Una riga di cartelloni non usa il calcolatore di spot.',
   'Una línea de vallas no lleva franja horaria.':
     'Una riga di cartelloni non ha fascia oraria.',
-  'Las vallas se venden por mes.':
-    'I cartelloni si vendono al mese.',
+  'Las vallas se venden por mes o por catorcena.':
+    'I poster si vendono al mese o per periodo di due settimane.',
+  'Por catorcena, el periodo tiene que empezar y terminar en los cortes del calendario de catorcenas.':
+    'Per periodo di due settimane, le date devono iniziare e finire sui tagli del calendario dei periodi di due settimane.',
   'Falta la tarifa de la línea de vallas.':
     'Manca la tariffa della riga di cartelloni.',
   'Elige al menos una valla.':
@@ -1994,8 +1998,10 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'Uma linha de painéis não usa a calculadora de spots.',
   'Una línea de vallas no lleva franja horaria.':
     'Uma linha de painéis não tem faixa horária.',
-  'Las vallas se venden por mes.':
-    'Os painéis são vendidos por mês.',
+  'Las vallas se venden por mes o por catorcena.':
+    'Os outdoors são vendidos por mês ou por bissemana.',
+  'Por catorcena, el periodo tiene que empezar y terminar en los cortes del calendario de catorcenas.':
+    'Por bissemana, o período tem que começar e terminar nos cortes do calendário de bissemanas.',
   'Falta la tarifa de la línea de vallas.':
     'Falta a tarifa da linha de painéis.',
   'Elige al menos una valla.':
