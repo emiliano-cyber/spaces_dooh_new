@@ -234,7 +234,14 @@ describe('el esquema base no trae la organización de nadie', () => {
     //   · 76 el 2026-11-19: `20261119_vallas_esqueleto.sql` anade TRES
     //     --`vallas`, `vallas_grupos` y `competencia_categorias`--, el
     //     esqueleto del modulo Vallas. Subido a la vez que la migracion.
-    expect(trasMigrar.tablas).toBe(76)
+    //   · 78 el 2026-11-26: `20261126_vallas_venta_por_valla.sql` anade DOS
+    //     --`propuesta_item_vallas` y `reserva_vallas`--, la venta por valla.
+    //   · 80 el 2026-12-01: `20261201_cambios_de_arte.sql` anade DOS
+    //     --`campana_cambios_arte` y `creatividad_versiones`--, el recordatorio
+    //     de cambio de arte y el historial de creativos (CAMBIO-ARTE).
+    //     Las dos se hicieron sin Docker y esta cifra se quedo en 76: lo cazo
+    //     el CI de la v0.12.17 (02/12), con 1564 e2e en verde y solo esta roja.
+    expect(trasMigrar.tablas).toBe(80)
     // Lo que de verdad importa: ni las migraciones resucitan al owner.
     expect(trasMigrar.tenants).toBe(0)
   })
