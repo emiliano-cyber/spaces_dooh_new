@@ -1,5 +1,23 @@
 [
   {
+    "version": "v0.12.18",
+    "fecha": "2026-12-02",
+    "items": [
+      {
+        "tipo": "NUEVO",
+        "texto": "Propuestas: una propuesta se puede marcar como bonificación de una campaña pagada del mismo cliente. Puede llevar precio, solo el Dueño o un Administrador la aprueban y no cuenta como venta en el embudo, la tasa de cierre ni lo ganado por vendedor.",
+        "en": "Proposals: a proposal can be marked as a bonus for a paid campaign of the same client. It can carry a price, only the Owner or an Administrator can approve it, and it does not count as a sale in the funnel, the close rate or each salesperson’s earnings.",
+        "it": "Proposte: una proposta si può segnare come omaggio di una campagna pagata dello stesso cliente. Può avere un prezzo, solo il Titolare o un Amministratore la approvano e non conta come vendita nell’imbuto, nel tasso di chiusura né nel venduto di ogni venditore."
+      },
+      {
+        "tipo": "NUEVO",
+        "texto": "Inventario: cada sitio tiene «Excepciones del sitio». Se puede vender aunque el contrato de arrendamiento esté incompleto, o permitir marcas de la misma categoría. Solo el Dueño o un Administrador las ponen, siempre con un motivo.",
+        "en": "Inventory: each site has «Site exceptions». It can be sold even if the lease contract is incomplete, or allow brands of the same category. Only the Owner or an Administrator can set them, always with a reason.",
+        "it": "Inventario: ogni sito ha «Eccezioni del sito». Si può vendere anche se il contratto di affitto è incompleto, o consentire marchi della stessa categoria. Solo il Titolare o un Amministratore le impostano, sempre con un motivo."
+      }
+    ]
+  },
+  {
     "version": "v0.12.17",
     "fecha": "2026-12-02",
     "items": [

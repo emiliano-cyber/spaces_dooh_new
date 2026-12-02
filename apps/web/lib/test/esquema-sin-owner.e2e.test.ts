@@ -241,7 +241,10 @@ describe('el esquema base no trae la organización de nadie', () => {
     //     de cambio de arte y el historial de creativos (CAMBIO-ARTE).
     //     Las dos se hicieron sin Docker y esta cifra se quedo en 76: lo cazo
     //     el CI de la v0.12.17 (02/12), con 1564 e2e en verde y solo esta roja.
-    expect(trasMigrar.tablas).toBe(80)
+    //   · 81 el 2026-12-02: `20261128_sitio_excepciones.sql` anade
+    //     `sitio_excepciones` (SITIO-EXCEPCIONES). Escrita el 26/11 en una
+    //     rama aparte y fusionada el 02/12; subido en la misma integracion.
+    expect(trasMigrar.tablas).toBe(81)
     // Lo que de verdad importa: ni las migraciones resucitan al owner.
     expect(trasMigrar.tenants).toBe(0)
   })

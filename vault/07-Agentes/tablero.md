@@ -6,7 +6,10 @@ tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
 
-> [!success] 2026-12-02 · **Space Eyes de Jose en `main` local y notas de la v0.12.17** (sin empujar; la publicación y la imagen de Space Eye en g500 las corre una persona) · zona tomada: ninguna
+> [!success] 2026-12-02 · **bonificación, excepciones por sitio y vallas por catorcena, a `main`** (`integra/vallas-02-12`, v0.12.18; tres migraciones ROJAS ya aprobadas para local el 26/11, servidores pendiente) · zona tomada: ninguna
+> Las tres ramas del 26/11 fusionadas a pedido del dueño; `esquema-sin-owner` a 81 tablas. Detalle en [[2026-12-02]].
+
+ de Jose en `main` local y notas de la v0.12.17** (sin empujar; la publicación y la imagen de Space Eye en g500 las corre una persona) · zona tomada: ninguna
 > Avisos falsos de pantalla apagada, el día del sitio y el panel reordenado, sin migración. Detalle en [[2026-12-02]].
 
 > [!success] 2026-12-01 · **Imprenta: la imagen recortada a la vista, «Pasar a <fase>» y qué pedazo va en cada valla** (en `main` local, sin empujar; migración ROJA aprobada para local el 01/12) · zona tomada: ninguna

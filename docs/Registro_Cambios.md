@@ -5,6 +5,14 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-02 · Bonificaciones, excepciones por sitio y vallas por catorcena entran a la versión (v0.12.18)
+
+- Las tres cosas del 26/11 que estaban apartadas pasan a la versión principal, a pedido de Emiliano: **bonificaciones** en Propuestas, **excepciones por sitio** en Inventario y **vallas por catorcena**.
+- Las bonificaciones y las excepciones se ven en cuanto se actualice. Lo de catorcenas vive dentro de Vallas, que sigue oculto mientras no se encienda (`VALLAS=1`).
+- Traen **tres migraciones nuevas** (tarifa por catorcena, bonificación y excepciones). Se aplican solas al actualizar DEMO y g500, junto con las cinco de vallas y cambio de arte que ya iban en la v0.12.17.
+
+---
+
 ## 2026-12-02 · Space Eyes: sin falsas «pantalla apagada» y el día de cada pantalla es el suyo (v0.12.17)
 
 - **Una pantalla que está pasando anuncios ya no se reporta como apagada.** Con el sol de la tarde la cámara perdía contraste y daba avisos falsos (PATRIOTISMO, 29/11). Además, esos avisos tapaban fallas reales de módulos mientras estaban abiertos.
