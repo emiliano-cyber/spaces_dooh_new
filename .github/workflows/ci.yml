@@ -48,7 +48,11 @@ jobs:
   verify:
     name: Typecheck · pruebas · build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30 y no 20: el 02/12 la corrida de la v0.12.17 se cancelo con
+    # `web:test` todavia en marcha. Este trabajo hace npm ci, typecheck,
+    # ~11 300 unitarias y el build en una maquina de pocos nucleos, y las
+    # pruebas crecen con cada tarea.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
