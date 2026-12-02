@@ -1,5 +1,53 @@
 [
   {
+    "version": "v0.12.17",
+    "fecha": "2026-12-02",
+    "items": [
+      {
+        "tipo": "NUEVO",
+        "texto": "Campañas largas: SPACE OS avisa cuando toca cambiar el arte (tres días antes, el día y mientras siga pendiente), y cada creativo guarda su historial con fechas. Al reemplazar un arte, el anterior queda registrado.",
+        "en": "Long campaigns: SPACE OS reminds you when the artwork is due for a change (three days before, on the day, and while it is still pending), and each creative keeps its history with dates. When you replace an artwork, the previous one stays on record.",
+        "it": "Campagne lunghe: SPACE OS avvisa quando è il momento di cambiare la grafica (tre giorni prima, il giorno stesso e finché resta in sospeso), e ogni creatività conserva la sua cronologia con le date. Quando si sostituisce una grafica, la precedente resta registrata."
+      },
+      {
+        "tipo": "NUEVO",
+        "texto": "Propuestas: se puede aclarar en la cotización cuántos cambios de arte van incluidos y cuánto cuesta uno adicional. Sale en el PDF y en la liga del cliente.",
+        "en": "Proposals: the quote can now state how many artwork changes are included and what an extra one costs. It appears in the PDF and on the client link.",
+        "it": "Proposte: nel preventivo si può indicare quanti cambi di grafica sono inclusi e quanto costa uno in più. Compare nel PDF e nel link del cliente."
+      },
+      {
+        "tipo": "AJUSTADO",
+        "texto": "Imprenta: el botón para avanzar una orden ahora dice a qué fase pasa («Pasar a …») en vez de solo «Avanzar».",
+        "en": "Print shop: the button that moves an order forward now says which stage it moves to (“Move to …”) instead of just “Advance”.",
+        "it": "Tipografia: il pulsante per far avanzare un ordine ora indica a quale fase passa («Passa a …») invece di dire solo «Avanza»."
+      },
+      {
+        "tipo": "AJUSTADO",
+        "texto": "Acceso: el botón de recuperar contraseña aparece solo cuando el servidor puede mandar el correo, y ya no se usan códigos de recuperación. El Dueño entra también con contraseña.",
+        "en": "Sign-in: the reset-password button only appears when the server can send the email, and recovery codes are no longer used. The Owner also signs in with a password.",
+        "it": "Accesso: il pulsante per recuperare la password compare solo quando il server può inviare l’email, e i codici di recupero non si usano più. Anche il Titolare accede con la password."
+      },
+      {
+        "tipo": "NUEVO",
+        "texto": "Space Eyes: comprobantes por creativo y por campaña. Se eligen, se nombran y se bajan en lote, y un clic en una campaña junta todas sus fotos. La ficha de cada equipo dice de quién es cada anuncio y cuántas veces salió en cada hora.",
+        "en": "Space Eyes: proof of play by creative and by campaign. Pick them, name them and download them in bulk; one click on a campaign gathers all its photos. Each device’s page shows whose ad each one is and how many times it appeared each hour.",
+        "it": "Space Eyes: prove di messa in onda per creatività e per campagna. Si scelgono, si nominano e si scaricano in blocco, e un clic su una campagna raccoglie tutte le sue foto. La scheda di ogni dispositivo mostra di chi è ogni annuncio e quante volte è uscito in ogni ora."
+      },
+      {
+        "tipo": "CORREGIDO",
+        "texto": "Space Eyes: una pantalla que está pasando anuncios ya no se reporta como apagada. Con el sol de la tarde la cámara pierde contraste y daba avisos falsos que, además, tapaban fallas reales de módulos.",
+        "en": "Space Eyes: a screen that is playing ads is no longer reported as off. In afternoon sun the camera loses contrast and raised false alerts that also hid real module failures.",
+        "it": "Space Eyes: uno schermo che sta trasmettendo annunci non viene più segnalato come spento. Con il sole del pomeriggio la fotocamera perde contrasto e generava falsi avvisi che, in più, nascondevano guasti reali dei moduli."
+      },
+      {
+        "tipo": "CORREGIDO",
+        "texto": "Space Eyes: el día de cada pantalla es el de su hora local. Por la tarde la tira de días ya no dice «Hoy todavía no ha salido» con el anuncio al aire, ni se piden fotos de más.",
+        "en": "Space Eyes: each screen’s day follows its local time. In the evening the day strip no longer says “Not shown yet today” while the ad is on air, and no extra photos are requested.",
+        "it": "Space Eyes: il giorno di ogni schermo segue la sua ora locale. Di sera la striscia dei giorni non dice più «Oggi non è ancora uscito» con l’annuncio in onda, e non si chiedono foto in più."
+      }
+    ]
+  },
+  {
     "version": "v0.12.16",
     "fecha": "2026-11-24",
     "items": [

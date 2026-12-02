@@ -13,6 +13,8 @@
     "ajustar:reloj": "tsx scripts/ajustar-reloj.ts",
     "prueba:monitoreo": "tsx scripts/prueba-monitoreo.ts",
     "prueba:fallas-falsas": "tsx scripts/prueba-fallas-falsas.ts",
+    "prueba:apagada-desmentida": "tsx scripts/prueba-apagada-desmentida.ts",
+    "prueba:dia-del-sitio": "tsx scripts/prueba-dia-del-sitio.ts",
     "prueba:avisos": "tsx scripts/prueba-avisos.ts",
     "prueba:agentes": "tsx scripts/prueba-agentes-de-fabrica.ts",
     "prueba:vinculaciones": "tsx scripts/prueba-vinculaciones.ts",

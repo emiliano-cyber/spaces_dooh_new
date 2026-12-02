@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-01
+actualizado: 2026-12-02
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-12-02 · **Space Eyes de Jose en `main` local y notas de la v0.12.17** (sin empujar; la publicación y la imagen de Space Eye en g500 las corre una persona) · zona tomada: ninguna
+> Avisos falsos de pantalla apagada, el día del sitio y el panel reordenado, sin migración. Detalle en [[2026-12-02]].
 
 > [!success] 2026-12-01 · **Imprenta: la imagen recortada a la vista, «Pasar a <fase>» y qué pedazo va en cada valla** (en `main` local, sin empujar; migración ROJA aprobada para local el 01/12) · zona tomada: ninguna
 > Encuadre de toda la imagen y ajuste fino por pieza, solo en Imprenta. Ejemplos EJ-VAL sembrados en `spaces_hoy`. Detalle en [[02-Backend/vallas]] y [[2026-12-01]].

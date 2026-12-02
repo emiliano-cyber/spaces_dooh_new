@@ -5,6 +5,16 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-02 · Space Eyes: sin falsas «pantalla apagada» y el día de cada pantalla es el suyo (v0.12.17)
+
+- **Una pantalla que está pasando anuncios ya no se reporta como apagada.** Con el sol de la tarde la cámara perdía contraste y daba avisos falsos (PATRIOTISMO, 29/11). Además, esos avisos tapaban fallas reales de módulos mientras estaban abiertos.
+- **El día de cada pantalla es el de su hora local**, no el del servidor. Antes, de 6 de la tarde a medianoche Space Eyes ya creía que era mañana: la tira de días decía «Hoy todavía no ha salido» con el anuncio al aire, y se pedían fotos de más.
+- **El panel propio de Space Eye** (el del contenedor) queda con cuatro destinos arriba (Equipos, Galería, Campañas, Fallas) y lo demás en Ajustes. La ficha del equipo abre en Comprobantes.
+- Para que se note hay que desplegar **los dos**: SPACE OS y la imagen nueva de Space Eye en g500 (`docs/desplegar-space-eyes.md`). No lleva migración nueva.
+- Trabajo de Jose (rama `fix/space-eyes-fotos-rapidas`). Las notas de la versión **v0.12.17** juntan esto con lo que ya estaba en `main` desde el 24/11: cambio de arte, Imprenta y acceso sin códigos de recuperación.
+
+---
+
 ## 2026-12-01 · Imprenta: una valla sola también se puede encuadrar
 
 - En **Imprenta**, una valla que va sola (una valla sencilla de una sola vista, o cada cara de un unipolar) ahora también enseña cómo se ve su imagen y el botón **«Ajustar la imagen»**. Antes solo lo tenían las imágenes repartidas en varias vallas, y es justo en una valla sola donde más se recorta un arte que viene en otra proporción.
