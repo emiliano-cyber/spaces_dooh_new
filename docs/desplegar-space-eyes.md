@@ -5,11 +5,11 @@ Escrito el 18-nov-2026 contra la rama `fix/space-eyes-fotos-rapidas`, punta
 despliegue de g500 está comprobado el 2-nov-2026 subiendo la 0.16.24-local, y
 lo marco donde toca.
 
-**Al día el 1-dic-2026, punta `b33e34cc`.** Lo que entró después del 18-nov son
-dos cosas, las dos **sin migración** y las dos del servidor de Space Eye: los
-avisos falsos de pantalla apagada (§3 quinquies) y el día del sitio (§3 sexies).
-Esa segunda toca también `apps/web`, así que esta vez los dos despliegues van
-juntos de verdad.
+**Al día el 1-dic-2026.** Lo que entró después del 18-nov son tres cosas, las
+tres **sin migración**: los avisos falsos de pantalla apagada (§3 quinquies),
+el día del sitio (§3 sexies) y el panel de operación reordenado (§3 septies).
+La del día del sitio toca también `apps/web`, así que esta vez los dos
+despliegues van juntos de verdad.
 
 ## Lo primero, porque decide todo lo demás
 
@@ -406,6 +406,27 @@ hacen falta del orden de **3.5 × N** disparos. Con catálogos de 19 a 48 por
 equipo en g500, un 6 al día no garantiza «una foto por anuncio por día»: da una
 muestra. Probar con **20 en un solo equipo** y mirar la tira a la semana —que
 ahora ya dice la verdad— antes de tocar la flota.
+
+## 3 septies · El panel de operación de Space Eye, reordenado
+
+**Tampoco lleva migración, y no toca SPACE OS.** Es el panel propio de Space
+Eye —el que el contenedor sirve desde `/frontend`—, no el módulo de Space Eyes
+dentro de SPACE OS. Van por caminos distintos y se ven distintos: que uno
+cambie no dice nada del otro.
+
+Arriba quedan cuatro destinos que se leen de un vistazo —Equipos, Galería,
+Campañas, Fallas—. Lo que se toca de vez en cuando se fue a **Ajustes**:
+Gráficas, Ajustar texto, Programación y Verificación. No desaparecen: viven
+detrás del menú del usuario y, una vez dentro, en una barra propia que deja ir
+de una sección a otra sin volver a salir. En móvil van como lista aparte.
+
+En la ficha del equipo la primera pestaña pasa a ser la de los creativos, y se
+llama **Comprobantes**, que es lo que son. Antes abría en la cámara en vivo,
+que es lo que menos veces se necesita.
+
+Se ve en cuanto la imagen nueva está arriba; **no hace falta vaciar caché**
+—los archivos los sirve el contenedor—, pero si alguien jura que sigue viendo
+el menú viejo, un recargado forzado lo descarta en diez segundos.
 
 ## 5 · Comprobar que quedó
 
