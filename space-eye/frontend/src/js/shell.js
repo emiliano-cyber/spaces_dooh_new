@@ -7,16 +7,28 @@
 //   - Responsive: menu hamburguesa en pantallas chicas
 // Requiere que api.js este cargado antes (usa el objeto global API).
 (function () {
+  // Arriba solo lo del dia a dia: cuatro destinos que se leen de un vistazo.
   const NAV = [
     { key: 'devices', label: 'Equipos', href: '/dashboard.html' },
     { key: 'galeria', label: 'Galería', href: '/gallery.html' },
+    { key: 'campanas', label: 'Campañas', href: '/campaigns.html' },
+    { key: 'fallas', label: 'Fallas', href: '/fallas.html' },
+  ];
+
+  // Ajustes: lo que se toca de vez en cuando. No desaparece —vive detras del
+  // menu del usuario y, una vez dentro, en una barra propia que deja ir de una
+  // seccion a otra sin volver a salir.
+  const AJUSTES = [
     { key: 'graficas', label: 'Gráficas', href: '/graficas.html' },
     { key: 'ajustar-texto', label: 'Ajustar texto', href: '/ajustar-texto.html' },
     { key: 'programacion', label: 'Programación', href: '/scheduler.html' },
-    { key: 'campanas', label: 'Campañas', href: '/campaigns.html' },
     { key: 'verificacion', label: 'Verificación', href: '/verification.html' },
-    { key: 'fallas', label: 'Fallas', href: '/fallas.html' },
   ];
+
+  // La primera seccion de Ajustes: es a donde lleva el boton del menu.
+  const AJUSTES_INICIO = AJUSTES[0].href;
+
+  const enAjustes = (active) => AJUSTES.some((a) => a.key === active);
 
   function activeKey() {
     const p = location.pathname;
@@ -44,6 +56,25 @@
       const globo = n.key === 'fallas' ? ' <span data-fallas-abiertas class="hidden ml-1 px-1.5 rounded-full bg-red-600 text-white text-[10px] font-semibold align-middle"></span>' : '';
       return `<a href="${n.href}" class="${cls}">${n.label}${globo}</a>`;
     }).join('');
+  }
+
+  // Segundo renglon, solo dentro de Ajustes: dice donde estas y lleva a las
+  // demas secciones. Sin esto, salir del menu de arriba seria perderlas.
+  function barraAjustes(active) {
+    const links = AJUSTES.map((a) => {
+      const on = a.key === active;
+      const cls = on
+        ? 'shrink-0 px-3 py-1.5 rounded-full bg-neutral-900 text-white text-sm'
+        : 'shrink-0 px-3 py-1.5 rounded-full text-sm text-neutral-600 hover:bg-neutral-100';
+      return `<a href="${a.href}" class="${cls}">${a.label}</a>`;
+    }).join('');
+    return `
+      <div class="border-t border-neutral-100 bg-neutral-50">
+        <div class="max-w-7xl 2xl:max-w-[1600px] mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+          <span class="shrink-0 mr-1 text-xs uppercase tracking-wider text-neutral-500">Ajustes</span>
+          ${links}
+        </div>
+      </div>`;
   }
 
   function render() {
@@ -84,6 +115,8 @@
                 <div id="hdr-menu-name" class="text-sm font-medium text-neutral-900 truncate">…</div>
                 <div id="hdr-menu-role" class="text-xs text-neutral-500"></div>
               </div>
+              <a href="${AJUSTES_INICIO}" class="block px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Ajustes</a>
+              <div class="border-t border-neutral-100 my-1"></div>
               <button data-act="perfil" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Mi perfil</button>
               <button data-act="password" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Cambiar contraseña</button>
               <button data-act="crear" id="hdr-crear" class="hidden w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Crear usuario</button>
@@ -97,9 +130,12 @@
           </button>
         </div>
       </div>
+      ${enAjustes(active) ? barraAjustes(active) : ''}
       <!-- Nav movil -->
       <nav id="hdr-mobile-nav" class="hidden lg:hidden border-t border-neutral-100 bg-white">
         ${navLinks(active, true)}
+        <div class="px-4 pt-3 pb-1 text-xs uppercase tracking-wider text-neutral-500 border-t border-neutral-100 mt-1">Ajustes</div>
+        ${AJUSTES.map((a) => `<a href="${a.href}" class="block px-4 py-2.5 text-sm ${a.key === active ? 'text-neutral-900 font-medium bg-blue-50 border-l-2 border-blue-600' : 'text-neutral-600 hover:bg-neutral-50'}">${a.label}</a>`).join('')}
         <div class="px-4 py-2 text-xs text-neutral-500 border-t border-neutral-100 mt-1">
           <span id="hdr-online-m" class="font-mono text-neutral-900">–</span> en línea de <span id="hdr-total-m" class="font-mono text-neutral-900">–</span>
         </div>

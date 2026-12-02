@@ -13,6 +13,7 @@ import { useIdioma } from '@/lib/i18n/contexto'
 import { traducir, type ClaveTexto } from '@/lib/i18n/diccionario'
 import type { Idioma } from '@/lib/i18n/idiomas'
 import { interpolarNodos } from '@/lib/i18n/nodos'
+import { fechaLocalISO } from '@/lib/fecha-local'
 
 // ============================================================================
 //  CreativosConfig — la vigilancia de creativos de un equipo, en su parte de
@@ -723,7 +724,10 @@ function DiasDelCreativo({
 }) {
   const { t, idioma } = useIdioma()
   if (!dias?.length) return null
-  const hoy = new Date().toISOString().slice(0, 10)
+  // `toISOString()` da el dia en UTC: a partir de las 18:00 de Mexico ya es
+  // manana, no encontraba la fila de hoy y la tarjeta decia «Hoy todavia no ha
+  // salido» cada tarde, con el anuncio en pantalla.
+  const hoy = fechaLocalISO()
   const deHoy = dias.find((d) => d.dia === hoy)
   const fecha = (d: string) =>
     new Date(d + 'T12:00:00').toLocaleDateString(idioma === 'es' ? 'es-MX' : idioma, { day: '2-digit', month: 'short' })

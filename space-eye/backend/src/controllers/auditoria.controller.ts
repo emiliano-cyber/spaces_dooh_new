@@ -21,6 +21,7 @@
 // consulta de este archivo devuelve `vistazos`, `medida` y la ventana, y por
 // eso aqui no existe la palabra «reproducciones».
 import { Request, Response } from 'express';
+import { diaDelSitio } from '../utils/diaDelSitio';
 import { pool } from '../config/database';
 import { equipoAjeno } from '../utils/dueno';
 import { z } from 'zod';
@@ -118,7 +119,12 @@ export async function anotarVuelta(
   // inventar el denominador, que es justo lo que esta tabla existe para evitar.
   const vistazos = detalle ? (Number(p?.vistazos ?? 0) || sumaDeHoras(p)) : 1;
   const { desde, hasta } = ventana(p);
-  const elDia = dia ? '?' : 'CURDATE()';
+  // Si el agente no manda su dia (los telefonos no lo mandan y no lo van a
+  // mandar), lo pone el servidor. Y tiene que poner EL DEL SITIO: con el suyo
+  // -UTC- las vueltas de despues de las 18:00 caian en la fila de manana, en la
+  // misma tabla donde los agentes que si lo mandan ya usaban el del sitio.
+  const elDia = '?';
+  const suDia = dia ?? diaDelSitio();
 
   // --- La fila del dia de cada creativo (033) -------------------------------
   //
@@ -135,18 +141,18 @@ export async function anotarVuelta(
     `INSERT INTO device_creative_dias (device_id, phash, dia, apariciones, revisiones)
      VALUES ${catalogo.map(() => `(?, ?, ${elDia}, 0, 0)`).join(', ')}
      ON DUPLICATE KEY UPDATE revisiones = revisiones + 1`,
-    catalogo.flatMap((h) => (dia ? [deviceId, h, dia] : [deviceId, h])));
+    catalogo.flatMap((h) => [deviceId, h, suDia]));
   // `revisiones` no sube en el INSERT de la fila nueva (empieza en 0 y esta
   // primera vuelta cuenta), asi que se pone a 1 a las recien creadas.
   await pool.query(
     `UPDATE device_creative_dias SET revisiones = 1
       WHERE device_id = ? AND dia = ${elDia} AND revisiones = 0`,
-    dia ? [deviceId, dia] : [deviceId]);
+    [deviceId, suDia]);
   if (vistas.length) {
     await pool.query(
       `UPDATE device_creative_dias SET apariciones = apariciones + 1
         WHERE device_id = ? AND dia = ${elDia} AND phash IN (?)`,
-      dia ? [deviceId, dia, vistas] : [deviceId, vistas]);
+      [deviceId, suDia, vistas]);
   }
 
   // --- La cabecera del dia (036) --------------------------------------------
@@ -164,9 +170,7 @@ export async function anotarVuelta(
        ultima   = GREATEST(COALESCE(ultima, VALUES(ultima)), COALESCE(VALUES(ultima), ultima)),
        medida   = IF(VALUES(medida) = 'vistazo', 'vistazo', medida),
        zona     = IF(VALUES(zona) = 'equipo', 'equipo', zona)`,
-    dia
-      ? [deviceId, dia, vistazos, desde, hasta, medida, zona]
-      : [deviceId, vistazos, desde, hasta, medida, zona]
+    [deviceId, suDia, vistazos, desde, hasta, medida, zona]
   );
 
   // El denominador de cada hora. Va en su propia tabla y no repetido dentro de
@@ -178,7 +182,7 @@ export async function anotarVuelta(
       `INSERT INTO device_horas (device_id, dia, hora, vistazos)
        VALUES ${horas.map(() => `(?, ${elDia}, ?, ?)`).join(', ')}
        ON DUPLICATE KEY UPDATE vistazos = vistazos + VALUES(vistazos)`,
-      horas.flatMap((x) => (dia ? [deviceId, dia, x.hora, x.vistazos] : [deviceId, x.hora, x.vistazos]))
+      horas.flatMap((x) => [deviceId, suDia, x.hora, x.vistazos])
     );
   }
 
@@ -196,12 +200,8 @@ export async function anotarVuelta(
          pasadas = pasadas + VALUES(pasadas),
          primera = LEAST(COALESCE(primera, VALUES(primera)), COALESCE(VALUES(primera), primera)),
          ultima  = GREATEST(COALESCE(ultima, VALUES(ultima)), COALESCE(VALUES(ultima), ultima))`,
-      pasadas.flatMap((x) => {
-        const resto = [x.hora, x.n, x.desde ?? null, x.hasta ?? null];
-        return dia
-          ? [deviceId, x.h.toLowerCase(), dia, ...resto]
-          : [deviceId, x.h.toLowerCase(), ...resto];
-      })
+      pasadas.flatMap((x) => [deviceId, x.h.toLowerCase(), suDia,
+        x.hora, x.n, x.desde ?? null, x.hasta ?? null])
     );
     // Y el total del dia de cada creativo. Un creativo puede venir en varias
     // horas de la misma vuelta, asi que se suma antes de escribir.
@@ -214,7 +214,7 @@ export async function anotarVuelta(
       await pool.query(
         `UPDATE device_creative_dias SET pasadas = pasadas + ?, medida = 'vistazo'
           WHERE device_id = ? AND dia = ${elDia} AND phash = ?`,
-        dia ? [n, deviceId, dia, h] : [n, deviceId, h]
+        [n, deviceId, suDia, h]
       );
     }
   } else if (vistas.length) {
@@ -223,7 +223,7 @@ export async function anotarVuelta(
     await pool.query(
       `UPDATE device_creative_dias SET pasadas = pasadas + 1
         WHERE device_id = ? AND dia = ${elDia} AND phash IN (?)`,
-      dia ? [deviceId, dia, vistas] : [deviceId, vistas]
+      [deviceId, suDia, vistas]
     );
   }
 }

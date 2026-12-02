@@ -14,6 +14,7 @@ import {
 import { textoDeError } from '@/lib/data/space-eyes-se'
 import { useIdioma } from '@/lib/i18n/contexto'
 import { formatNumero } from '@/lib/formato-numero'
+import { fechaLocalISO } from '@/lib/fecha-local'
 
 // Los mismos que `Graficas`: recharts pinta en SVG y no entiende las clases de
 // Tailwind, asi que el color entra como variable CSS y sigue al tema.
@@ -48,7 +49,9 @@ const PERIODOS = [
 ] as const
 
 function desdeHace(dias: number): string {
-  return new Date(Date.now() - (dias - 1) * 86400000).toISOString().slice(0, 10)
+  // En la hora de quien mira, no en UTC: despues de las 18:00 de Mexico el
+  // periodo empezaba un dia mas tarde del que dice el boton.
+  return fechaLocalISO(new Date(Date.now() - (dias - 1) * 86400000))
 }
 
 /** «2026-11-24» en el idioma de quien lo lee, sin inventarse una zona horaria. */
