@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-12-03 · **Vallas: «Nuevo sitio» sin salir del módulo** (`feat/vallas-nuevo-sitio`, sin migración) y `main` local listo para subir v0.12.18 · zona tomada: ninguna
+> Detalle en [[2026-12-03]].
 
 > [!success] 2026-12-02 · **bonificación, excepciones por sitio y vallas por catorcena, a `main`** (`integra/vallas-02-12`, v0.12.18; tres migraciones ROJAS ya aprobadas para local el 26/11, servidores pendiente) · zona tomada: ninguna
 > Las tres ramas del 26/11 fusionadas a pedido del dueño; `esquema-sin-owner` a 81 tablas. Detalle en [[2026-12-02]].

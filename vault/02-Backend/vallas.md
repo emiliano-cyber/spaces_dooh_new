@@ -1,9 +1,11 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-12-01
+actualizado: 2026-12-03
 tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
+  - apps/web/components/vallas/Vallas.tsx
+  - apps/web/components/demo/comercial/AltaSitioDialog.tsx
   - apps/web/lib/vallas/corte.ts
   - apps/web/lib/vallas/encuadre.ts
   - db/migrations/20261201_impresion_encuadre_vallas.sql
@@ -893,6 +895,18 @@ deriva del mes) y **calendario FIJO NUMERADO**.
   módulo, se cambia el tipo del sitio.
 - La liga del cliente y «Dibujar plano» leen la tabla `vallas`: un sitio VALLA
   recién dado de alta sale ahí después de que alguien abra Vallas.
+
+### Un sitio nuevo desde Vallas (03/12) — VALLAS-SITIO
+
+Pedido del dueño: «también se debe de poder agregar un nuevo sitio para añadir
+nuevas vallas». La tarjeta de la lista lleva **«Nuevo sitio»** junto a «Nueva
+valla» (solo con `inventario.crear`), que abre el **mismo**
+`AltaSitioDialog` de Comercial con `tipoInicial="VALLA"` y título propio. No
+hay ruta nueva: es `POST /api/sitios`. Al crear se llama a `recargar()`, y
+`GET /api/vallas` le pone un cuadro por cara (`completarCuadrosDeSitiosValla`,
+arriba). De paso, el alta deja de quedarse en «Creando…» cuando el servidor la
+rechaza: ahora avisa con un toast (también en Comercial). Guardia:
+`components/vallas/nuevo-sitio.test.ts`.
 
 ## Tocar y flechas (24/11)
 
