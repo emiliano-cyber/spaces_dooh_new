@@ -57,6 +57,8 @@ export function AltaSitioDialog({
   tipoInicial = 'ESPECTACULAR',
   titulo,
   subtitulo,
+  textoPropio,
+  textoCrear,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
@@ -66,6 +68,10 @@ export function AltaSitioDialog({
   tipoInicial?: TipoMedio
   titulo?: string
   subtitulo?: string
+  // Dueño, 03/12: en Vallas no se habla de «pantalla»: «Sitio propio» y
+  // «Crear sitio». Sin pasarlos, Comercial sigue igual.
+  textoPropio?: string
+  textoCrear?: string
 }) {
   const t = useTexto()
   const { idioma } = useIdioma()
@@ -181,7 +187,7 @@ export function AltaSitioDialog({
             {t('comun.cancelar')}
           </Button>
           <Button variant="success" size="sm" disabled={tarifaInvalida || medidaIlegible || enviando} onClick={submit}>
-            {enviando ? t('comercial.alta.creando') : t('comercial.alta.crear')}
+            {enviando ? t('comercial.alta.creando') : (textoCrear ?? t('comercial.alta.crear'))}
           </Button>
         </div>
       }
@@ -192,7 +198,7 @@ export function AltaSitioDialog({
           <label className="flex items-start gap-2 rounded border border-border bg-surface-2 p-2 text-[13px] text-ink">
             <input type="checkbox" className="mt-0.5" checked={propioMarcado} onChange={(e) => setPropio(e.target.checked)} />
             <span>
-              <span className="font-medium">{t('comercial.comun.pantalla-propia')}</span>
+              <span className="font-medium">{textoPropio ?? t('comercial.comun.pantalla-propia')}</span>
               <span className="block text-[11px] text-muted">
                 {t('comercial.alta.propia.ayuda')}
               </span>

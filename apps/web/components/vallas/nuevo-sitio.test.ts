@@ -25,6 +25,9 @@ describe('Vallas · dar de alta un sitio nuevo', () => {
     expect(src).toMatch(/onCreado=\{async \(s\) => \{[\s\S]*?await recargar\(\)/)
     // Solo quien puede crear inventario ve el botón y el alta.
     expect(src).toMatch(/\{puede && \(\s*<AltaSitioDialog/)
+    // Dueño, 03/12: en Vallas se habla de sitio, no de pantalla.
+    expect(src).toContain("textoPropio={t('vallas.sitio.propio')}")
+    expect(src).toContain("textoCrear={t('vallas.sitio.crear')}")
   })
 
   it('el alta toma el tipo inicial que le pasan (Comercial sigue en ESPECTACULAR)', () => {
@@ -39,7 +42,7 @@ describe('Vallas · dar de alta un sitio nuevo', () => {
   })
 
   it('los textos nuevos existen en los cuatro idiomas', () => {
-    for (const k of ['vallas.lista.nuevo-sitio', 'vallas.sitio.titulo', 'vallas.sitio.subtitulo', 'vallas.sitio.creado'] as const) {
+    for (const k of ['vallas.lista.nuevo-sitio', 'vallas.sitio.titulo', 'vallas.sitio.subtitulo', 'vallas.sitio.creado', 'vallas.sitio.propio', 'vallas.sitio.crear'] as const) {
       for (const d of [ES_VALLAS, EN_VALLAS, IT_VALLAS, PT_VALLAS]) expect(d[k]).toBeTruthy()
     }
     expect(ES_VALLAS['vallas.sitio.creado']).toContain('{nombre}')
