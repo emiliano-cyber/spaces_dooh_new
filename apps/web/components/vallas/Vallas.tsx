@@ -249,6 +249,8 @@ function TarjetaVallas({ vallas, grupos, recargar }: { vallas: Valla[] | null; g
           tipoInicial="VALLA"
           titulo={t('vallas.sitio.titulo')}
           subtitulo={t('vallas.sitio.subtitulo')}
+          textoPropio={t('vallas.sitio.propio')}
+          textoCrear={t('vallas.sitio.crear')}
           onCreado={async (s) => {
             toast.success(t('vallas.sitio.creado', { nombre: s.nombre }))
             await recargar()
