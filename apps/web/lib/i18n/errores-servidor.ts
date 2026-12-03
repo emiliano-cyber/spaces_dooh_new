@@ -750,8 +750,10 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'A billboard line does not use the spot calculator.',
   'Una línea de vallas no lleva franja horaria.':
     'A billboard line has no time slot.',
-  'Las vallas se venden por mes.':
-    'Billboards are sold by the month.',
+  'Las vallas se venden por mes o por catorcena.':
+    'Poster panels are sold by the month or by the two-week period.',
+  'Por catorcena, el periodo tiene que empezar y terminar en los cortes del calendario de catorcenas.':
+    'By two-week period, the dates have to start and end on the cut-offs of the two-week period calendar.',
   'Falta la tarifa de la línea de vallas.':
     'The billboard line is missing its rate.',
   'Elige al menos una valla.':
@@ -766,6 +768,24 @@ export const CATALOGO_ERRORES: Record<string, string> = {
     'Selling by billboard is not turned on in this instance.',
   'Esa reserva no es de esta campaña':
     'That booking is not part of this campaign',
+  'No se bonifica una campaña cancelada':
+    'A cancelled campaign can’t get a bonus',
+  'Una bonificación se liga a una campaña pagada, no a otra bonificación':
+    'A bonus is linked to a paid campaign, not to another bonus',
+  'La bonificación tiene que ser para el mismo cliente que la campaña':
+    'The bonus has to be for the same client as the campaign',
+  'Esta propuesta es una bonificación: la aprueba la empresa, no se acepta por la liga':
+    'This proposal is a bonus: the company approves it, it can’t be accepted through the link',
+  'Solo el Dueño o un Administrador aprueban una bonificación':
+    'Only the Owner or an Administrator can approve a bonus',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Only the Owner or an Administrator can add or remove an exception',
+  'Esa excepción no existe':
+    'That exception doesn’t exist',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Write the reason for the exception (3 to 500 characters)',
+  'La pantalla no tenía esa excepción':
+    'The screen didn’t have that exception',
   'Esa valla no está en la reserva':
     'That billboard is not in the booking',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
@@ -1491,8 +1511,10 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'Una riga di cartelloni non usa il calcolatore di spot.',
   'Una línea de vallas no lleva franja horaria.':
     'Una riga di cartelloni non ha fascia oraria.',
-  'Las vallas se venden por mes.':
-    'I cartelloni si vendono al mese.',
+  'Las vallas se venden por mes o por catorcena.':
+    'I poster si vendono al mese o per periodo di due settimane.',
+  'Por catorcena, el periodo tiene que empezar y terminar en los cortes del calendario de catorcenas.':
+    'Per periodo di due settimane, le date devono iniziare e finire sui tagli del calendario dei periodi di due settimane.',
   'Falta la tarifa de la línea de vallas.':
     'Manca la tariffa della riga di cartelloni.',
   'Elige al menos una valla.':
@@ -1507,6 +1529,24 @@ export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
     'La vendita per cartellone non è attiva in questa istanza.',
   'Esa reserva no es de esta campaña':
     'Quella prenotazione non è di questa campagna',
+  'No se bonifica una campaña cancelada':
+    'Non si dà un omaggio a una campagna annullata',
+  'Una bonificación se liga a una campaña pagada, no a otra bonificación':
+    'Un omaggio si lega a una campagna pagata, non a un altro omaggio',
+  'La bonificación tiene que ser para el mismo cliente que la campaña':
+    'L’omaggio deve essere per lo stesso cliente della campagna',
+  'Esta propuesta es una bonificación: la aprueba la empresa, no se acepta por la liga':
+    'Questa proposta è un omaggio: la approva l’azienda, non si accetta dal link',
+  'Solo el Dueño o un Administrador aprueban una bonificación':
+    'Solo il Titolare o un Amministratore approvano un omaggio',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Solo il Titolare o un Amministratore aggiungono o tolgono un’eccezione',
+  'Esa excepción no existe':
+    'Quell’eccezione non esiste',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Scrivi il motivo dell’eccezione (da 3 a 500 caratteri)',
+  'La pantalla no tenía esa excepción':
+    'Lo schermo non aveva quell’eccezione',
   'Esa valla no está en la reserva':
     'Quel cartellone non è nella prenotazione',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':
@@ -1994,8 +2034,10 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'Uma linha de painéis não usa a calculadora de spots.',
   'Una línea de vallas no lleva franja horaria.':
     'Uma linha de painéis não tem faixa horária.',
-  'Las vallas se venden por mes.':
-    'Os painéis são vendidos por mês.',
+  'Las vallas se venden por mes o por catorcena.':
+    'Os outdoors são vendidos por mês ou por bissemana.',
+  'Por catorcena, el periodo tiene que empezar y terminar en los cortes del calendario de catorcenas.':
+    'Por bissemana, o período tem que começar e terminar nos cortes do calendário de bissemanas.',
   'Falta la tarifa de la línea de vallas.':
     'Falta a tarifa da linha de painéis.',
   'Elige al menos una valla.':
@@ -2010,6 +2052,24 @@ export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
     'A venda por painel não está ativada nesta instância.',
   'Esa reserva no es de esta campaña':
     'Essa reserva não é desta campanha',
+  'No se bonifica una campaña cancelada':
+    'Uma campanha cancelada não recebe bonificação',
+  'Una bonificación se liga a una campaña pagada, no a otra bonificación':
+    'Uma bonificação se liga a uma campanha paga, não a outra bonificação',
+  'La bonificación tiene que ser para el mismo cliente que la campaña':
+    'A bonificação tem que ser para o mesmo cliente da campanha',
+  'Esta propuesta es una bonificación: la aprueba la empresa, no se acepta por la liga':
+    'Esta proposta é uma bonificação: quem aprova é a empresa, não se aceita pelo link',
+  'Solo el Dueño o un Administrador aprueban una bonificación':
+    'Só o Dono ou um Administrador aprovam uma bonificação',
+  'Solo el Dueño o un Administrador ponen o quitan una excepción':
+    'Só o Dono ou um Administrador adicionam ou removem uma exceção',
+  'Esa excepción no existe':
+    'Essa exceção não existe',
+  'Escribe el motivo de la excepción (de 3 a 500 letras)':
+    'Escreva o motivo da exceção (de 3 a 500 caracteres)',
+  'La pantalla no tenía esa excepción':
+    'A tela não tinha essa exceção',
   'Esa valla no está en la reserva':
     'Esse painel não está na reserva',
   'Para llevar una sola imagen, las vallas tienen que estar seguidas en la misma cara de la pared':

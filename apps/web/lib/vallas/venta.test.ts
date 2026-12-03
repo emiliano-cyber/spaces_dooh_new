@@ -146,3 +146,21 @@ describe('vallasOcupadas (fase 4)', () => {
     expect([...m]).toEqual([['V-7', 'Primera'], ['V-8', 'Segunda']])
   })
 })
+
+describe('por catorcena (26/11)', () => {
+  const CAT = VALLAS.map((x) => ({ ...x, tarifaCatorcenal: x.silencio ? null : 6_000 }))
+  const GCAT = GRUPOS.map((x) => ({ ...x, tarifaCatorcenal: 14_000 }))
+  it('usa la tarifa catorcenal propia: grupo a su precio único + suelta a la suya', () => {
+    const r = tarifaDeVallas({ sitioId: 'S1', vallas: CAT, grupos: GCAT, elegidas: ['V-1', 'V-2', 'V-3', 'V-4'], unidad: 'catorcenal' })
+    expect(r).toMatchObject({ ok: true, tarifa: 20_000, calculable: true })
+  })
+  it('sin tarifa catorcenal no se deriva del mes: queda sin calcular', () => {
+    const r = tarifaDeVallas({ sitioId: 'S1', vallas: VALLAS, grupos: GRUPOS, elegidas: ['V-4'], unidad: 'catorcenal' })
+    expect(r).toMatchObject({ ok: true, tarifa: 0, calculable: false })
+  })
+  it('sin unidad sigue siendo la mensual de siempre', () => {
+    const a = tarifaDeVallas({ sitioId: 'S1', vallas: CAT, grupos: GCAT, elegidas: ['V-4'] })
+    expect(a).toMatchObject({ ok: true, tarifa: 10_000 })
+    expect(opcionesDeVenta({ sitioId: 'S1', vallas: CAT, grupos: GCAT, unidad: 'catorcenal' })[0].tarifa).toBe(14_000)
+  })
+})

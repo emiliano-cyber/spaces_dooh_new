@@ -77,6 +77,7 @@ export function rowToValla(r: any): Valla {
     tarifaMensual: num(r.tarifa_mensual),
     // VALLAS-CORTE (30/11), mismo criterio: sin la columna, sin medir.
     huecoCm: num(r.hueco_cm),
+    tarifaCatorcenal: num(r.tarifa_catorcenal),
   }
 }
 
@@ -91,6 +92,7 @@ export function rowToGrupo(r: any): GrupoVallas {
     notas: r.notas ?? null,
     activo: r.activo !== false,
     tarifaMensual: num(r.tarifa_mensual),
+    tarifaCatorcenal: num(r.tarifa_catorcenal),
   }
 }
 
@@ -221,17 +223,19 @@ export type DatosValla = {
   tarifaMensual?: number | null
   /** Separación hasta la siguiente valla, cm (30/11); null = sin medir. */
   huecoCm?: number | null
+  /** VALLAS-CATORCENA (26/11) · la de lista por catorcena; null = sin ella. */
+  tarifaCatorcenal?: number | null
 }
 
 export async function crearValla(d: DatosValla): Promise<Valla> {
   if (!(await sitioEsMio(d.sitioId))) throw new VallaError(SITIO_AJENO, 400)
   try {
     const rows = await q(
-      `insert into vallas (tenant_id, sitio_id, numero, ancho_m, alto_m, cara, notas, dobla, silencio, tarifa_mensual, hueco_cm)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
+      `insert into vallas (tenant_id, sitio_id, numero, ancho_m, alto_m, cara, notas, dobla, silencio, tarifa_mensual, hueco_cm, tarifa_catorcenal)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`,
       [
         await tenantActual(), d.sitioId, normalizarNumero(d.numero), d.ancho, d.alto, d.cara ?? null, d.notas ?? null, d.dobla ?? null,
-        d.silencio === true, d.silencio ? null : (d.tarifaMensual ?? null), d.huecoCm ?? null,
+        d.silencio === true, d.silencio ? null : (d.tarifaMensual ?? null), d.huecoCm ?? null, d.silencio ? null : (d.tarifaCatorcenal ?? null),
       ],
     )
     return rowToValla(rows[0])
@@ -245,7 +249,7 @@ export async function crearValla(d: DatosValla): Promise<Valla> {
 export async function actualizarValla(id: string, d: Partial<DatosValla>): Promise<Valla | null> {
   if (d.sitioId !== undefined && !(await sitioEsMio(d.sitioId))) throw new VallaError(SITIO_AJENO, 400)
   // Un silencio no se vende: su tarifa se borra.
-  if (d.silencio === true) d = { ...d, tarifaMensual: null }
+  if (d.silencio === true) d = { ...d, tarifaMensual: null, tarifaCatorcenal: null }
   // Si cambia de sitio o pasa a silencio estando en un grupo, el grupo dejaría
   // de cumplir sus reglas (un solo sitio; sin silencios).
   if (d.sitioId !== undefined || d.silencio === true) {
@@ -276,6 +280,7 @@ export async function actualizarValla(id: string, d: Partial<DatosValla>): Promi
     ['silencio', 'silencio', (v) => v],
     ['tarifaMensual', 'tarifa_mensual', (v) => v],
     ['huecoCm', 'hueco_cm', (v) => v],
+    ['tarifaCatorcenal', 'tarifa_catorcenal', (v) => v],
   ]
   const vals: unknown[] = [id, await tenantActual()]
   const sets: string[] = []
@@ -321,6 +326,8 @@ export type DatosGrupo = {
   vallaIds?: string[]
   /** Precio único mensual (solo tiene sentido en una_imagen; 26/11). */
   tarifaMensual?: number | null
+  /** VALLAS-CATORCENA (26/11) · la de lista por catorcena; null = sin ella. */
+  tarifaCatorcenal?: number | null
 }
 
 /** Deja en el grupo EXACTAMENTE estas vallas, en este orden. */
@@ -348,9 +355,9 @@ export async function crearGrupo(d: DatosGrupo): Promise<GrupoVallas> {
   try {
     return await withTenantTx(async (c) => {
       const r = await c.query(
-        `insert into vallas_grupos (tenant_id, numero, nombre, modo, ancho_m, alto_m, notas, tarifa_mensual)
-         values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
-        [tenant, normalizarNumero(d.numero), d.nombre ?? null, d.modo, d.ancho ?? null, d.alto ?? null, d.notas ?? null, d.tarifaMensual ?? null],
+        `insert into vallas_grupos (tenant_id, numero, nombre, modo, ancho_m, alto_m, notas, tarifa_mensual, tarifa_catorcenal)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
+        [tenant, normalizarNumero(d.numero), d.nombre ?? null, d.modo, d.ancho ?? null, d.alto ?? null, d.notas ?? null, d.tarifaMensual ?? null, d.tarifaCatorcenal ?? null],
       )
       if (d.vallaIds) await fijarMiembros(c, tenant, r.rows[0].id, d.vallaIds)
       return rowToGrupo(r.rows[0])
@@ -372,6 +379,7 @@ export async function actualizarGrupo(id: string, d: Partial<DatosGrupo>): Promi
     ['notas', 'notas', (v) => v],
     ['activo', 'activo', (v) => v],
     ['tarifaMensual', 'tarifa_mensual', (v) => v],
+    ['tarifaCatorcenal', 'tarifa_catorcenal', (v) => v],
   ]
   try {
     return await withTenantTx(async (c) => {

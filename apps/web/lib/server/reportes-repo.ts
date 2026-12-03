@@ -318,7 +318,10 @@ export async function datosRentabilidad(rango: RangoReporte): Promise<DatosRenta
     q<any>(
       // P19 (29/10) · y el NOMBRE congelado: si el usuario se borró, es lo
       // único que dice quién vendió (`lib/vendedor-de-baja.ts`).
-      `select c.id as campana_id, p.usuario_id, p.vendedor_nombre
+      // BONIFICACION (dueño, 26/11) · y si la propuesta bonifica a otra
+      // campaña: esa venta no se le cuenta a nadie (ver `campanasBonificacion`).
+      `select c.id as campana_id, p.usuario_id, p.vendedor_nombre,
+              (p.bonifica_campana_id is not null) as bonificacion
          from campanas c
          join propuestas p
            on p.id = c.propuesta_id
@@ -440,6 +443,7 @@ export async function datosRentabilidad(rango: RangoReporte): Promise<DatosRenta
         vendedor_nombre: r.vendedor_nombre ?? null,
       })),
     ),
+    campanasBonificacion: vendedorDeCampana.filter((r) => r.bonificacion === true).map((r) => String(r.campana_id)),
     reservas: reservas.map((r) => ({
       sitioId: r.sitio_id,
       campanaId: r.campana_id ?? null,

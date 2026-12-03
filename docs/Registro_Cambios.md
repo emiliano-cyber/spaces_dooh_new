@@ -5,6 +5,24 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-03 · Vallas: dar de alta un sitio nuevo sin salir del módulo
+
+- En **Vallas**, junto a «Nueva valla», hay un botón **«Nuevo sitio»**. Abre el mismo formulario de alta que ya existía en Comercial, con el tipo **Valla** ya elegido.
+- Al guardarlo, el sitio aparece en Vallas con **un cuadro por cara** y las medidas del sitio, listo para editarlo, agruparlo o venderlo. Antes había que ir a Inventario a dar de alta el sitio y luego volver.
+- En este formulario se habla de **sitio**, no de pantalla: la casilla dice **«Sitio propio»** y el botón **«Crear sitio»**. En Comercial sigue igual.
+- Lo ve quien puede crear inventario. Si el servidor rechaza el alta (por ejemplo, falta el arrendador), ahora sale el aviso en vez de quedarse en «Creando…»; eso también aplica al alta de Comercial.
+- Sin migración. Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`). Pedido de Emiliano.
+
+---
+
+## 2026-12-02 · Bonificaciones, excepciones por sitio y vallas por catorcena entran a la versión (v0.12.18)
+
+- Las tres cosas del 26/11 que estaban apartadas pasan a la versión principal, a pedido de Emiliano: **bonificaciones** en Propuestas, **excepciones por sitio** en Inventario y **vallas por catorcena**.
+- Las bonificaciones y las excepciones se ven en cuanto se actualice. Lo de catorcenas vive dentro de Vallas, que sigue oculto mientras no se encienda (`VALLAS=1`).
+- Traen **tres migraciones nuevas** (tarifa por catorcena, bonificación y excepciones). Se aplican solas al actualizar DEMO y g500, junto con las cinco de vallas y cambio de arte que ya iban en la v0.12.17.
+
+---
+
 ## 2026-12-02 · Space Eyes: sin falsas «pantalla apagada» y el día de cada pantalla es el suyo (v0.12.17)
 
 - **Una pantalla que está pasando anuncios ya no se reporta como apagada.** Con el sol de la tarde la cámara perdía contraste y daba avisos falsos (PATRIOTISMO, 29/11). Además, esos avisos tapaban fallas reales de módulos mientras estaban abiertos.
@@ -66,6 +84,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-11-26 · Excepciones por sitio (sin publicar)
+
+- En la ficha de cada sitio aparece **«Excepciones del sitio»**, con dos permisos:
+  - **Se vende aunque el contrato esté incompleto.** Hasta hoy, un sitio con el contrato de arrendamiento a medio capturar no se podía vender.
+  - **Permite marcas de la misma categoría.** En ese sitio deja de salir el aviso de competencia, por ejemplo en una plaza donde conviven varias marcas de refresco.
+- **Solo el Dueño o un Administrador** las ponen o las quitan, y siempre con un motivo. La ficha dice quién la autorizó, cuándo y por qué, y queda en Actividad.
+
+---
+
 ## 2026-11-26 · Vallas queda oculto mientras se termina
 
 - El módulo **Vallas** y sus **planos** dejan de verse: ya no aparecen en el menú de Comercial, ni el botón «Dibujar plano» en las propuestas, ni el plano en la liga que se le manda al cliente. Si alguien abre la dirección `/vallas`, sale «no encontrado».
@@ -91,6 +118,22 @@ La entrada más reciente va arriba.
 - El correo para restablecer la contraseña sale **en el idioma del servidor**, como hasta ahora (decisión del 26/11).
 - En la máquina de desarrollo el correo no salía por un dato mal puesto en la configuración local; ya está corregido. Falta revisar que la DEMO y g500 no tengan el mismo error.
 - Nada cambia en la base de datos ni en los importes.
+
+---
+
+## 2026-11-26 · Vallas: vender por catorcena (sin publicar)
+
+- Cada valla y cada grupo de una sola imagen pueden tener **su precio por catorcena**, además del mensual.
+- En la propuesta, un renglón de vallas se puede vender **por mes o por catorcena**.
+- Las catorcenas siguen un **calendario fijo numerado**: la 18 de 2026 va del 1 al 14 de septiembre. Al elegir la catorcena de inicio, las fechas se ponen solas en los cortes; si no caen en un corte, la propuesta avisa y no deja guardar.
+- Una valla sin precio por catorcena no lo calcula a partir del mes: solo un gerente puede ponerle precio.
+
+## 2026-11-26 · Propuestas: bonificaciones (sin publicar)
+
+- Una propuesta nueva puede marcarse como **bonificación de una campaña pagada** del mismo cliente (la que compensa o premia). Puede llevar precio.
+- **Solo el Dueño o un Administrador la aprueban**; un vendedor puede proponerla. El cliente no la puede aceptar por la liga.
+- **No cuenta como venta**: no entra en el embudo, la tasa de cierre, lo ganado por vendedor ni el conteo diario. En Reportes › Rentabilidad por vendedor sale en su propia fila, «Bonificaciones», al final, y no se le suma a quien la creó. En el resumen de Propuestas sale aparte, con lo que vale a precio de lista y lo que se cobra. Lo que cobre sí se factura y entra en Finanzas.
+- La ficha de la propuesta dice a qué campaña bonifica, y la ficha de la campaña pagada lista sus bonificaciones.
 
 ---
 

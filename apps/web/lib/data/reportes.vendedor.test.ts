@@ -477,3 +477,37 @@ describe('una reserva CANCELADA no se le cuenta a nadie', () => {
     expect(r.vendedores!.reservasSinVendedor).toBe(0)
   })
 })
+
+// ─── BONIFICACION (dueño, 26/11) ────────────────────────────────────────────
+//  C5 nació de una propuesta de Ana (V1) que BONIFICA a otra campaña. Cobra
+//  10 000 sobre S2. Es dinero real —sale en el total del negocio— pero NO es
+//  venta de Ana ni de nadie: va a su propia fila, «Bonificaciones», al final.
+describe('las bonificaciones no son venta de nadie', () => {
+  const CON_BONIF = {
+    ...BASE,
+    reservas: [
+      ...BASE.reservas,
+      { sitioId: 'S2', campanaId: 'C5', precio: 10_000, estatus: 'CONFIRMADA', fechaInicio: '2026-02-01', fechaFin: '2026-02-28' },
+    ],
+    vendedorDeCampana: [...BASE.vendedorDeCampana, { campanaId: 'C5', usuarioId: 'V1' }],
+    campanasBonificacion: ['C5'],
+  }
+
+  it('NEGATIVO · Ana no suma la bonificación; sale aparte y al final, y las filas siguen cuadrando con el total', () => {
+    const r = rentabilidadPorVendedor(CON_BONIF, FEB)
+    expect(filaDe(r, 'V1').ingreso).toBe(72_000)
+    expect(filaDe(r, '').ingreso).toBe(64_000)
+    expect(filaDe(r, 'bonificacion').ingreso).toBe(10_000)
+    expect(filaDe(r, 'bonificacion').etiqueta).toBe('Bonificaciones')
+    expect(r.filas.map((f) => f.clave)).toEqual(['V1', 'V2', '', 'bonificacion'])
+    expect(r.totales.ingreso).toBe(186_000)
+    expect(r.filas.reduce((a, f) => a + f.ingreso, 0)).toBe(r.totales.ingreso)
+    // Y no cuenta en la cobertura de vendedores: no es una reserva «con vendedor».
+    expect(r.vendedores!.reservasConVendedor).toBe(2)
+    expect(r.vendedores!.reservasSinVendedor).toBe(2)
+  })
+
+  it('sin bonificaciones no aparece la fila', () => {
+    expect(rentabilidadPorVendedor(BASE, FEB).filas.some((f) => f.clave === 'bonificacion')).toBe(false)
+  })
+})

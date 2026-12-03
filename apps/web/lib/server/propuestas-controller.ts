@@ -16,7 +16,8 @@ import { listarFranjas } from './rejilla-repo'
 import { listarEscalasVolumen } from './volumen-repo'
 import { resolverVolumen, SIN_VOLUMEN } from '@/lib/volumen'
 import { decidirPrecioItem, tarifaCalculada } from '@/lib/tarifa-calculada'
-import { tarifaDeVallas, UNIDAD_VALLAS, type ProblemaVenta } from '@/lib/vallas/venta'
+import { tarifaDeVallas, UNIDAD_VALLAS, esUnidadVallas, type ProblemaVenta } from '@/lib/vallas/venta'
+import { catorcenasEnPeriodo } from '@/lib/vallas/catorcenas'
 import {
   decidirPrecioCalculadora,
   duracionSpotSeg,
@@ -167,6 +168,9 @@ const crearSchema = z
     notas: z.string().nullish(),
     // ADR 0051 §3 · opcional; quién puede usarla lo decide la ruta.
     oportunidadId: z.string().uuid().nullish(),
+    // BONIFICACION (dueño, 26/11) · la campaña pagada a la que bonifica. La
+    // revisa el repo (`revisarCampanaBonificada`); aprobarla es solo de mando.
+    bonificaCampanaId: z.string().uuid().nullish(),
     // PROP-MARCA (20/11) · la marca que se anuncia, para la competencia de
     // marcas de Vallas. Opcional: vacía → null, que es «cuenta el cliente».
     marca: marcaPropuesta,
@@ -302,18 +306,27 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
   const vyg = conVallas ? await (await import('./vallas-repo')).listarVallasYGrupos() : null
   const ventas = d.items.map((it) => {
     if (!vyg || !it.vallaIds?.length) return null
-    // Una línea de vallas es estática y mensual: ni calculadora de spots, ni
-    // franja (la rejilla es de la pantalla, no de la valla), ni otra unidad.
+    // Una línea de vallas es estática, por mes o por catorcena: ni calculadora
+    // de spots, ni franja (la rejilla es de la pantalla, no de la valla), ni
+    // otra unidad.
     if (usaCalculadora(it)) throw new AppError('Una línea de vallas no usa la calculadora de spots.', 400)
     if (it.franjaId) throw new AppError('Una línea de vallas no lleva franja horaria.', 400)
-    if (it.unidad && it.unidad !== UNIDAD_VALLAS) throw new AppError('Las vallas se venden por mes.', 400)
+    if (it.unidad && !esUnidadVallas(it.unidad)) throw new AppError('Las vallas se venden por mes o por catorcena.', 400)
+    const unidad = esUnidadVallas(it.unidad) ? it.unidad : UNIDAD_VALLAS
+    // VALLAS-CATORCENA (dueño, 26/11) · por catorcena, en el CALENDARIO FIJO
+    // (`lib/vallas/catorcenas.ts`): el periodo empieza en el primer día de una
+    // catorcena y termina en el último de otra. Si no, la cantidad saldría con
+    // fracciones y la valla quedaría con huecos que nadie puede vender.
+    if (unidad === 'catorcenal' && catorcenasEnPeriodo(String(d.fechaInicio).slice(0, 10), String(d.fechaFin).slice(0, 10)) == null) {
+      throw new AppError('Por catorcena, el periodo tiene que empezar y terminar en los cortes del calendario de catorcenas.', 400)
+    }
     if (it.tarifaUnitaria == null) throw new AppError('Falta la tarifa de la línea de vallas.', 400)
-    const r = tarifaDeVallas({ sitioId: it.sitioId, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: it.vallaIds })
+    const r = tarifaDeVallas({ sitioId: it.sitioId, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: it.vallaIds, unidad })
     if (!r.ok) throw new AppError(MENSAJE_VENTA[r.problema], 400)
-    return r
+    return { ...r, unidad }
   })
-  // Desde aquí la línea de vallas es una línea MENSUAL más.
-  d = { ...d, items: d.items.map((it, i) => (ventas[i] ? { ...it, unidad: UNIDAD_VALLAS, vallaIds: [...new Set(it.vallaIds)] } : { ...it, vallaIds: null })) }
+  // Desde aquí la línea de vallas es una línea MENSUAL (o CATORCENAL) más.
+  d = { ...d, items: d.items.map((it, i) => { const v = ventas[i]; return v ? { ...it, unidad: v.unidad, vallaIds: [...new Set(it.vallaIds)] } : { ...it, vallaIds: null } }) }
 
   const dias = diasInclusivos(String(d.fechaInicio).slice(0, 10), String(d.fechaFin).slice(0, 10))
   const conCalculadora = d.items.some((it) => usaCalculadora(it))

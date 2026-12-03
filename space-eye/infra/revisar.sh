@@ -20,6 +20,9 @@
 #       vuelve si alguien la reinicia.
 #    5. El vhost apunta a donde V2 publica de verdad, no a donde publicaba.
 #    6. No hay ningun .env con secretos versionado.
+#    7. Los porteros del panel -quien puede vigilar fallas y quien catalogar
+#       creativos- siguen diciendo la verdad. Se equivocaron dos veces, las dos
+#       en silencio: el interruptor salia gris y el equipo si sabia hacerlo.
 #
 #  Devuelve 0 si todo esta bien, 1 si algo no lo esta. No toca ningun archivo.
 # ============================================================================
@@ -121,6 +124,16 @@ if [[ -n "$COLADOS" ]]; then
 else
   verde "ninguno (solo los .example, que no llevan secretos)"
 fi
+
+# ─── 7. Los porteros del panel ─────────────────────────────────────
+paso "7) Quien puede vigilar que, segun el agente"
+if node --test "frontend/pruebas/*.test.js" >/tmp/pruebas-panel.$$ 2>&1; then
+  verde "$(grep -c '^ok ' /tmp/pruebas-panel.$$ || echo '?') casos, todos bien"
+else
+  rojo "un portero del panel dejo de decir la verdad:"
+  grep -E '^not ok|AssertionError|vigilancia de fallas|catalogo de creativos' /tmp/pruebas-panel.$$ | head -8 | sed 's/^/     /'
+fi
+rm -f /tmp/pruebas-panel.$$
 
 # ─── Resultado ──────────────────────────────────────────────────────────────
 paso "RESULTADO"

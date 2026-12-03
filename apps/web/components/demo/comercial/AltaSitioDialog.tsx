@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Modal } from '@/components/demo/ui/Modal'
 import { Button } from '@/components/demo/ui/Button'
 import { CampoCifra } from '@/components/demo/ui/CampoCifra'
@@ -53,10 +54,24 @@ export function AltaSitioDialog({
   open,
   onOpenChange,
   onCreado,
+  tipoInicial = 'ESPECTACULAR',
+  titulo,
+  subtitulo,
+  textoPropio,
+  textoCrear,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
   onCreado: (s: Sitio) => void
+  // VALLAS-SITIO (03/12): Vallas abre este mismo alta con el tipo «Valla» ya
+  // elegido, para no mandar al usuario a Inventario a dar de alta el sitio.
+  tipoInicial?: TipoMedio
+  titulo?: string
+  subtitulo?: string
+  // Dueño, 03/12: en Vallas no se habla de «pantalla»: «Sitio propio» y
+  // «Crear sitio». Sin pasarlos, Comercial sigue igual.
+  textoPropio?: string
+  textoCrear?: string
 }) {
   const t = useTexto()
   const { idioma } = useIdioma()
@@ -75,7 +90,7 @@ export function AltaSitioDialog({
   // nace PROPIA, o el servidor pediría un arrendador que ya no se puede elegir.
   const propio = propioMarcado || !ve('arrendador')
   const [nombre, setNombre] = useState('')
-  const [tipoMedio, setTipoMedio] = useState<TipoMedio>('ESPECTACULAR')
+  const [tipoMedio, setTipoMedio] = useState<TipoMedio>(tipoInicial)
   const [distrito, setDistrito] = useState('')
   const [direccionPredio, setDireccionPredio] = useState('')
   const [direccionComercial, setDireccionComercial] = useState('')
@@ -117,7 +132,11 @@ export function AltaSitioDialog({
   async function submit() {
     if (!ob.validar() || tarifaInvalida || medidaIlegible) return
     setEnviando(true)
-    const s = await altaSitioApi({
+    // Si el servidor lo rechaza (permiso, arrendador), antes se quedaba en
+    // «Creando…» para siempre y sin decir por qué.
+    let s: Sitio
+    try {
+    s = await altaSitioApi({
       nombre: nombre.trim(),
       ...(propio ? { propio: true } : { arrendadorId }),
       tipoMedio,
@@ -139,6 +158,11 @@ export function AltaSitioDialog({
       resolucionPx: digital ? resolucionPx.trim() || null : null,
       tipoContenido: digital ? tipoContenido : null,
     })
+    } catch (e) {
+      setEnviando(false)
+      toast.error(e instanceof Error ? e.message : String(e))
+      return
+    }
     setEnviando(false)
     onCreado(s)
     onOpenChange(false)
@@ -155,15 +179,15 @@ export function AltaSitioDialog({
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title={t('comercial.alta.titulo')}
-      subtitle={t('comercial.alta.subtitulo')}
+      title={titulo ?? t('comercial.alta.titulo')}
+      subtitle={subtitulo ?? t('comercial.alta.subtitulo')}
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
             {t('comun.cancelar')}
           </Button>
           <Button variant="success" size="sm" disabled={tarifaInvalida || medidaIlegible || enviando} onClick={submit}>
-            {enviando ? t('comercial.alta.creando') : t('comercial.alta.crear')}
+            {enviando ? t('comercial.alta.creando') : (textoCrear ?? t('comercial.alta.crear'))}
           </Button>
         </div>
       }
@@ -174,7 +198,7 @@ export function AltaSitioDialog({
           <label className="flex items-start gap-2 rounded border border-border bg-surface-2 p-2 text-[13px] text-ink">
             <input type="checkbox" className="mt-0.5" checked={propioMarcado} onChange={(e) => setPropio(e.target.checked)} />
             <span>
-              <span className="font-medium">{t('comercial.comun.pantalla-propia')}</span>
+              <span className="font-medium">{textoPropio ?? t('comercial.comun.pantalla-propia')}</span>
               <span className="block text-[11px] text-muted">
                 {t('comercial.alta.propia.ayuda')}
               </span>

@@ -75,7 +75,8 @@ import { AvisoMarcaCliente } from '@/components/demo/propuestas/MarcaPropuesta'
 import { DibujarPlanoPropuesta } from '@/components/demo/propuestas/DibujarPlanoPropuesta'
 import { listarVallasApi, ocupacionVallasApi } from '@/lib/data/vallas-api'
 import { useFunciones } from '@/components/demo/shell/FuncionesContext'
-import { tarifaDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS } from '@/lib/vallas/venta'
+import { tarifaDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS, UNIDADES_VALLAS, esUnidadVallas } from '@/lib/vallas/venta'
+import { catorcenaDe, catorcenasDelAnio, catorcenasEnPeriodo, etiquetaCatorcena } from '@/lib/vallas/catorcenas'
 import type { Valla, GrupoVallas } from '@/lib/vallas/tipos'
 import { crearPropuestaApi, agregarSitiosPropuestaApi, cambiarEstatusPropuestaApi, aprobarItemPropuestaApi, generarCampanaDesdePropuestaApi, ConfirmacionCeroError, CodigoPendienteApiError } from '@/lib/data/estado-api'
 import {
@@ -755,6 +756,18 @@ function NuevaPropuestaDialog({
   // PROP-MARCA (20/11) · opcional; vacía = cuenta el cliente. Al duplicar se
   // conserva; al agregar sitios es la de la propuesta y no se edita aquí.
   const [marca, setMarca] = useState(base?.marca ?? '')
+  // BONIFICACION (dueño, 26/11) · '' = venta normal; con valor, la campaña
+  // pagada DEL MISMO CLIENTE a la que bonifica. Al duplicar se conserva.
+  const [bonificaCampanaId, setBonificaCampanaId] = useState(base?.bonificaCampanaId ?? '')
+  const campanasTodas = useCampanas()
+  const propuestasTodas = usePropuestas()
+  const bonificables = useMemo(() => {
+    // Las campañas que son bonificación no se bonifican (el servidor lo vuelve a mirar).
+    const deBonificacion = new Set((propuestasTodas ?? []).filter((p) => p.bonificaCampanaId).map((p) => p.id))
+    return (campanasTodas ?? []).filter(
+      (c) => clienteId && c.clienteId === clienteId && c.estadoComercial !== 'CANCELADA' && !(c.propuestaId && deBonificacion.has(c.propuestaId)),
+    )
+  }, [campanasTodas, propuestasTodas, clienteId])
 
   // Agencias = clientes tipo AGENCIA (una agencia se asocia a un cliente directo).
   const agencias = (clientes ?? []).filter((c) => c.tipo === 'AGENCIA')
@@ -931,10 +944,16 @@ function NuevaPropuestaDialog({
     }
   }, [vallasEncendidas, fechaInicio, fechaFin])
   const ocupadasDe = (s: any) => vallasOcupadas({ sitioId: s.id, vallas: vyg.vallas, ocupaciones: ocupVallas })
-  const opcionesVallasDe = (s: any) => (vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos }) : [])
+  // VALLAS-CATORCENA (26/11) · la unidad del renglón de vallas: mes o catorcena.
+  const unidadVallasDe = (s: any) => {
+    const u = cfgDe(s).unidad
+    return esUnidadVallas(u) ? u : UNIDAD_VALLAS
+  }
+  const opcionesVallasDe = (s: any) =>
+    vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, unidad: unidadVallasDe(s) }) : []
   const ventaVallasDe = (s: any) => {
     const ids = cfgDe(s).vallaIds
-    return ids ? tarifaDeVallas({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: ids }) : null
+    return ids ? tarifaDeVallas({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: ids, unidad: unidadVallasDe(s) }) : null
   }
 
   const [escalaVolumen, setEscalaVolumen] = useState<TramoVolumenUI[]>([])
@@ -1307,6 +1326,10 @@ function NuevaPropuestaDialog({
     for (const s of seleccionados) {
       const v = ventaVallasDe(s)
       if (v && !v.ok) return t(`propuestas.alta.vallas.error.${v.problema}` as ClaveTexto, { sitio: s.nombre, numero: v.numero ?? '' })
+      // VALLAS-CATORCENA · por catorcena, el periodo va en los cortes del calendario.
+      if (v && unidadVallasDe(s) === 'catorcenal' && catorcenasEnPeriodo(fechaInicio, fechaFin) == null) {
+        return t('propuestas.alta.vallas.error.catorcena', { sitio: s.nombre })
+      }
     }
     return null
   })()
@@ -1398,6 +1421,7 @@ function NuevaPropuestaDialog({
         // plantilla vigente, como a toda propuesta nueva.
         ...(modo?.tipo === 'duplicar' ? { notas: base!.notas ?? null } : {}),
         marca: marca.trim() || null,
+        bonificaCampanaId: bonificaCampanaId || null,
         items,
       })
       onClose(creada.id)
@@ -1536,6 +1560,27 @@ function NuevaPropuestaDialog({
               cliente elegido, un aviso informativo mientras se escribe (y al
               duplicar). No bloquea «Crear». */}
           <AvisoMarcaCliente marca={marca} cliente={clientes?.find((c) => c.id === clienteId)?.nombre ?? null} />
+          {/* BONIFICACION (dueño, 26/11) · una propuesta puede ser bonificación de
+              una campaña pagada del mismo cliente. No cuenta como venta y la
+              aprueba el Dueño o un Admin. */}
+          <Campo label={t('propuestas.alta.bonificacion')}>
+            <select
+              className={inputCls}
+              value={bonificaCampanaId}
+              disabled={!clienteId}
+              onChange={(e) => setBonificaCampanaId(e.target.value)}
+            >
+              <option value="">{t('propuestas.alta.bonificacion.no')}</option>
+              {bonificables.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.folio ? `${c.folio} · ${c.nombre}` : c.nombre}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-[11px] text-muted">
+              {clienteId ? t('propuestas.alta.bonificacion.ayuda') : t('propuestas.alta.bonificacion.sin-cliente')}
+            </span>
+          </Campo>
           {/* Aviso de negociación sin validar (bloquea crear la propuesta) */}
           {negociacionPendiente && (
             <div className="flex items-start gap-2 rounded-md border border-[#f59e0b40] bg-[#f59e0b0d] p-2.5 text-[12px]">
@@ -1579,6 +1624,42 @@ function NuevaPropuestaDialog({
               </div>
             </Campo>
           </div>
+          {/* VALLAS-CATORCENA (dueño, 26/11) · el calendario fijo de catorcenas:
+              elegir la catorcena pone «Desde» en su primer día y la duración en
+              catorcenas, así «Hasta» cae solo en el corte. */}
+          {vallasEncendidas && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Campo label={t('propuestas.alta.catorcena.inicio')}>
+                <select
+                  className={inputCls}
+                  value={fechaInicio && catorcenaDe(fechaInicio).inicio === fechaInicio ? fechaInicio : ''}
+                  onChange={(e) => {
+                    if (!e.target.value) return
+                    setFechaInicio(e.target.value)
+                    setDuracionUnidad('catorcenal')
+                  }}
+                >
+                  <option value="">{t('propuestas.alta.catorcena.elegir')}</option>
+                  {(() => {
+                    const hoy = new Date().toISOString().slice(0, 10)
+                    const anio = Number(hoy.slice(0, 4))
+                    return [...catorcenasDelAnio(anio), ...catorcenasDelAnio(anio + 1)]
+                      .filter((x) => x.fin >= hoy)
+                      .map((x) => (
+                        <option key={x.inicio} value={x.inicio}>
+                          {t('propuestas.alta.catorcena.opcion', { catorcena: etiquetaCatorcena(x), desde: formatFecha(x.inicio, idioma), hasta: formatFecha(x.fin, idioma) })}
+                        </option>
+                      ))
+                  })()}
+                </select>
+              </Campo>
+              <p className="self-end pb-2 text-[12px] text-muted">
+                {fechaInicio && fechaFin && catorcenasEnPeriodo(fechaInicio, fechaFin) != null
+                  ? t('propuestas.alta.catorcena.periodo', { desde: etiquetaCatorcena(catorcenaDe(fechaInicio)), hasta: etiquetaCatorcena(catorcenaDe(fechaFin)) })
+                  : t('propuestas.alta.catorcena.fuera')}
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Campo label={t('propuestas.alta.hasta')} obligatorio falta={ob.falta('fechaFin')}>
               <input
@@ -1730,6 +1811,7 @@ function NuevaPropuestaDialog({
                       <ListaVallasVenta
                         opciones={opcionesVallasDe(s)}
                         ocupadas={ocupadasDe(s)}
+                        unidad={unidadVallasDe(s)}
                         elegidas={c.vallaIds}
                         alCambiar={(ids) => setCfgSitio(s.id, { vallaIds: ids })}
                         idioma={idioma}
@@ -1765,13 +1847,14 @@ function NuevaPropuestaDialog({
                     {/* Unidad (de las modalidades publicadas del sitio) */}
                     <select
                       className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
-                      disabled={!!c.vallaIds}
-                      value={c.vallaIds ? UNIDAD_VALLAS : c.unidad}
+                      value={c.vallaIds ? unidadVallasDe(s) : c.unidad}
                       // Cambiar la unidad cambia la tarifa calculada: un precio
                       // manual puesto para «mensual» no vale para «spot».
                       onChange={(e) => setCfgSitio(s.id, { unidad: e.target.value as Unidad, tarifaManual: '' })}
                     >
-                      {mods.map((m) => (
+                      {/* VALLAS-CATORCENA · un renglón de vallas se vende por
+                          mes o por catorcena, cada una con su tarifa propia. */}
+                      {(c.vallaIds ? UNIDADES_VALLAS.map((u) => ({ unidad: u })) : mods).map((m) => (
                         <option key={m.unidad} value={m.unidad}>
                           {etiquetaUnidad(m.unidad, idioma)}
                         </option>
@@ -2375,6 +2458,7 @@ function FunnelRow({ label, n, bar }: { label: string; n: number; bar: React.Rea
 function ListaVallasVenta({
   opciones,
   ocupadas,
+  unidad,
   elegidas,
   alCambiar,
   idioma,
@@ -2382,6 +2466,8 @@ function ListaVallasVenta({
   opciones: ReturnType<typeof opcionesDeVenta>
   /** Fase 4 · valla → campaña que ya la ocupa en esas fechas. */
   ocupadas: Map<string, string>
+  /** VALLAS-CATORCENA · los precios que se enseñan son de esta unidad. */
+  unidad: 'mensual' | 'catorcenal'
   elegidas: string[]
   alCambiar: (ids: string[]) => void
   idioma: Idioma
@@ -2391,7 +2477,7 @@ function ListaVallasVenta({
   const idsDe = (o: (typeof opciones)[number]) => (o.tipo === 'grupo' ? o.vallaIds : [o.vallaId])
   return (
     <fieldset className="order-last basis-full rounded border border-border bg-surface-2 p-2">
-      <legend className="px-1 text-[11px] text-muted">{t('propuestas.alta.vallas.cuales')}</legend>
+      <legend className="px-1 text-[11px] text-muted">{t(unidad === 'catorcenal' ? 'propuestas.alta.vallas.cuales-catorcena' : 'propuestas.alta.vallas.cuales')}</legend>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {opciones.map((o) => {
           const ids = idsDe(o)
@@ -2413,7 +2499,9 @@ function ListaVallasVenta({
               <span className="demo-num">{o.numero}</span>
               {o.tipo === 'grupo' && <span className="text-muted">{t('propuestas.alta.vallas.grupo', { n: o.vallaIds.length })}</span>}
               <span className="demo-num text-muted">
-                {o.tarifa != null ? t('propuestas.alta.vallas.al-mes', { monto: formatMonto(o.tarifa, idioma) }) : t('propuestas.alta.vallas.sin-tarifa')}
+                {o.tarifa != null
+                  ? t(unidad === 'catorcenal' ? 'propuestas.alta.vallas.por-catorcena' : 'propuestas.alta.vallas.al-mes', { monto: formatMonto(o.tarifa, idioma) })
+                  : t('propuestas.alta.vallas.sin-tarifa')}
               </span>
               {ocupa && <span>{t('propuestas.alta.vallas.ocupada', { campana: ocupa })}</span>}
             </label>

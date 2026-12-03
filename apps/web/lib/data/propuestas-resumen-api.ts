@@ -19,6 +19,12 @@ export interface RespuestaResumenPropuestas {
   resumen: ResumenPropuestas
   /** 19/11 · los de la última semana, con la misma regla de quién ve qué. */
   prospectosNuevos: ProspectosNuevos
+  /**
+   * BONIFICACION (26/11) · aparte de la venta: las aprobadas en el periodo,
+   * lo que valen a precio de lista y lo que se cobra. Opcional: una respuesta
+   * de antes no lo trae.
+   */
+  bonificaciones?: { aprobadas: number; valorLista: number; cobrado: number }
 }
 
 export async function resumenPropuestasApi(opts: {

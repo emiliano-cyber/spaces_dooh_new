@@ -72,7 +72,7 @@ vi.mock('@/components/demo/ui/CardColapsable', async () => {
       ce('section', null, ce('h3', null, p.titulo), p.accion as never, p.children as never),
   }
 })
-vi.mock('@/components/demo/shell/SesionContext', () => ({ usePuede: () => true }))
+vi.mock('@/components/demo/shell/SesionContext', () => ({ usePuede: () => true, useSesionCtx: () => ({ sesion: { usuario: { rol: 'DUENO' } } }) }))
 vi.mock('@/components/demo/ui/Sheet', async () => {
   const { createElement: ce } = await import('react')
   return {

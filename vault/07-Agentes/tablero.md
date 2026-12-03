@@ -1,12 +1,18 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-02
+actualizado: 2026-12-03
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
 
-> [!success] 2026-12-02 · **Space Eyes de Jose en `main` local y notas de la v0.12.17** (sin empujar; la publicación y la imagen de Space Eye en g500 las corre una persona) · zona tomada: ninguna
+> [!success] 2026-12-03 · **Vallas: «Nuevo sitio» sin salir del módulo** (`feat/vallas-nuevo-sitio`, sin migración) y `main` local listo para subir v0.12.18 · zona tomada: ninguna
+> Detalle en [[2026-12-03]].
+
+> [!success] 2026-12-02 · **bonificación, excepciones por sitio y vallas por catorcena, a `main`** (`integra/vallas-02-12`, v0.12.18; tres migraciones ROJAS ya aprobadas para local el 26/11, servidores pendiente) · zona tomada: ninguna
+> Las tres ramas del 26/11 fusionadas a pedido del dueño; `esquema-sin-owner` a 81 tablas. Detalle en [[2026-12-02]].
+
+ de Jose en `main` local y notas de la v0.12.17** (sin empujar; la publicación y la imagen de Space Eye en g500 las corre una persona) · zona tomada: ninguna
 > Avisos falsos de pantalla apagada, el día del sitio y el panel reordenado, sin migración. Detalle en [[2026-12-02]].
 
 > [!success] 2026-12-01 · **Imprenta: la imagen recortada a la vista, «Pasar a <fase>» y qué pedazo va en cada valla** (en `main` local, sin empujar; migración ROJA aprobada para local el 01/12) · zona tomada: ninguna
@@ -17,6 +23,15 @@ archivos: []
 
 > [!success] 2026-11-30 · **vallas en la API de Network: hechas y corridas en local** (`feat/network-vallas`, sin empujar) · zona tomada: ninguna
 > Con las cuatro decisiones recomendadas ([[02-Backend/network-api]]); e2e 16/16 con mutación. Space Eye: 12 casos de aviso por correo en verde contra MySQL real. Y los avisos de Space Eye por correo se configuran en su panel (Fallas → Avisos por correo), no en SPACE OS. Detalle en [[2026-11-30]].
+
+> [!info] 2026-11-26 · **vallas por catorcena** (una migración, ROJO R3+R4 aprobado para local) · zona tomada: ninguna
+> `feat/vallas-catorcenas`, aparte hasta el 02/12, cuando el dueño pidió fusionarla. Detalle en [[2026-11-26]].
+
+> [!info] 2026-11-26 · **bonificaciones** (una migración, ROJO R3+R4 aprobado para local) · zona tomada: ninguna
+> `feat/bonificacion`, aparte hasta el 02/12, cuando el dueño pidió fusionarla. Detalle en [[2026-11-26]].
+
+> [!info] 2026-11-26 · **excepciones por sitio** (una migración, ROJO R3+R4 aprobado para local) · zona tomada: ninguna
+> `feat/excepciones-sitio`, aparte hasta el 02/12, cuando el dueño pidió fusionarla. Detalle en [[2026-11-26]].
 
 > [!success] 2026-11-26 · **venta por valla, fase 4: una valla no se vende dos veces, y la impresión por valla** (sin migraciones ni rutas) · zona tomada: ninguna
 > `feat/vallas-disponibilidad-impresion`, sin empujar. Detrás de `VALLAS=1`. Detalle en [[2026-11-26]].

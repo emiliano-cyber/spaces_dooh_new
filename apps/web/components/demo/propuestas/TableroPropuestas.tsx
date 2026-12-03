@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, Gift } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/demo/ui/Card'
 import { ProspectosNuevos } from './ProspectosNuevos'
 import { cn } from '@/lib/cn'
@@ -202,6 +202,20 @@ export function TableroPropuestas() {
                 </>
               )}
             </div>
+
+            {/* BONIFICACION (dueño, 26/11) · aparte de la venta: cuántas se
+                aprobaron en el periodo, lo que valen a precio de lista y lo
+                que se cobra. No entran en las cifras de arriba. */}
+            {(datos?.bonificaciones?.aprobadas ?? 0) > 0 && (
+              <p className="flex items-start gap-1.5 rounded border border-[#7c3aed40] bg-[#7c3aed0d] px-2.5 py-1.5 text-[12px] text-ink" data-bonificaciones>
+                <Gift className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7c3aed]" aria-hidden />
+                {t(datos!.bonificaciones!.aprobadas === 1 ? 'propuestas.tablero.bonificaciones.una' : 'propuestas.tablero.bonificaciones.otras', {
+                  n: datos!.bonificaciones!.aprobadas,
+                  lista: formatMonto(datos!.bonificaciones!.valorLista, idioma),
+                  cobrado: formatMonto(datos!.bonificaciones!.cobrado, idioma),
+                })}
+              </p>
+            )}
 
             {conGanancia && r.aprobadas.sinCosto > 0 && (
               <p className="flex items-start gap-1.5 text-[11px] text-muted">

@@ -64,7 +64,20 @@ export async function resumenPropuestasCtrl(
 
   const costoDe = atribucion ? costosDeRenta(items, atribucion) : new Map<string, number | null>()
 
-  const props: PropuestaP[] = propuestas.map((p) => ({
+  // BONIFICACION (dueño, 26/11) · una bonificación no es venta: fuera de
+  // generadas, aprobadas, tasa de cierre, ganancia y vendedores. Va aparte:
+  // las aprobadas en el periodo, lo que valen a precio de lista y lo que se
+  // cobra.
+  const bonificadas = propuestas.filter(
+    (p) => p.bonificacion && p.estatus === 'APROBADA' && p.aprobada && p.aprobada >= periodo.desde && p.aprobada <= periodo.hasta,
+  )
+  const bonificaciones = {
+    aprobadas: bonificadas.length,
+    valorLista: bonificadas.reduce((s, p) => s + (p.valorLista ?? 0), 0),
+    cobrado: bonificadas.reduce((s, p) => s + (p.venta ?? 0), 0),
+  }
+
+  const props: PropuestaP[] = propuestas.filter((p) => !p.bonificacion).map((p) => ({
     id: p.id,
     folio: p.folio ?? '—',
     nombre: p.nombre,
@@ -83,6 +96,7 @@ export async function resumenPropuestasCtrl(
     hoy,
     conGanancia,
     resumen: resumirPropuestas(props, periodo, conGanancia),
+    bonificaciones,
     prospectosNuevos: prospectosNuevos(nuevos, new Date()),
   }
 }

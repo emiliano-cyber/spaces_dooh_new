@@ -1,4 +1,5 @@
 import 'server-only'
+import { sitiosConExcepcion } from './sitio-excepciones-repo'
 import { z } from 'zod'
 import { AppError, validar } from './errores'
 import {
@@ -50,11 +51,12 @@ const vallaSchema = z
     dobla: z.enum(DOBLECES).nullable(),
     silencio: z.boolean(),
     tarifaMensual: tarifa,
+    tarifaCatorcenal: tarifa,
     // VALLAS-CORTE (30/11): separación (marco, poste) hasta la siguiente
     // valla de la fila, en cm. Los mismos topes que `vallas_hueco_ck`.
     huecoCm: z.coerce.number().min(0, 'La separación no puede ser negativa').max(1000, 'Separación fuera de rango').nullable(),
   })
-  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true, huecoCm: true })
+  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true, tarifaCatorcenal: true, huecoCm: true })
   .strict()
 
 const grupoSchema = z
@@ -68,8 +70,9 @@ const grupoSchema = z
     activo: z.boolean(),
     vallaIds: z.array(uuid).max(200),
     tarifaMensual: tarifa,
+    tarifaCatorcenal: tarifa,
   })
-  .partial({ nombre: true, ancho: true, alto: true, notas: true, activo: true, vallaIds: true, tarifaMensual: true })
+  .partial({ nombre: true, ancho: true, alto: true, notas: true, activo: true, vallaIds: true, tarifaMensual: true, tarifaCatorcenal: true })
   .strict()
 
 const categoriaSchema = z
@@ -236,7 +239,16 @@ export async function verificarCompetencia(c: {
     sitioIds: c.sitioIds,
     excluirCampanaId: c.excluirCampanaId ?? null,
   })
-  return { ...evaluarReglas(ctx), vallas: ctx.vallas }
+  const r = evaluarReglas(ctx)
+  // SITIO-EXCEPCIONES (dueño, 26/11) · en un sitio que permite marcas de la
+  // misma categoría, la competencia no avisa. Se quita aquí, en la puerta
+  // única, para que el verificador de Vallas y la propuesta digan lo mismo.
+  const sitioDe = new Map(ctx.vallas.map((v) => [v.id, v.sitioId]))
+  const conExcepcion = await sitiosConExcepcion('MISMA_CATEGORIA', [...new Set(ctx.vallas.map((v) => v.sitioId))])
+  const hallazgos = r.hallazgos.filter(
+    (h) => h.regla !== 'competencia-marcas' || !conExcepcion.has(String(sitioDe.get(String(h.datos?.vallaId ?? '')) ?? '')),
+  )
+  return { hallazgos, bloquea: hallazgos.some((h) => h.nivel === 'bloqueo'), vallas: ctx.vallas }
 }
 
 /** Corre todas las reglas de vallas sobre la candidata. Solo informa. */
