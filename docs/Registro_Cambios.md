@@ -5,6 +5,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-03 · Vallas: dar de alta un sitio nuevo sin salir del módulo
+
+- En **Vallas**, junto a «Nueva valla», hay un botón **«Nuevo sitio»**. Abre el mismo formulario de alta que ya existía en Comercial, con el tipo **Valla** ya elegido.
+- Al guardarlo, el sitio aparece en Vallas con **un cuadro por cara** y las medidas del sitio, listo para editarlo, agruparlo o venderlo. Antes había que ir a Inventario a dar de alta el sitio y luego volver.
+- Lo ve quien puede crear inventario. Si el servidor rechaza el alta (por ejemplo, falta el arrendador), ahora sale el aviso en vez de quedarse en «Creando…»; eso también aplica al alta de Comercial.
+- Sin migración. Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`). Pedido de Emiliano.
+
+---
+
 ## 2026-12-02 · Bonificaciones, excepciones por sitio y vallas por catorcena entran a la versión (v0.12.18)
 
 - Las tres cosas del 26/11 que estaban apartadas pasan a la versión principal, a pedido de Emiliano: **bonificaciones** en Propuestas, **excepciones por sitio** en Inventario y **vallas por catorcena**.

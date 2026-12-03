@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Pencil, Plus, Trash2, ShieldAlert, ShieldCheck, Construction } from 'lucide-react'
+import { MapPin, Pencil, Plus, Trash2, ShieldAlert, ShieldCheck, Construction } from 'lucide-react'
 import { Button } from '@/components/demo/ui/Button'
 import { Modal } from '@/components/demo/ui/Modal'
 import { Campo } from '@/components/demo/ui/Campo'
@@ -42,6 +42,7 @@ import {
 } from '@/lib/data/vallas-api'
 import { ordenTrasMover, type Direccion, type FilaPlano } from '@/lib/vallas/plano'
 import { TarjetaPlano, useMedida, type AccionesPlano } from './PlanoVallas'
+import { AltaSitioDialog } from '@/components/demo/comercial/AltaSitioDialog'
 
 // ============================================================================
 //  VALLAS (esqueleto, 19/11). Arriba, el PLANO por sitio (20/11,
@@ -147,6 +148,11 @@ function TarjetaVallas({ vallas, grupos, recargar }: { vallas: Valla[] | null; g
   const sitios = useSitios()
   const medida = useMedida()
   const [edicion, setEdicion] = useState<Valla | 'nueva' | null>(null)
+  // VALLAS-SITIO (03/12, dueño): «también se debe de poder agregar un nuevo
+  // sitio para añadir nuevas vallas». Es el alta de siempre con tipo VALLA; al
+  // recargar, `GET /api/vallas` le pone un cuadro por cara
+  // (`completarCuadrosDeSitiosValla`), así que no hay que capturarlos a mano.
+  const [altaSitio, setAltaSitio] = useState(false)
   const nombreSitio = (id: string) => sitios?.find((s) => s.id === id)?.nombre ?? '—'
 
   async function borrar(v: Valla) {
@@ -166,9 +172,14 @@ function TarjetaVallas({ vallas, grupos, recargar }: { vallas: Valla[] | null; g
       resumen={<span className="text-[12px] text-muted">{t('vallas.lista.detalle')}</span>}
       accion={
         puede ? (
-          <Button size="sm" variant="success" onClick={() => setEdicion('nueva')}>
-            <Plus className="h-3.5 w-3.5" /> {t('vallas.lista.nueva')}
-          </Button>
+          <div className="flex flex-wrap gap-1.5">
+            <Button size="sm" variant="secondary" onClick={() => setAltaSitio(true)}>
+              <MapPin className="h-3.5 w-3.5" /> {t('vallas.lista.nuevo-sitio')}
+            </Button>
+            <Button size="sm" variant="success" onClick={() => setEdicion('nueva')}>
+              <Plus className="h-3.5 w-3.5" /> {t('vallas.lista.nueva')}
+            </Button>
+          </div>
         ) : undefined
       }
     >
@@ -229,6 +240,19 @@ function TarjetaVallas({ vallas, grupos, recargar }: { vallas: Valla[] | null; g
           sugerido={siguienteNumero((vallas ?? []).map((v) => v.numero), 'V-')}
           onClose={() => setEdicion(null)}
           onGuardado={recargar}
+        />
+      )}
+      {puede && (
+        <AltaSitioDialog
+          open={altaSitio}
+          onOpenChange={setAltaSitio}
+          tipoInicial="VALLA"
+          titulo={t('vallas.sitio.titulo')}
+          subtitulo={t('vallas.sitio.subtitulo')}
+          onCreado={async (s) => {
+            toast.success(t('vallas.sitio.creado', { nombre: s.nombre }))
+            await recargar()
+          }}
         />
       )}
     </CardColapsable>
