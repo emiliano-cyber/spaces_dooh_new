@@ -9,6 +9,7 @@ La entrada más reciente va arriba.
 
 - En **Vallas**, junto a «Nueva valla», hay un botón **«Nuevo sitio»**. Abre el mismo formulario de alta que ya existía en Comercial, con el tipo **Valla** ya elegido.
 - Al guardarlo, el sitio aparece en Vallas con **un cuadro por cara** y las medidas del sitio, listo para editarlo, agruparlo o venderlo. Antes había que ir a Inventario a dar de alta el sitio y luego volver.
+- En este formulario se habla de **sitio**, no de pantalla: la casilla dice **«Sitio propio»** y el botón **«Crear sitio»**. En Comercial sigue igual.
 - Lo ve quien puede crear inventario. Si el servidor rechaza el alta (por ejemplo, falta el arrendador), ahora sale el aviso en vez de quedarse en «Creando…»; eso también aplica al alta de Comercial.
 - Sin migración. Todo lo de vallas sigue oculto mientras no se encienda (`VALLAS=1`). Pedido de Emiliano.
 

@@ -901,7 +901,7 @@ deriva del mes) y **calendario FIJO NUMERADO**.
 Pedido del dueño: «también se debe de poder agregar un nuevo sitio para añadir
 nuevas vallas». La tarjeta de la lista lleva **«Nuevo sitio»** junto a «Nueva
 valla» (solo con `inventario.crear`), que abre el **mismo**
-`AltaSitioDialog` de Comercial con `tipoInicial="VALLA"` y título propio. No
+`AltaSitioDialog` de Comercial con `tipoInicial="VALLA"` y textos propios: «Sitio propio» y «Crear sitio» en vez de «Pantalla propia» y «Crear pantalla» (`textoPropio`/`textoCrear`; sin pasarlos, Comercial no cambia). No
 hay ruta nueva: es `POST /api/sitios`. Al crear se llama a `recargar()`, y
 `GET /api/vallas` le pone un cuadro por cara (`completarCuadrosDeSitiosValla`,
 arriba). De paso, el alta deja de quedarse en «Creando…» cuando el servidor la
