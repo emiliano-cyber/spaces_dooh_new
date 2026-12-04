@@ -93,21 +93,52 @@ describe('decidirActualizacion', () => {
 //  instalo: eso se arregla con `update.sh --recrear`, no saltandose al Dueno).
 // ============================================================================
 describe('decidirActualizacion · primera instalacion', () => {
-  const NUEVA = { ...BASE, digestInstalado: null, hayContenedor: false }
+  const NUEVA = { ...BASE, corrida: 'programada', digestInstalado: null, hayContenedor: false, hayOrganizacion: false }
 
   it('sin nada instalado, en modo aprobacion, la primera instalacion procede', () => {
     expect(decidirActualizacion(NUEVA)).toEqual({ actualizar: true, motivo: 'primera-instalacion' })
   })
 
-  it('procede en las dos corridas: no hay servicio que cortar', () => {
-    for (const corrida of ['comprobar', 'programada']) {
-      for (const modo of ['aprobacion', 'automatica']) {
-        expect(decidirActualizacion({ ...NUEVA, corrida, modo }), `${modo}/${corrida}`).toEqual({
-          actualizar: true,
-          motivo: 'primera-instalacion',
-        })
-      }
+  it('procede en los dos modos, en la corrida programada', () => {
+    for (const modo of ['aprobacion', 'automatica']) {
+      expect(decidirActualizacion({ ...NUEVA, modo }), modo).toEqual({
+        actualizar: true,
+        motivo: 'primera-instalacion',
+      })
     }
+  })
+
+  it('NEGATIVO: el cron de cada 15 minutos NO hace primeras instalaciones', () => {
+    // H2 de la revision del camino B (04/12): si la primera instalacion
+    // fallara, reintentarla cada cuarto de hora haria pull, respaldo y subida
+    // hasta 96 veces al dia, y ensancharia la ventana de cualquier hueco de la
+    // regla. El instalador llama a `update.sh` sin banderas (= programada), asi
+    // que su primera corrida sigue entrando.
+    expect(decidirActualizacion({ ...NUEVA, corrida: 'comprobar' })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: con alguna organizacion en la base NO es primera instalacion', () => {
+    // H1 de la revision del camino B (04/12): `digest_instalado` en NULL y sin
+    // contenedor tambien lo cumple una instancia CON DATOS -- una que adopto la
+    // tabla, o a la que alguien le borro el contenedor a mano --. Con el cron,
+    // eso instalaba lo que hubiera en el canal sin aprobacion del Dueno. Una
+    // organizacion existente es la prueba de que ya hay Dueno que pueda
+    // aprobar: entonces se le espera.
+    expect(decidirActualizacion({ ...NUEVA, hayOrganizacion: true })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: si no se sabe si hay organizacion, NO procede', () => {
+    // Lo desconocido no actualiza: un update.sh anterior no manda el dato, y
+    // la sonda lo deja sin saber si su rol no atraviesa la RLS (un rol sujeto
+    // a RLS sin contexto de tenant ve CERO organizaciones aunque existan).
+    const { hayOrganizacion: _o, ...sinDato } = NUEVA
+    expect(decidirActualizacion(sinDato)).toEqual({ actualizar: false, motivo: 'esperando-aprobacion' })
   })
 
   it('NEGATIVO: con contenedor en el anfitrion NO es primera instalacion aunque la base no anote nada', () => {

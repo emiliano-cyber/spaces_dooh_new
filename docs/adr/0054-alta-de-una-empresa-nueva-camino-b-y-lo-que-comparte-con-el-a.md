@@ -142,10 +142,20 @@ Palabras del dueño, 04/12, resumidas:
   - Una instancia que ya sirve sigue esperando la aprobación del Dueño.
   - Una instancia cuyo contenedor se borró a mano **no** se reinstala sola, porque
     tiene digest anotado. Su salida es `update.sh --recrear`.
-- **Riesgo aceptado (D1):** si en un host se borran a la vez el contenedor y la fila de
-  `actualizaciones_instancia`, la siguiente corrida instala sin aprobación. Para llegar
-  ahí hace falta tocar la base a mano, y el resultado es instalar la versión estable,
-  que es lo que ya servía.
+- **La regla de primera instalación exige cuatro cosas juntas** (endurecida tras la
+  revisión `docs/Supervision/revisiones/2026-12-04-camino-b.md`, H1 y H2):
+  `digest_instalado` vacío, ningún contenedor en el host, **ninguna organización en la
+  base** (medido solo con un rol que atraviesa la RLS; si no, «no se sabe» y no procede)
+  y **la corrida `programada`**. La primera versión de la regla solo pedía las dos
+  primeras, y eso también lo cumple una instancia con datos que adoptó la tabla en NULL
+  y perdió su contenedor: el cron le habría instalado lo que hubiera en el canal sin
+  aprobación del Dueño.
+- **Riesgo residual:** una base con la tabla `tenants` vacía a propósito (sin ninguna
+  organización) y sin contenedor se trata como nueva. Sin organización no hay Dueño ni
+  datos de negocio que proteger, así que es lo que D1 pide.
+- **Antes de copiar este `update.sh` a g500 o la DEMO**, medir
+  `select modo, digest_instalado from actualizaciones_instancia;` — con organización la
+  regla no aplica, pero conviene saber si el digest está en NULL.
 - **Lo que no está probado y está escrito como pendiente** (manual §6.0 y
   `docs/evidencias/32-ensayo-camino-b-droplet-24-04.md`):
   - Una corrida real del camino B en un droplet 24.04 desechable.

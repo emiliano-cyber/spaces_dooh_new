@@ -1977,6 +1977,27 @@ cli
     const fila = (
       await cli.query('select modo, digest_instalado, aprobado_digest from actualizaciones_instancia where id = true')
     ).rows[0]
+    // D1 (ADR 0054), H1 de la revision del camino B: ¿hay ya alguna
+    // organizacion? Solo se AFIRMA si el rol de esta conexion atraviesa la RLS
+    // (superusuario o BYPASSRLS, como el migrador de `instancia.env`): un rol
+    // sujeto a RLS sin `app.tenant_id` ve CERO filas en `tenants` aunque haya
+    // organizaciones -- el modo de fallo de la zona R2, que no da error -- y
+    // aqui ese cero se leeria como «primera instalacion» y se saltaria al
+    // Dueno. Cualquier duda deja `undefined`, y la regla no aplica.
+    let hayOrganizacion
+    try {
+      const conTabla = (await cli.query("select to_regclass('public.tenants') is not null as hay")).rows[0].hay
+      const atraviesa = (
+        await cli.query('select (rolsuper or rolbypassrls) as si from pg_roles where rolname = current_user')
+      ).rows[0]?.si
+      if (conTabla && atraviesa === true) {
+        hayOrganizacion = (await cli.query('select exists (select 1 from tenants) as hay')).rows[0].hay
+      } else if (!conTabla) {
+        hayOrganizacion = false
+      }
+    } catch (e) {
+      console.error('estado: no se pudo saber si hay organizacion: ' + e.message)
+    }
     console.log('ESTADO ' + fila.modo + ' ' + (fila.digest_instalado || '-') + ' ' + (fila.aprobado_digest || '-'))
     const { decidirActualizacion } = await import(pathToFileURL('/app/scripts/actualizaciones.mjs').href)
     const d = decidirActualizacion({
@@ -1995,6 +2016,7 @@ cli
           : process.env.SPACE_OS_HAY_CONTENEDOR === '0'
             ? false
             : undefined,
+      hayOrganizacion,
     })
     console.log('DECISION ' + (d.actualizar ? 'si' : 'no') + ' ' + d.motivo)
     await cli.end()

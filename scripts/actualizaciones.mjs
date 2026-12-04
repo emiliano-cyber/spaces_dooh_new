@@ -26,8 +26,18 @@ export const MODOS = ['automatica', 'aprobacion']
  *     `update.sh` anterior a esta regla no manda el dato, y «no se» no puede
  *     leerse como «no hay» (pregunta 3). Va despues de comprobar que el modo
  *     se reconoce: un modo corrupto sigue sin actualizar, tambien la primera
- *     vez. Y vale en las dos corridas: sin contenedor no hay servicio que
- *     cortar, que es lo unico que la madrugada protege.
+ *     vez.
+ *
+ *     Y DOS CONDICIONES MAS desde la revision del camino B (04/12):
+ *     - `hayOrganizacion === false`, medido en la base por `update.sh` (H1).
+ *       NULL en la base y sin contenedor tambien lo cumple una instancia CON
+ *       DATOS -- una que adopto la tabla, o a la que se le borro el contenedor
+ *       a mano --, y ahi el cron instalaba lo que hubiera en el canal sin
+ *       aprobacion del Dueno. Si ya hay organizacion, ya hay Dueno que pueda
+ *       aprobar: se le espera. «No se sabe» tampoco procede.
+ *     - Solo en la corrida `programada` (H2): el cron de cada 15 minutos no
+ *       reintenta primeras instalaciones fallidas 96 veces al dia. El
+ *       instalador llama a `update.sh` sin banderas, que es `programada`.
  */
 export function decidirActualizacion({
   modo,
@@ -36,11 +46,18 @@ export function decidirActualizacion({
   digestDisponible,
   aprobadoDigest,
   hayContenedor,
+  hayOrganizacion,
 }) {
   if (!digestDisponible) return { actualizar: false, motivo: 'sin-disponible' }
   if (digestDisponible === digestInstalado) return { actualizar: false, motivo: 'sin-cambios' }
 
-  if (MODOS.includes(modo) && !digestInstalado && hayContenedor === false) {
+  if (
+    MODOS.includes(modo) &&
+    corrida === 'programada' &&
+    !digestInstalado &&
+    hayContenedor === false &&
+    hayOrganizacion === false
+  ) {
     return { actualizar: true, motivo: 'primera-instalacion' }
   }
 

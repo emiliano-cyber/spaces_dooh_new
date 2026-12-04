@@ -238,18 +238,29 @@ que más duele si se olvida, están en la tarjeta humana:
 > `docs/Supervision/revisiones/2026-12-04-manual-instalacion.md`).
 >
 > **D1 del dueño (04/12):** la PRIMERA instalación procede sola; después, la
-> aprobación manda. «Primera» son dos condiciones **juntas**:
+> aprobación manda. «Primera» son cuatro condiciones **juntas**:
 >
 > - `digest_instalado` vacío en la base, **y**
 > - ningún contenedor `space-os` en el host — eso lo sabe `update.sh`
->   (`ID_ACTUAL`), que se lo pasa a la sonda como `SPACE_OS_HAY_CONTENEDOR=1|0`.
+>   (`ID_ACTUAL`), que se lo pasa a la sonda como `SPACE_OS_HAY_CONTENEDOR=1|0`, **y**
+> - **ninguna organización en `tenants`**, medido por la sonda **solo si su rol
+>   atraviesa la RLS** (superusuario o `BYPASSRLS`); si no, «no se sabe», **y**
+> - la corrida es la `programada` (no el cron de cada 15 minutos).
 >
-> `decidirActualizacion({ hayContenedor })` devuelve
-> `{ actualizar: true, motivo: 'primera-instalacion' }` solo con
-> `hayContenedor === false` y un modo conocido. Un dato que falta
-> (`undefined`) **no** activa la regla: falla hacia esperar.
-> Pruebas: `scripts/actualizaciones.test.ts` («primera instalacion», 7 casos,
-> 5 negativos) y `infra/scripts/pruebas-update.sh` E161–E162.
+> Las dos últimas las añadió la revisión del camino B
+> (`docs/Supervision/revisiones/2026-12-04-camino-b.md`, H1 y H2): las dos
+> primeras **solas** también las cumple una instancia CON DATOS —una que
+> adoptó la tabla con `digest_instalado` en NULL y a la que se le borró el
+> contenedor a mano—, y el cron le habría instalado lo que hubiera en el canal
+> sin aprobación del Dueño. Una organización existente prueba que ya hay Dueño
+> que pueda aprobar.
+>
+> `decidirActualizacion({ hayContenedor, hayOrganizacion })` devuelve
+> `{ actualizar: true, motivo: 'primera-instalacion' }` solo con las cuatro y
+> un modo conocido. Un dato que falta (`undefined`) **no** activa la regla:
+> falla hacia esperar. Pruebas: `scripts/actualizaciones.test.ts` («primera
+> instalacion», 10 casos, 8 negativos) y `infra/scripts/pruebas-update.sh`
+> E161–E162.
 >
 > **Lo que NO cambia:** una instancia que ya sirve sigue esperando al Dueño, y
 > una cuyo contenedor se borró a mano tampoco se reinstala sola (tiene digest).
