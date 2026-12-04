@@ -27,6 +27,13 @@
 #                                        # la red de seguridad si el cron
 #                                        # frecuente no llego a aplicar una
 #                                        # aprobacion. Ver AVISO 7.
+#    /opt/space-os/update.sh --recrear
+#                                        # ADR 0054: vuelve a crear el contenedor
+#                                        # con la MISMA imagen, para que lea un
+#                                        # app.env editado. Sin pull, sin respaldo
+#                                        # ni migraciones. Si la salud falla,
+#                                        # vuelve el de antes (codigo 4) o lo
+#                                        # dice (codigo 5).
 #    tail -n 40 /var/log/space-os/update.log        # todo, crudo, en el droplet
 #    cat /var/log/space-os/update-publicable.log    # solo esta corrida, filtrado:
 #                                                   # es lo que viaja al bucket
@@ -475,11 +482,15 @@ SIMULAR_FALLO_PULL=0
 # ADR 0037: separa "mirar" (el cron de cada 15 min) de "actualizar" (el de
 # siempre, a las 4:17). Ver AVISO 7 y el bloque «2b», mas abajo.
 COMPROBAR=0
+# ADR 0054: recrear el contenedor para que lea un app.env editado. Ver el
+# bloque «--recrear», junto a `ID_ACTUAL`.
+RECREAR=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --simular-fallo-pull) SIMULAR_FALLO_PULL=1 ;;
     --comprobar) COMPROBAR=1 ;;
+    --recrear) RECREAR=1 ;;
     # Hasta la linea 160: uso, codigos de salida, la ventana de corte, las
     # claves de instancia.env y la politica de reintentos. Los AVISOS 1-7 no
     # salen en el --help a proposito: son para quien va a TOCAR el script, no
@@ -512,10 +523,20 @@ for arg in "$@"; do
     # ni sumando de cabeza, se REMIDE leyendo. Hoy: la politica de reintentos
     # termina en 167, "── Cron" abre en 169, y el corte es 168 —la linea en
     # blanco de enmedio, como las cinco veces anteriores—.
-    -h|--help) sed -n '2,168p' "$0"; exit 0 ;;
-    *) echo "update: argumento desconocido: $arg (usa --dry-run, --comprobar, --simular-fallo-pull o --help)" >&2; exit "$EX_CONFIG" ;;
+    #
+    # Y una SEXTA el 2026-12-04 (ADR 0054), por las siete lineas de
+    # `--recrear` en el Uso. Remedido con el mismo grep: reintentos termina en
+    # 174, "── Cron" abre en 176, y el corte es 175.
+    -h|--help) sed -n '2,175p' "$0"; exit 0 ;;
+    *) echo "update: argumento desconocido: $arg (usa --dry-run, --comprobar, --recrear, --simular-fallo-pull o --help)" >&2; exit "$EX_CONFIG" ;;
   esac
 done
+# Un cron cada 15 minutos que recreara el contenedor seria un corte de servicio
+# cada 15 minutos. Se rechaza en vez de elegir una de las dos.
+if [ "$RECREAR" = 1 ] && [ "$COMPROBAR" = 1 ]; then
+  echo "update: --recrear y --comprobar no van juntas. --recrear se corre a mano, tras editar app.env." >&2
+  exit "$EX_CONFIG"
+fi
 
 # ADR 0037 · que corrida es esta, en la palabra exacta que espera
 # `decidirActualizacion({ corrida })` (`scripts/actualizaciones.mjs`).
@@ -1964,6 +1985,16 @@ cli
       digestInstalado: fila.digest_instalado,
       digestDisponible: process.env.SPACE_OS_DIGEST_DISPONIBLE || null,
       aprobadoDigest: fila.aprobado_digest,
+      // D1 (ADR 0054): la regla de la primera instalacion necesita saber si
+      // hay contenedor en ESTE host, y eso no lo sabe la base. '1'/'0' lo pone
+      // update.sh; cualquier otra cosa es «no se sabe», y entonces la regla
+      // no aplica (falla hacia esperar, no hacia instalar).
+      hayContenedor:
+        process.env.SPACE_OS_HAY_CONTENEDOR === '1'
+          ? true
+          : process.env.SPACE_OS_HAY_CONTENEDOR === '0'
+            ? false
+            : undefined,
     })
     console.log('DECISION ' + (d.actualizar ? 'si' : 'no') + ' ' + d.motivo)
     await cli.end()
@@ -1994,9 +2025,23 @@ leer_estado_y_decision() {
   export SPACE_OS_CORRIDA="$CORRIDA"
   export SPACE_OS_VERSION_DISPONIBLE="$VERSION_NUEVA"
   export SPACE_OS_DIGEST_DISPONIBLE="$DIGEST_NUEVO"
+  # D1 (ADR 0054) · la primera instalacion. La base no puede distinguir «nunca
+  # se instalo nada» de «se instalo y el registro se perdio»: los dos dejan
+  # `digest_instalado` vacio. El host si: si no hay contenedor `space-os`, no
+  # hay nada corriendo que una actualizacion no aprobada pudiera pisar. Las dos
+  # condiciones juntas -- vacio en la base Y sin contenedor -- son lo que el
+  # dueno llamo «la primera instalacion procede sola» (04/12). Hasta esa fecha
+  # una instancia nueva en modo `aprobacion` esperaba una aprobacion que nadie
+  # podia dar, porque la aplicacion para darla no estaba levantada.
+  if [ -n "$ID_ACTUAL" ]; then
+    export SPACE_OS_HAY_CONTENEDOR=1
+  else
+    export SPACE_OS_HAY_CONTENEDOR=0
+  fi
   salida="$(guion_estado | docker run --rm --interactive \
     --network "$RED_MIGRACION" --env DATABASE_URL \
     --env SPACE_OS_CORRIDA --env SPACE_OS_VERSION_DISPONIBLE --env SPACE_OS_DIGEST_DISPONIBLE \
+    --env SPACE_OS_HAY_CONTENEDOR \
     "$IMAGEN" node 2>&1)" || codigo=$?
   if [ "$codigo" -ne 0 ]; then
     printf '%s\n' "$salida" >>"$LOG"
@@ -2023,6 +2068,116 @@ version_de_imagen() {
 }
 
 ID_ACTUAL="$(id_del_contenedor "$CONTENEDOR")"
+
+# ─── 6 · Health check (la definicion) ──────────────────────────────────────
+salud() {
+  local i codigo_http
+  for i in $(seq 1 "$SALUD_INTENTOS"); do
+    # `-w '%{http_code}'` YA imprime un codigo pase lo que pase —000 si no hubo
+    # respuesta—, asi que el `|| echo 000` que habia aqui pegaba un SEGUNDO
+    # codigo detras del primero. Con un fallo de conexion solo se veia feo en el
+    # log ("intento 1/5 -> 000000"); pero con un curl que alcanza a leer el 200 y
+    # LUEGO sale != 0 —un `--max-time` agotado a mitad del cuerpo, un contenedor
+    # recien arrancado y lento— la variable valia "200000", no casaba con "200",
+    # y esta linea es la que gobierna si se restaura la base: un release SANO
+    # acababa tirado por un `pg_restore` que ademas pierde lo escrito desde el
+    # respaldo. Por eso la salida y el codigo de salida se recogen POR SEPARADO:
+    # lo que curl imprimio es el valor, y si no imprimio nada, 000.
+    codigo_http="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$SALUD_URL" 2>/dev/null)" || true
+    case "$codigo_http" in ''|*[!0-9]*) codigo_http=000 ;; esac
+    if [ "$codigo_http" = "200" ]; then
+      registrar "6 · salud: 200 en el intento $i/$SALUD_INTENTOS"
+      return 0
+    fi
+    registrar "6 · salud: intento $i/$SALUD_INTENTOS -> $codigo_http"
+    if [ "$i" -lt "$SALUD_INTENTOS" ]; then sleep "$SALUD_ESPERA"; fi
+  done
+  return 1
+}
+
+# ─── --recrear: el MISMO contenedor, con el app.env de hoy (ADR 0054) ──────
+# Un contenedor lee su `--env-file` AL CREARSE. Editar `app.env` --encender el
+# correo, cambiar la paleta, poner Google-- no cambia NADA hasta recrearlo, y
+# hasta el 2026-12-04 no habia forma soportada de hacerlo: el manual mandaba a
+# un `docker rm -f` + `docker run` escrito a mano, sin salud y sin vuelta
+# atras, con las opciones del contenedor copiadas de memoria (H8).
+#
+# Lo que hace, y lo que NO, a proposito:
+#   · la MISMA imagen que corre (o la anotada en `version-actual` si el
+#     contenedor ya no existe). Nada de pull: recrear no es actualizar, y
+#     mezclarlo haria que un cambio de configuracion trajera una version que
+#     nadie aprobo;
+#   · ni respaldo, ni migraciones, ni la tabla del ADR 0037: la base no se
+#     toca, asi que no hay nada que respaldar ni que deshacer en ella;
+#   · el contenedor viejo se APARTA (rename), no se borra, igual que en 5b: si
+#     el nuevo no contesta 200, vuelve el de antes -- con el app.env de ANTES,
+#     porque es el que leyo al crearse --, y se dice con codigo 4.
+if [ "$RECREAR" = 1 ]; then
+  ANTERIOR_RECREAR="${CONTENEDOR}-anterior"
+  if [ -n "$ID_ACTUAL" ]; then
+    IMAGEN_RECREAR="$ID_ACTUAL"
+  else
+    # El `|| true` no es adorno: con `set -Eeuo pipefail` un `sed` sobre un
+    # `version-actual` que no existe sale 2 y TUMBA la asignacion, y el guion
+    # moria con un 2 mudo (el codigo de migracion) en vez de decir que no hay
+    # nada que recrear. Lo cazo E166 en la primera corrida en verde.
+    IMAGEN_RECREAR="$(sed -n 's/^id=//p' "$DIR_ESTADO/version-actual" 2>/dev/null | head -n1 || true)"
+    if [ -z "$IMAGEN_RECREAR" ] || [ -z "$(id_de_imagen "$IMAGEN_RECREAR")" ]; then
+      salir "$EX_CONFIG" "ERROR update --recrear: no hay contenedor $CONTENEDOR ni una imagen anotada en $DIR_ESTADO/version-actual que exista en este host. No hay nada que recrear: corre update.sh sin banderas. Nada se toco."
+    fi
+  fi
+  if [ "$DRY_RUN" = 1 ]; then
+    salir "$EX_OK" "--recrear --dry-run: recrearia $CONTENEDOR con la imagen $IMAGEN_RECREAR, leyendo $ENV_APP. No se toco nada."
+  fi
+  read -r -a opciones_app <<<"$DOCKER_OPCIONES_APP"
+  docker rm -f "$ANTERIOR_RECREAR" >/dev/null 2>&1 || true
+  APARTADO=0
+  if [ -n "$ID_ACTUAL" ]; then
+    registrar "R · --recrear: parando $CONTENEDOR y apartandolo como $ANTERIOR_RECREAR"
+    # A partir de aqui la instancia NO responde, como en 5b.
+    docker stop "$CONTENEDOR" >/dev/null 2>&1 || true
+    if docker rename "$CONTENEDOR" "$ANTERIOR_RECREAR" 2>&1 | eco; then
+      APARTADO=1
+    else
+      # Sin apartarlo no puede nacer otro con su nombre. Se vuelve a arrancar
+      # tal cual y se para aqui: mejor sin el cambio que sin servicio.
+      docker start "$CONTENEDOR" >/dev/null 2>&1 || true
+      salir "$EX_CONFIG" "ERROR update --recrear: no se pudo apartar $CONTENEDOR como $ANTERIOR_RECREAR; se volvio a arrancar tal como estaba, asi que sigue SIN leer el app.env nuevo. Nada mas se toco."
+    fi
+  fi
+  registrar "R · levantando $CONTENEDOR con la imagen $IMAGEN_RECREAR y $ENV_APP"
+  salida_run="$(mktemp)"
+  codigo=0
+  NUEVO_RECREAR=""
+  docker run --detach --name "$CONTENEDOR" --restart unless-stopped \
+    --env-file "$ENV_APP" "${opciones_app[@]}" "$IMAGEN_RECREAR" >"$salida_run" 2>&1 || codigo=$?
+  eco <"$salida_run"
+  if [ "$codigo" -eq 0 ]; then
+    NUEVO_RECREAR="$(tail -n1 "$salida_run" | tr -d '\r' | tr -d '[:space:]')"
+  fi
+  rm -f "$salida_run"
+  if [ "$codigo" -eq 0 ] && salud; then
+    docker rm -f "$ANTERIOR_RECREAR" >/dev/null 2>&1 || true
+    salir "$EX_OK" "OK: recreado $CONTENEDOR con la misma imagen; ya lee el $ENV_APP de ahora."
+  fi
+  registrar "R · VUELTA ATRAS: el contenedor recreado no contesta 200 en $SALUD_URL. Lo mas probable es un valor del $ENV_APP recien editado."
+  # Por ID, como en el paso 7: el nombre puede llevarlo todavia el viejo.
+  if [ -n "$NUEVO_RECREAR" ]; then
+    docker logs --tail 30 "$NUEVO_RECREAR" 2>&1 | eco || true
+    docker rm -f "$NUEVO_RECREAR" >/dev/null 2>&1 || true
+  fi
+  if [ "$APARTADO" != 1 ]; then
+    salir "$EX_VUELTA_FALLO" "RECREAR FALLIDO SIN VUELTA ATRAS: no habia contenedor anterior que devolver. La instancia queda SIN servicio. Corrige $ENV_APP y repite update.sh --recrear."
+  fi
+  # La vuelta atras se MIDE con la misma salud: «vuelve el de antes» no se
+  # afirma por haber corrido `docker start`.
+  if docker rename "$ANTERIOR_RECREAR" "$CONTENEDOR" 2>&1 | eco \
+     && docker start "$CONTENEDOR" >/dev/null 2>&1 \
+     && salud; then
+    salir "$EX_VUELTA_OK" "VUELTA ATRAS OK tras --recrear: el contenedor de antes vuelve a servir, con el app.env de ANTES (un contenedor lee el --env-file al crearse). El $ENV_APP editado NO esta en uso: corrigelo y repite update.sh --recrear."
+  fi
+  salir "$EX_VUELTA_FALLO" "VUELTA ATRAS A MEDIAS tras --recrear: ni el contenedor recreado ni el de antes contestan 200. Para intentarlo a mano: docker rename $ANTERIOR_RECREAR $CONTENEDOR && docker start $CONTENEDOR. Una persona tiene que mirar esto."
+fi
 
 # ─── El pull, con reintentos y espera creciente ────────────────────────────
 # La red de un droplet parpadea y un registry devuelve un 500 de vez en cuando;
@@ -2642,30 +2797,9 @@ fi
 rm -f "$salida_run"
 
 # ─── 6 · Health check ──────────────────────────────────────────────────────
-salud() {
-  local i codigo_http
-  for i in $(seq 1 "$SALUD_INTENTOS"); do
-    # `-w '%{http_code}'` YA imprime un codigo pase lo que pase —000 si no hubo
-    # respuesta—, asi que el `|| echo 000` que habia aqui pegaba un SEGUNDO
-    # codigo detras del primero. Con un fallo de conexion solo se veia feo en el
-    # log ("intento 1/5 -> 000000"); pero con un curl que alcanza a leer el 200 y
-    # LUEGO sale != 0 —un `--max-time` agotado a mitad del cuerpo, un contenedor
-    # recien arrancado y lento— la variable valia "200000", no casaba con "200",
-    # y esta linea es la que gobierna si se restaura la base: un release SANO
-    # acababa tirado por un `pg_restore` que ademas pierde lo escrito desde el
-    # respaldo. Por eso la salida y el codigo de salida se recogen POR SEPARADO:
-    # lo que curl imprimio es el valor, y si no imprimio nada, 000.
-    codigo_http="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$SALUD_URL" 2>/dev/null)" || true
-    case "$codigo_http" in ''|*[!0-9]*) codigo_http=000 ;; esac
-    if [ "$codigo_http" = "200" ]; then
-      registrar "6 · salud: 200 en el intento $i/$SALUD_INTENTOS"
-      return 0
-    fi
-    registrar "6 · salud: intento $i/$SALUD_INTENTOS -> $codigo_http"
-    if [ "$i" -lt "$SALUD_INTENTOS" ]; then sleep "$SALUD_ESPERA"; fi
-  done
-  return 1
-}
+# `salud()` se DEFINE mas arriba, junto a `--recrear`, desde el 2026-12-04
+# (ADR 0054): las dos la usan y tiene que existir antes de la primera. Se
+# movio entera, con sus comentarios; aqui solo se llama.
 
 sano=0
 if [ "$codigo" -eq 0 ]; then

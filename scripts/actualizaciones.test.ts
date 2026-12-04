@@ -78,6 +78,84 @@ describe('decidirActualizacion', () => {
 })
 
 // ============================================================================
+//  La PRIMERA instalacion (D1 del dueno, 2026-12-04; ADR 0054).
+// ----------------------------------------------------------------------------
+//  Una instancia nueva nace en modo `aprobacion` (migracion del ADR 0037) y,
+//  hasta hoy, el primer `update.sh` respondia `esperando-aprobacion` SIN crear
+//  el contenedor: no habia aplicacion, ni organizacion, ni Dueno que pudiera
+//  aprobar. Interbloqueo (H1 de la revision del manual, 04/12).
+//
+//  La regla nueva es estrecha a proposito: procede SOLO si no hay NADA
+//  instalado -- ni digest anotado en la base NI contenedor en el anfitrion --.
+//  Las dos mitades hacen falta: la base sola no basta (una instancia que adopto
+//  la tabla puede tenerla en NULL con la aplicacion sirviendo) y el anfitrion
+//  solo tampoco (alguien pudo borrar el contenedor de una instancia que ya
+//  instalo: eso se arregla con `update.sh --recrear`, no saltandose al Dueno).
+// ============================================================================
+describe('decidirActualizacion · primera instalacion', () => {
+  const NUEVA = { ...BASE, digestInstalado: null, hayContenedor: false }
+
+  it('sin nada instalado, en modo aprobacion, la primera instalacion procede', () => {
+    expect(decidirActualizacion(NUEVA)).toEqual({ actualizar: true, motivo: 'primera-instalacion' })
+  })
+
+  it('procede en las dos corridas: no hay servicio que cortar', () => {
+    for (const corrida of ['comprobar', 'programada']) {
+      for (const modo of ['aprobacion', 'automatica']) {
+        expect(decidirActualizacion({ ...NUEVA, corrida, modo }), `${modo}/${corrida}`).toEqual({
+          actualizar: true,
+          motivo: 'primera-instalacion',
+        })
+      }
+    }
+  })
+
+  it('NEGATIVO: con contenedor en el anfitrion NO es primera instalacion aunque la base no anote nada', () => {
+    // La instancia que adopto el ADR 0037 con la aplicacion ya sirviendo
+    // (E148 de pruebas-update.sh): saltarse al Dueno aqui seria abrir justo la
+    // puerta que el ADR cierra.
+    expect(decidirActualizacion({ ...NUEVA, hayContenedor: true })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: con digest anotado NO es primera instalacion aunque falte el contenedor', () => {
+    // Alguien borro el contenedor de una instancia que YA instalo. Eso no
+    // autoriza a instalar una version que el Dueno no aprobo.
+    expect(decidirActualizacion({ ...NUEVA, digestInstalado: 'sha256:viejo' })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: si no se sabe si hay contenedor (update.sh viejo), NO procede', () => {
+    // Lo desconocido no actualiza. Un update.sh anterior a esta regla no pasa
+    // `hayContenedor`, y eso no puede leerse como «no hay».
+    const { hayContenedor: _h, ...sinDato } = NUEVA
+    expect(decidirActualizacion(sinDato)).toEqual({ actualizar: false, motivo: 'esperando-aprobacion' })
+    expect(decidirActualizacion({ ...NUEVA, hayContenedor: undefined })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: un modo que no se reconoce tampoco instala la primera vez', () => {
+    expect(decidirActualizacion({ ...NUEVA, modo: 'loquesea' })).toEqual({
+      actualizar: false,
+      motivo: 'modo-desconocido',
+    })
+  })
+
+  it('NEGATIVO: sin nada disponible no hay primera instalacion posible', () => {
+    expect(decidirActualizacion({ ...NUEVA, digestDisponible: null })).toEqual({
+      actualizar: false,
+      motivo: 'sin-disponible',
+    })
+  })
+})
+
+// ============================================================================
 //  Las notas de version que el actualizador anota en `notas_disponibles`.
 // ----------------------------------------------------------------------------
 //  Lo escribe la sonda de estado de `update.sh` (`guion_estado()`), con el

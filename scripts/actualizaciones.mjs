@@ -13,6 +13,21 @@ export const MODOS = ['automatica', 'aprobacion']
  *     nombre de la version. Es el ADR 0037: el dueno aprueba lo que vio.
  *  3. Lo desconocido no actualiza. Actualizar corta el servicio y migra la
  *     base; ante la duda, la respuesta segura es no.
+ *  4. LA PRIMERA INSTALACION no espera a nadie (D1 del dueno, 2026-12-04;
+ *     ADR 0054). Una instancia nace en `aprobacion` (migracion del ADR 0037),
+ *     y hasta esa fecha el primer `update.sh` contestaba
+ *     `esperando-aprobacion` sin levantar NADA: sin aplicacion no hay
+ *     organizacion, sin organizacion no hay Dueno, y sin Dueno no hay quien
+ *     apruebe. Interbloqueo, y el instalador imprimia «ya sirve» encima.
+ *
+ *     Procede SOLO si no hay NADA instalado: ni `digestInstalado` en la base
+ *     NI contenedor en el anfitrion (`hayContenedor === false`, que pasa
+ *     `update.sh`). Las dos mitades hacen falta, y el `=== false` tambien: un
+ *     `update.sh` anterior a esta regla no manda el dato, y «no se» no puede
+ *     leerse como «no hay» (pregunta 3). Va despues de comprobar que el modo
+ *     se reconoce: un modo corrupto sigue sin actualizar, tambien la primera
+ *     vez. Y vale en las dos corridas: sin contenedor no hay servicio que
+ *     cortar, que es lo unico que la madrugada protege.
  */
 export function decidirActualizacion({
   modo,
@@ -20,9 +35,14 @@ export function decidirActualizacion({
   digestInstalado,
   digestDisponible,
   aprobadoDigest,
+  hayContenedor,
 }) {
   if (!digestDisponible) return { actualizar: false, motivo: 'sin-disponible' }
   if (digestDisponible === digestInstalado) return { actualizar: false, motivo: 'sin-cambios' }
+
+  if (MODOS.includes(modo) && !digestInstalado && hayContenedor === false) {
+    return { actualizar: true, motivo: 'primera-instalacion' }
+  }
 
   if (modo === 'automatica') {
     return corrida === 'programada'

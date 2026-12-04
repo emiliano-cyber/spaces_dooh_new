@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: verificado
-actualizado: 2026-10-05
+actualizado: 2026-12-04
 tags: [backend, instancias, despliegue, rojo]
 archivos:
   - db/migrations/20260921_actualizaciones_instancia.sql
@@ -13,6 +13,8 @@ archivos:
   - apps/web/lib/data/actualizaciones-api.ts
   - infra/scripts/update.sh
   - infra/scripts/instalar-hijo.sh
+  - infra/scripts/provision-instancia.sh
+  - infra/scripts/pruebas-update.sh
   - infra/scripts/provision-instancia.sh
   - infra/scripts/pruebas-update.sh
   - db/migrations/20261005_notas_de_version.sql
@@ -226,6 +228,36 @@ que más duele si se olvida, están en la tarjeta humana:
 > repositorio es qué `update.sh` corre hoy en cada anfitrión: eso solo lo dice
 > el servidor (`/opt/space-os/update.sh --help | grep -c comprobar`, paso 0 de
 > la tarjeta).
+
+> [!success] 2026-12-04 · ADR 0054 · la instancia nueva YA se distingue — con el host
+> El párrafo de arriba tenía razón: **la base sola no puede** distinguir una
+> instancia nueva de una que adoptó la tabla con la aplicación sirviendo (las
+> dos tienen `digest_instalado` vacío). Y eso producía un **interbloqueo**: una
+> instancia recién dada de alta nacía en `aprobacion`, su primer `update.sh`
+> esperaba una aprobación, y no había aplicación ni Dueño para darla (H1 de
+> `docs/Supervision/revisiones/2026-12-04-manual-instalacion.md`).
+>
+> **D1 del dueño (04/12):** la PRIMERA instalación procede sola; después, la
+> aprobación manda. «Primera» son dos condiciones **juntas**:
+>
+> - `digest_instalado` vacío en la base, **y**
+> - ningún contenedor `space-os` en el host — eso lo sabe `update.sh`
+>   (`ID_ACTUAL`), que se lo pasa a la sonda como `SPACE_OS_HAY_CONTENEDOR=1|0`.
+>
+> `decidirActualizacion({ hayContenedor })` devuelve
+> `{ actualizar: true, motivo: 'primera-instalacion' }` solo con
+> `hayContenedor === false` y un modo conocido. Un dato que falta
+> (`undefined`) **no** activa la regla: falla hacia esperar.
+> Pruebas: `scripts/actualizaciones.test.ts` («primera instalacion», 7 casos,
+> 5 negativos) y `infra/scripts/pruebas-update.sh` E161–E162.
+>
+> **Lo que NO cambia:** una instancia que ya sirve sigue esperando al Dueño, y
+> una cuyo contenedor se borró a mano tampoco se reinstala sola (tiene digest).
+> Para esa, y para aplicar un `app.env` editado, existe
+> **`update.sh --recrear`**: misma imagen (la del contenedor, o la de
+> `version-actual` si ya no hay contenedor), sin pull, sin respaldo, sin
+> migraciones; el viejo se aparta con `rename` y vuelve si la salud falla
+> (código 4; 5 si tampoco ese contesta). No va con `--comprobar`. E163–E170.
 
 ### El despliegue va por DOS vehículos, y el que importa no llega solo
 
