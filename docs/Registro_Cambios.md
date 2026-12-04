@@ -5,6 +5,19 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-04 · Instalar SPACE OS para una empresa nueva ya funciona de principio a fin (también en el servidor del cliente)
+
+- **El instalador que corre la empresa en su propio servidor ya termina.** Antes se paraba siempre: pedía una versión de Ubuntu cuya base de datos es demasiado vieja para el sistema. Ahora pide **Ubuntu 24.04** y comprueba la base antes de tocar nada.
+- **Al terminar, la empresa ya tiene a su Dueño dentro.** El instalador crea la organización y la cuenta del Dueño (que entra con Google), con la moneda y el idioma de los papeles que se elijan. Antes la instancia quedaba sin nadie que pudiera entrar.
+- **Una instancia nueva se levanta sola la primera vez.** Nacen esperando que su Dueño apruebe cada versión nueva; eso sigue igual, pero la **primera** instalación ya no espera (antes se quedaba esperando una aprobación que nadie podía dar). Decisión de Emiliano.
+- **Respaldo diario desde el primer día**, a las 3:41 de la hora del cliente, fuera del servidor. Antes una empresa nueva solo tenía respaldo cuando llegaba una versión.
+- **La zona horaria del cliente** se elige al instalar (por omisión la del centro de México), para que el respaldo y las actualizaciones pasen de madrugada **para él**, no a media tarde.
+- **Cambiar la configuración de una instancia ya tiene un botón seguro**: `update.sh --recrear` aplica los cambios y, si algo sale mal, vuelve solo a como estaba. Antes había que hacerlo a mano.
+- Lo que acordó Emiliano (ADR 0054): el servidor es del cliente; el correo del certificado, también; Google lo damos de alta nosotros; cada cliente tiene su propia llave de descarga, para poder cortarle a uno sin tocar a los demás.
+- **Lo que falta:** probarlo en un servidor de verdad y ensayar el apagado por licencia en la DEMO. Están escritos paso a paso (`docs/evidencias/32-ensayo-camino-b-droplet-24-04.md`). Sigue abierta una decisión: dónde se guarda la frase de la llave de licencias.
+
+---
+
 ## 2026-12-03 · Vallas: dar de alta un sitio nuevo sin salir del módulo
 
 - En **Vallas**, junto a «Nueva valla», hay un botón **«Nuevo sitio»**. Abre el mismo formulario de alta que ya existía en Comercial, con el tipo **Valla** ya elegido.
