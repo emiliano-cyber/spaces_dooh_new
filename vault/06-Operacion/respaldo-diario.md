@@ -1,7 +1,7 @@
 ---
 tipo: operacion
 estado: verificado
-actualizado: 2026-10-05
+actualizado: 2026-12-04
 tags: [operacion, respaldo, instancias, cron, spaces]
 archivos:
   - infra/scripts/respaldo-diario.sh
@@ -9,9 +9,26 @@ archivos:
   - infra/scripts/pruebas-respaldo-diario.sh
   - infra/scripts/respaldo.sh
   - infra/scripts/update.sh
+  - infra/scripts/entorno-instancia.sh
+  - infra/scripts/instalar-hijo.sh
+  - infra/scripts/provision-instancia.sh
 ---
 
 # Respaldo diario de una instancia
+
+> [!success] 2026-12-04 · ADR 0054 (D6) · lo instalan LAS DOS ALTAS
+> Hasta hoy solo lo tenían las instancias montadas a mano (g500, la guía 30).
+> Ahora `provision-instancia.sh` y `instalar-hijo.sh` dejan en
+> `/opt/space-os/` `respaldo-diario.sh` y `conexion-pg.sh` (750) junto a
+> `respaldo.sh`, y escriben `/etc/cron.d/space-os-respaldo` con UNA función,
+> `cron_respaldo_diario` (`infra/scripts/entorno-instancia.sh`): la línea de
+> las **3:41** ya no se copia a mano. Tras crear al Dueño, las dos corren el
+> primer respaldo (si falla, avisan y no deshacen nada).
+>
+> Y la hora es **la del cliente**: las dos altas fijan la zona del sistema con
+> `--zona-horaria` (D7, por omisión `America/Mexico_City`) y reinician `cron`,
+> porque un droplet nace en UTC. Pruebas: `pruebas-provision.sh` (D6, D7) y
+> `pruebas-instalar-hijo.sh` (B-6, D7, RESPALDO).
 
 > [!note] 2026-10-05 · citas de `update.sh` remedidas — cuatro corrieron ~35 líneas
 > `infra/scripts/update.sh` tiene hoy 2863 líneas. Las que se movieron, con su

@@ -14,7 +14,7 @@
 #    provision-instancia.sh --host <ip|dns> --dominio <dominio> --instancia <nombre> \
 #                           --email <correo-del-dueno> --bootstrap --confirmar
 #                           [--moneda MXN|USD] [--idioma es|en|it|pt]
-#    (las corridas con --instancia aceptan ademas [--ocultar-campos-pantalla a,b,c] [--paleta <nombre|#rrggbb>])
+#    (con --instancia, ademas: [--ocultar-campos-pantalla a,b,c] [--paleta <nombre|#rrggbb>] [--zona-horaria <IANA>])
 #
 #  ─── Campos ocultos del alta de pantalla (CAMPOS-PANTALLA, 11/11) ─────────
 #  `--ocultar-campos-pantalla ubicacion,imagen,...` quita esos campos del
@@ -77,6 +77,22 @@
 #    LOGS_BUCKET                   opcional; sin el, el log de cada update se
 #                                  queda en el droplet y diagnosticar exige
 #                                  entrar al servidor del owner
+#    PADRE_URL                     opcional (ADR 0054): https://<dominio-del-
+#                                  padre>, sin barra. Con ella `instancia.env`
+#                                  lleva FLOTA_REPORTE_URL y la instancia se
+#                                  reporta sola al panel de flota; sin ella
+#                                  queda vacia y el final dice como inscribirla.
+#
+#  ─── La zona horaria (D7, ADR 0054) ───────────────────────────────────────
+#  `--zona-horaria America/Bogota` (IANA) va en la corrida que aprovisiona. Se
+#  escribe como `TZ` en `app.env` Y como zona del SISTEMA, porque los cron del
+#  respaldo (3:41) y del update (4:17) van a la hora del sistema. Sin la
+#  bandera, America/Mexico_City.
+#
+#  ─── El respaldo DIARIO (D6, ADR 0054) ────────────────────────────────────
+#  El alta deja `respaldo-diario.sh` con su cron de las 3:41, y tras crear al
+#  Dueno corre el primero. Antes del 04/12 solo habia respaldo cuando llegaba
+#  una version, y en modo `aprobacion` eso podia ser nunca.
 #
 #  ─── Los dos modos de servidor, y por que estan los dos ────────────────────
 #  Todavia no esta decidido en que cuenta de DigitalOcean nacen las instancias
@@ -118,6 +134,12 @@ IDIOMA_DADO=0
 CAMPOS_OCULTOS=""
 # PALETA-01 · el color de la instancia. Vacia = el azul de SPACE OS.
 PALETA=""
+# D7 (ADR 0054) · la zona horaria. Solo la usa la corrida que aprovisiona.
+ZONA_HORARIA="America/Mexico_City"
+ZONA_DADA=0
+# ADR 0054 · el panel de flota al que se reporta la instancia. Opcional: sin
+# el, FLOTA_REPORTE_URL queda vacia (como hasta el 04/12) y se avisa al final.
+PADRE_URL="${PADRE_URL:-}"
 # Region y tamano solo se usan con --crear-droplet. Se dejan como variables de
 # entorno y sin valor por defecto quemado: son decisiones de cuenta, no del
 # script.
@@ -136,7 +158,11 @@ DO_SSH_KEYS="${DO_SSH_KEYS:-}"
 # entera; si es de AS OOH, se entera quien renueva-- asi que entra por entorno y el
 # guion para si falta, en vez de inventarse uno.
 CERTBOT_EMAIL="${CERTBOT_EMAIL:-}"
-DO_IMAGEN="${DO_IMAGEN:-ubuntu-22-04-x64}"
+# 24.04 y no 22.04 desde el 2026-12-04 (H22 de la revision del manual): la
+# 22.04 trae PostgreSQL 14, y una instancia nacida en 14 no recibe NINGUNA
+# migracion desde la `20260918_entidad_tenant_compuesto.sql` (`@pg-min: 15`).
+# El alta la paraba en el paso 2, con el droplet ya creado y cobrandose.
+DO_IMAGEN="${DO_IMAGEN:-ubuntu-24-04-x64}"
 
 # El registro de imagenes, por ENTORNO y no por argumento, por dos motivos
 # distintos: el token no debe aparecer en `ps` ni en el historial, y el nombre
@@ -203,7 +229,10 @@ SIN_RESPALDO_REMOTO=0
 uso() { sed -n '2,71p' "$0"; }
 
 # Space Eyes dentro de la instancia (ADR 0045). Va en las DOS corridas: la del
-# aprovisionamiento y la de --emitir-certificado (el certificado lleva eyes.<dominio>).
+# aprovisionamiento y la de --emitir-certificado. Desde el 11/11 los equipos
+# entran por el MISMO dominio (`/eyes/`): ni el certificado ni el DNS llevan
+# `eyes.<dominio>`. Hasta el 04/12 este comentario y el final del alta decian
+# lo contrario, y el final mandaba al owner a crear un registro que sobra.
 CON_EYES=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -223,6 +252,8 @@ while [[ $# -gt 0 ]]; do
     --ocultar-campos-pantalla=*) CAMPOS_OCULTOS="${1#--ocultar-campos-pantalla=}"; shift ;;
     --paleta)              PALETA="${2:-}"; shift 2 ;;
     --paleta=*)            PALETA="${1#--paleta=}"; shift ;;
+    --zona-horaria)        ZONA_HORARIA="${2:-}"; ZONA_DADA=1; shift 2 ;;
+    --zona-horaria=*)      ZONA_HORARIA="${1#--zona-horaria=}"; ZONA_DADA=1; shift ;;
     --sin-respaldo-remoto) SIN_RESPALDO_REMOTO=1; shift ;;
     --con-eyes)            CON_EYES=1; shift ;;
     -h|--ayuda|--help)     uso; exit 0 ;;
@@ -264,6 +295,22 @@ esac
 if [[ "$IDIOMA_DADO" -eq 1 && "$BOOTSTRAP" -eq 0 ]]; then
   echo "provision: --idioma solo vale junto con --bootstrap: es ahi donde se elige el idioma de los documentos." >&2
   echo "           Pasalo en la corrida de --bootstrap (ADR 0049)." >&2
+  exit "$EX_USO"
+fi
+
+# D7 (ADR 0054) · la puerta inversa de las dos de arriba: la zona se escribe en
+# la corrida que APROVISIONA, y en --bootstrap o --emitir-certificado no haria
+# nada. Se para en vez de ignorarla, por lo mismo que la moneda.
+if [[ "$ZONA_DADA" -eq 1 && ( "$BOOTSTRAP" -eq 1 || "$EMITIR_CERT" -eq 1 ) ]]; then
+  echo "provision: --zona-horaria solo vale en la corrida que aprovisiona (la de --instancia sin --bootstrap)." >&2
+  echo "           Ahi se escribe en app.env y en el sistema (ADR 0054)." >&2
+  exit "$EX_USO"
+fi
+
+# ADR 0054 · PADRE_URL, si viene, con la misma forma que exige instalar-hijo.sh:
+# acaba dentro de `instancia.env`, que se sourcea como root cada noche.
+if [[ -n "$PADRE_URL" ]] && ! [[ "$PADRE_URL" =~ ^https://[a-z0-9.-]+(:[0-9]+)?$ ]]; then
+  echo "provision: PADRE_URL '$PADRE_URL' no parece 'https://dominio', sin barra final." >&2
   exit "$EX_USO"
 fi
 
@@ -396,6 +443,9 @@ fi
 validar_campos_ocultos "$CAMPOS_OCULTOS"
 # PALETA-01 · antes de tocar el servidor: un color ilegible para aqui.
 validar_paleta "$PALETA"
+# D7 · la FORMA de la zona, antes de tocar el servidor. Que EXISTA lo dice la
+# maquina destino, en el paso «Zona horaria».
+validar_zona_horaria "$ZONA_HORARIA"
 if [[ "$CON_EYES" -eq 1 ]]; then
   EYES_ALTA_SH="$(dirname "${BASH_SOURCE[0]}")/eyes-alta.sh"
   [[ -f "$EYES_ALTA_SH" && -f "$RAIZ/infra/eyes/eyes.env.example" ]] || {
@@ -418,6 +468,7 @@ fi
 [[ -n "$REGISTRY" ]]        && validar_valor_seguro "REGISTRY" "$REGISTRY"
 [[ -n "$REGISTRY_TOKEN" ]]  && validar_valor_seguro "REGISTRY_TOKEN" "$REGISTRY_TOKEN"
 [[ -n "$CANAL" ]]           && validar_valor_seguro "CANAL" "$CANAL"
+[[ -n "$PADRE_URL" ]]       && validar_valor_seguro "PADRE_URL" "$PADRE_URL"
 
 # ─── El unico camino que toca el servidor ───────────────────────────────────
 DRY_ETIQUETA="[SIMULACION]"
@@ -641,9 +692,9 @@ if [[ "$BOOTSTRAP" -eq 1 ]]; then
   # estar delante para leerla y hacersela llegar al Dueño. Y mientras tanto se
   # quedaba en el historial de quien corriera el comando.
   #
-  # Ahora el Dueño entra con Google (ADR 0028) y la propia aplicacion le enseña
-  # sus codigos de recuperacion la primera vez. No hay nada que entregar, asi
-  # que no hay que estar delante.
+  # Ahora el Dueño entra con Google (ADR 0028). No hay nada que entregar, asi
+  # que no hay que estar delante. (Hasta el 04/12 aqui se hablaba de codigos de
+  # recuperacion: el ADR 0053 los quito el 26/11 y este texto se quedo atras.)
   echo ""
   echo "  La organizacion no lleva contrasena: el Dueño entra con Google."
   echo "    dominio:  https://$DOMINIO/spaces-dooh/login/"
@@ -651,9 +702,10 @@ if [[ "$BOOTSTRAP" -eq 1 ]]; then
   echo "    moneda:   $MONEDA   <-- NO se podra cambiar despues (ADR 0048)"
   echo "    idioma de los documentos: $IDIOMA   <-- contrato y constancia; NO se podra cambiar (ADR 0049)"
   echo ""
-  echo "  La primera vez que entre, la aplicacion le enseñara sus codigos de"
-  echo "  recuperacion y le pedira que ponga su propia contrasena. Esa"
-  echo "  contrasena NO sirve para entrar: sirve para autorizar cambios."
+  echo "  Entra con Google la primera vez. Despues puede fijar su propia"
+  echo "  contrasena en Configuracion, y con ella tambien puede entrar"
+  echo "  (ADR 0053); si la pierde, la recupera por correo cuando la instancia"
+  echo "  tenga correo saliente."
   echo ""
 
   if [[ "$CONFIRMAR" -ne 1 ]]; then
@@ -730,6 +782,19 @@ JSON
   echo ""
   echo "  La puerta ya se cerro sola: existe una organizacion, asi que"
   echo "  /api/bootstrap responde 404 desde ahora, con token o sin el."
+
+  # D6 (ADR 0054) · el primer respaldo diario, AHORA y no a las 3:41: es el
+  # primer momento en que hay algo que respaldar. Si falla NO se deshace nada:
+  # la organizacion ya existe y la puerta ya se cerro. Se dice y se sigue. Una
+  # instancia dada de alta antes del 04/12 no tiene el guion, y cae aqui.
+  echo ""
+  echo "  Primer respaldo diario (fuera del droplet):"
+  if remoto "/opt/space-os/respaldo-diario.sh"; then
+    echo "  respaldo hecho; desde hoy corre cada dia a las 3:41."
+  else
+    echo "  AVISO: el primer respaldo diario NO salio. La organizacion SI esta creada." >&2
+    echo "         Mira por que: ssh root@$HOST 'tail -40 /var/log/space-os/respaldo-diario.log'" >&2
+  fi
   exit 0
 fi
 
@@ -743,6 +808,7 @@ fi
 # parece hecha.
 for t in "$TPL_APP" "$TPL_INST" "$TPL_NGINX" \
          "$RAIZ/infra/scripts/update.sh" "$RAIZ/infra/scripts/respaldo.sh" \
+         "$RAIZ/infra/scripts/respaldo-diario.sh" "$RAIZ/infra/scripts/conexion-pg.sh" \
          "$RAIZ/scripts/migrar.mjs"; do
   [[ -f "$t" ]] || { echo "provision: falta $t" >&2; exit "$EX_ENTORNO"; }
 done
@@ -795,6 +861,24 @@ if [[ "$CON_EYES" -eq 1 ]]; then
   remoto "for r in 8554/tcp 8189/udp 3478/tcp 3478/udp 49160:49200/udp; do ufw allow \$r; done"
 fi
 
+# ─── 1b · La zona horaria (D7, ADR 0054) ────────────────────────────────────
+# En el SISTEMA, ademas de en `app.env` (paso 4): un droplet de DigitalOcean
+# nace en UTC y los cron van a la hora del sistema, asi que «de madrugada» para
+# un cliente en Mexico eran las 22:17 del dia anterior (H19). Y se reinicia
+# cron porque lee la zona AL ARRANCAR: sin reiniciarlo, sigue en UTC hasta el
+# siguiente reinicio de la maquina.
+#
+# Que la zona exista se pregunta a la maquina, no a la del operador: es la
+# base de zonas de ESA la que va a usar `timedatectl`.
+paso "Zona horaria ($ZONA_HORARIA)"
+if ! remoto "test -f '/usr/share/zoneinfo/$ZONA_HORARIA'"; then
+  echo "provision: la maquina no conoce la zona '$ZONA_HORARIA' (no esta en /usr/share/zoneinfo)." >&2
+  echo "           Se listan con: ssh root@$HOST timedatectl list-timezones" >&2
+  exit "$EX_REMOTO"
+fi
+remoto "timedatectl set-timezone '$ZONA_HORARIA'"
+remoto "systemctl restart cron"
+
 # ─── 2 · Base de datos: DOS roles ───────────────────────────────────────────
 paso "Base de datos"
 CLAVE_APP="$(secreto)"
@@ -831,12 +915,27 @@ aplicar_sql_superusuario() {
 #
 # Se comprueba ANTES de crear roles y base, que es lo unico util: descubrirlo
 # despues significa haber creado media instancia que hay que deshacer a mano.
-VERSION_MINIMA_PG=15
+#
+# `VERSION_MINIMA_PG` y el veredicto viven en `base-instancia.sh` desde el
+# 2026-12-04 (ADR 0054): `instalar-hijo.sh` no lo comprobaba y moria en las
+# migraciones con la maquina a medias. Aqui quedan los MENSAJES, que son de
+# este guion.
+#
+# Y en seco NO se pregunta. Hasta el 04/12 la simulacion capturaba lo que
+# `remoto()` imprime en seco --el texto `[SIMULACION] ssh ...`-- y lo trataba
+# como la respuesta del motor: «no se pudo leer la version» y salida 2. O sea
+# que `--dry-run`, que existe para revisar el alta entera sin tocar nada, se
+# moria a la mitad y nunca ensenaba el resto (H4 de la revision del manual).
+if [[ "$CONFIRMAR" -ne 1 ]]; then
+  remoto "sudo -u postgres psql -Atc \"select current_setting('server_version_num')\""
+  echo "$DRY_ETIQUETA se comprobaria: PostgreSQL ${VERSION_MINIMA_PG} o superior (si no, se para aqui sin crear nada)"
+else
 version_pg="$(remoto "sudo -u postgres psql -Atc \"select current_setting('server_version_num')\"" | tr -d '\r')"
-# Si la consulta no devolvio un numero, el problema NO es la version: es que no
-# se pudo preguntar --no hay Postgres, o `sudo -u postgres` fallo--. Decir
-# «corre PostgreSQL 0» mandaria a actualizar un motor que quiza ni existe.
-if ! [[ "$version_pg" =~ ^[0-9]+$ ]]; then
+case "$(veredicto_version_pg "$version_pg")" in
+  ilegible)
+  # Si la consulta no devolvio un numero, el problema NO es la version: es que no
+  # se pudo preguntar --no hay Postgres, o `sudo -u postgres` fallo--. Decir
+  # «corre PostgreSQL 0» mandaria a actualizar un motor que quiza ni existe.
   {
     echo "ERROR provision: no se pudo leer la version de PostgreSQL en la maquina."
     echo ""
@@ -850,9 +949,9 @@ if ! [[ "$version_pg" =~ ^[0-9]+$ ]]; then
     echo "NO se creo ni el rol ni la base."
   } >&2
   exit "$EX_REMOTO"
-fi
-mayor_pg=$((version_pg / 10000))
-if [ "$mayor_pg" -lt "$VERSION_MINIMA_PG" ]; then
+  ;;
+  vieja)
+  mayor_pg=$((version_pg / 10000))
   {
     echo "ERROR provision: esta maquina corre PostgreSQL ${mayor_pg} y hace falta ${VERSION_MINIMA_PG} o superior."
     echo ""
@@ -867,12 +966,14 @@ if [ "$mayor_pg" -lt "$VERSION_MINIMA_PG" ]; then
     echo "migracion. Es lo que le pasa a g500 desde el 2026-09-23."
     echo ""
     echo "Que hacer: instalar PostgreSQL ${VERSION_MINIMA_PG} o superior ANTES de"
-    echo "aprovisionar. Ubuntu 22.04 trae 14 por omision, asi que hay que fijar la"
-    echo "version a proposito --el repositorio PGDG-- o usar una imagen cuyo"
-    echo "paquete por omision ya sea 16. El paso 3 de"
+    echo "aprovisionar. Ubuntu 24.04 trae 16 por omision, y es la imagen que usa"
+    echo "--crear-droplet desde el 2026-12-04. En una 22.04 hay que fijar la"
+    echo "version a proposito --el repositorio PGDG--. El paso 3 de"
     echo "docs/Runbook_Padre_Droplet_Nuevo.md lo explica."
   } >&2
   exit "$EX_REMOTO"
+  ;;
+esac
 fi
 
 aplicar_sql_superusuario "$(sql_crear_rol_app "$CLAVE_APP")"
@@ -942,6 +1043,7 @@ reescribir_env_docker "$TPL_APP" \
   "CANAL=$CANAL" \
   "PANTALLA_CAMPOS_OCULTOS=$CAMPOS_OCULTOS_APP" \
   "PALETA=$PALETA_APP" \
+  "TZ=$ZONA_HORARIA" \
   | remoto_escribir /etc/space-os/app.env 600
 if [[ "$CON_EYES" -eq 1 ]]; then
   eyes_env "$RAIZ/infra/eyes/eyes.env.example" "$INSTANCIA" "$DOMINIO" "$HOST" \
@@ -956,7 +1058,13 @@ fi
 # plantilla las deja vacias, asi que toda instancia nacia sin copia fuera de su
 # droplet. Van aqui y no en `app.env` porque quien las lee es `respaldo.sh`, que
 # sourcea este archivo -- la aplicacion no las necesita ni debe verlas.
+# FLOTA_REPORTE_URL solo si vino PADRE_URL (ADR 0054). Sin ella se deja la
+# linea de la plantilla como esta, vacia: inventarse un panel seria peor que no
+# reportar, y el final del alta lo dice.
+PARES_FLOTA=()
+[[ -n "$PADRE_URL" ]] && PARES_FLOTA=("FLOTA_REPORTE_URL=$PADRE_URL/flota/reporte")
 reescribir_env_sourceado "$TPL_INST" \
+  "${PARES_FLOTA[@]}" \
   "INSTANCIA=$INSTANCIA" \
   "DATABASE_URL=$URL_MIGRADOR" \
   "REGISTRY=$REGISTRY" \
@@ -1010,6 +1118,13 @@ fi
 # mire. Se detecto al escribir el ADR 0022, no al probar el script.
 remoto_escribir /opt/space-os/respaldo.sh 750 < "$RAIZ/infra/scripts/respaldo.sh"
 remoto_escribir /opt/space-os/migrar.mjs 640 < "$RAIZ/scripts/migrar.mjs"
+# D6 (ADR 0054) · el respaldo DIARIO. `respaldo-diario.sh` sourcea
+# `conexion-pg.sh` y `respaldo.sh` de su misma carpeta, por eso van los tres
+# juntos. El cron lo escribe `cron_respaldo_diario` (entorno-instancia.sh), la
+# misma funcion que usa instalar-hijo.sh: la linea no se copia a mano.
+remoto_escribir /opt/space-os/respaldo-diario.sh 750 < "$RAIZ/infra/scripts/respaldo-diario.sh"
+remoto_escribir /opt/space-os/conexion-pg.sh 750 < "$RAIZ/infra/scripts/conexion-pg.sh"
+cron_respaldo_diario | remoto_escribir /etc/cron.d/space-os-respaldo 644
 remoto_escribir /etc/cron.d/space-os-update 644 <<'CRON'
 # La instancia se actualiza SOLA. El padre no entra por ssh a desplegar.
 SHELL=/bin/bash
@@ -1051,9 +1166,29 @@ CRON
 # Si falla NO se aborta: la maquina ya existe y esta aprovisionada, y el estado
 # resultante es exactamente el de antes de este cambio. Se dice en voz alta y se
 # sigue -- abortar aqui convertiria una instancia buena en un alta fallida.
+#
+# Y «ya sirve» se PREGUNTA, no se deduce (H1, 04/12). Que `update.sh` salga 0
+# no dice que haya una aplicacion contestando: con la instancia en modo
+# `aprobacion` y sin nada instalado, «esperar no es un error» y salia 0 sin
+# arrancar nada -- y este guion afirmaba que ya servia. Ese caso lo arregla el
+# ADR 0054 en el propio update.sh, pero la frase se queda condicionada a la
+# respuesta de la aplicacion: es la unica que puede afirmarla.
 paso "Levantando la aplicacion"
-if remoto "/opt/space-os/update.sh"; then
-  echo "  la instancia ya sirve: no hay que esperar al cron de las 4:17"
+if [[ "$CONFIRMAR" -ne 1 ]]; then
+  remoto "/opt/space-os/update.sh"
+  remoto "curl -s -o /dev/null --max-time 10 -w '%{http_code}' http://127.0.0.1:3000/spaces-dooh/api/version/"
+  echo "  $DRY_ETIQUETA se diria que la instancia sirve SOLO si /api/version/ contestara 200"
+elif remoto "/opt/space-os/update.sh"; then
+  CODIGO_VERSION="$(remoto "curl -s -o /dev/null --max-time 10 -w '%{http_code}' http://127.0.0.1:3000/spaces-dooh/api/version/" || true)"
+  if [[ "$CODIGO_VERSION" == "200" ]]; then
+    echo "  la instancia ya sirve: no hay que esperar al cron de las 4:17"
+  else
+    echo "" >&2
+    echo "  AVISO: update.sh termino, pero la aplicacion NO contesta (/api/version/ dio '$CODIGO_VERSION')." >&2
+    echo "         El aprovisionamiento SI termino. Mira que paso antes del --bootstrap:" >&2
+    echo "           ssh root@$HOST 'tail -40 /var/log/space-os/update-publicable.log'" >&2
+    echo "           ssh root@$HOST 'docker ps -a; docker logs --tail 50 space-os'" >&2
+  fi
   if [[ "$CON_EYES" -eq 1 ]]; then
     remoto "/opt/space-os/update-eyes.sh" \
       && echo "  Space Eyes levantado (los equipos entran por $DOMINIO cuando haya certificado)" \
@@ -1077,7 +1212,7 @@ cat <<FIN
   Lo que falta NO lo hacemos nosotros. Se le pide al owner:
 
       Apunta  $DOMINIO  a  ${HOST}
-      con un registro A en TU propio DNS.$( [[ "$CON_EYES" -eq 1 ]] && printf '\n      Y tambien  eyes.%s  a  %s  (las camaras de esta empresa).' "$DOMINIO" "$HOST")
+      con un registro A en TU propio DNS.$( [[ "$CON_EYES" -eq 1 ]] && printf '\n      (Space Eyes va por ese MISMO dominio: no hace falta otro registro.)')
 
   La zona del owner es suya y AS OOH no entra en ella. No es una
   formalidad: es la parte de «soberana» que se puede comprobar.
@@ -1094,3 +1229,14 @@ cat <<FIN
       dig +short $DOMINIO      # tiene que devolver ${HOST}
 
 FIN
+if [[ -z "$PADRE_URL" ]]; then
+  cat <<FIN
+  Panel de flota: FLOTA_REPORTE_URL quedo VACIA porque no vino PADRE_URL,
+  asi que esta instancia no se reporta sola. Para inscribirla, en el droplet:
+
+      editar /etc/space-os/instancia.env  ->  FLOTA_REPORTE_URL="https://<padre>/flota/reporte"
+
+  o repetir el alta con PADRE_URL=https://<padre> en el entorno (ADR 0054).
+
+FIN
+fi

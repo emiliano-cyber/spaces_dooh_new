@@ -223,3 +223,32 @@ cmd_migrar_instalacion_nueva() {
   printf "docker run --rm --network host --env DATABASE_URL=%s %s node scripts/migrar.mjs --instalacion-nueva" \
     "$(citar "$url")" "$(citar "$imagen")"
 }
+
+# ─── El motor tiene que ser PostgreSQL 15 o superior ───────────────────────
+# `db/migrations/20260918_entidad_tenant_compuesto.sql` declara `-- @pg-min: 15`
+# y el runner rechaza la COLA ENTERA en un motor mas viejo, a proposito: una
+# instancia nacida en 14 se aprovisiona bien y despues no puede recibir NINGUNA
+# version. Ubuntu 22.04 trae 14 por omision; 24.04 trae 16.
+#
+# Vive aqui y no en cada guion desde el 2026-12-04 (ADR 0054): hasta esa fecha
+# solo `provision-instancia.sh` lo comprobaba, y `instalar-hijo.sh` --el camino
+# del cliente-- moria en las migraciones con la maquina ya a medias. Lo que se
+# copia, deriva; lo que solo esta en un guion, le falta al otro.
+VERSION_MINIMA_PG=15
+
+# Recibe `server_version_num` (p. ej. 160014) e imprime UNA palabra:
+#   ok        el motor sirve
+#   vieja     es un numero y es menor que VERSION_MINIMA_PG
+#   ilegible  no es un numero: no se pudo PREGUNTAR, que no es lo mismo que
+#             «es viejo» (no hay Postgres, `sudo -u postgres` fallo, o la
+#             orden ni se ejecuto porque la corrida es en seco). Decir
+#             «corre PostgreSQL 0» mandaria a actualizar un motor que quiza
+#             ni existe.
+# Cada guion pone sus propios mensajes: este archivo no sabe como habla ni con
+# que codigo sale quien lo sourcea.
+veredicto_version_pg() {
+  local v="${1:-}"
+  v="${v//$'\r'/}"
+  if ! [[ "$v" =~ ^[0-9]+$ ]]; then echo ilegible; return 0; fi
+  if [ "$((v / 10000))" -lt "$VERSION_MINIMA_PG" ]; then echo vieja; else echo ok; fi
+}

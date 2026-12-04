@@ -157,6 +157,12 @@ case "$todo" in
   *"spaces-dooh/login/"*)
     printf '%s' "${D_CODIGO_LOGIN:-200}"
     ;;
+# 4b · «ya sirve» (ADR 0054): la pregunta a la aplicacion por loopback despues
+#      del primer update.sh. Por omision contesta 200, para que los escenarios
+#      de antes sigan llegando a lo suyo.
+  *"spaces-dooh/api/version/"*)
+    printf '%s' "${D_CODIGO_VERSION:-200}"
+    ;;
 # 5 · La LECTURA del token del `app.env` de la instancia.
   *"sed -n"*BOOTSTRAP_TOKEN*)
     printf '%s\n' "${D_TOKEN_ARRANQUE-un-token-de-arranque}"
@@ -229,7 +235,7 @@ preparar() {
   montar_dobles
   RUTA_ANTES="$PATH"
   PATH="$BIN:$PATH"
-  unset D_SSH_FALLA D_CODIGO_LOGIN D_CODIGO_BOOT D_UPDATE_FALLA D_TOKEN_ARRANQUE
+  unset D_SSH_FALLA D_CODIGO_LOGIN D_CODIGO_BOOT D_UPDATE_FALLA D_TOKEN_ARRANQUE D_CODIGO_VERSION
   # Desde el 2026-09-11 `provision-instancia.sh` SOURCEA `base-instancia.sh` —lo
   # que crea la base de datos, escrito UNA vez para los dos caminos de alta— y
   # aborta si no lo encuentra al lado. Los mutantes de abajo corren una COPIA
@@ -1188,6 +1194,146 @@ dice 'no se pudo leer la version'
 calla 'PostgreSQL 0'
 no_hubo 'create role'
 no_hubo 'create database'
+limpiar
+
+# ============================================================================
+#  CAMINO A · los defectos compartidos con el camino B (ADR 0054, 2026-12-04)
+# ============================================================================
+
+# H4 · la simulacion MORIA en «Base de datos»: la comprobacion de version
+# capturaba lo que `remoto()` imprime en seco y exigia un numero.
+escenario 'H4 · --dry-run llega hasta el final sin morir en la version de PostgreSQL'
+preparar
+correr REGISTRY=registro.ejemplo/x -- --host "$IP" --dominio "$DOM" --instancia p --dry-run
+codigo_es 0
+calla 'no se pudo leer la version de PostgreSQL'
+dice 'se comprobaria: PostgreSQL 15 o superior'
+dice 'APROVISIONAMIENTO HECHO'
+# Y en seco no sale nada por ssh, tampoco la pregunta de la version.
+no_hubo 'ssh '
+limpiar
+
+escenario 'H4b · con --confirmar la version SIGUE midiendose: un 14 se para antes de crear roles'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t D_VERSION_PG=140024 -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 2
+dice 'PostgreSQL 14'
+no_hubo 'create role'
+limpiar
+
+# H22 · la imagen por omision de --crear-droplet era 22.04 → PostgreSQL 14.
+escenario 'H22 · --crear-droplet nace en Ubuntu 24.04 por omision'
+preparar
+correr REGISTRY=registro.ejemplo/x DO_REGION=r1 DO_TAMANO=s1 DO_SSH_KEYS=k1 -- --crear-droplet --dominio "$DOM" --instancia p --dry-run
+dice '--image ubuntu-24-04-x64'
+calla 'ubuntu-22-04'
+limpiar
+
+# H6/D6 · el respaldo diario es parte del alta.
+escenario 'D6 · el alta deja respaldo-diario.sh y conexion-pg.sh (750) y su cron de las 3:41'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 0
+hubo "install -m 750 /dev/null '/opt/space-os/respaldo-diario.sh'"
+hubo "install -m 750 /dev/null '/opt/space-os/conexion-pg.sh'"
+escrito_casa /etc/cron.d/space-os-respaldo '^41 3 \* \* \* root /opt/space-os/respaldo-diario\.sh >> /var/log/space-os/cron\.log 2>&1$'
+hubo "install -m 644 /dev/null '/etc/cron.d/space-os-respaldo'"
+limpiar
+
+escenario 'D6 · tras crear al Dueno corre el primer respaldo'
+preparar
+correr D_CODIGO_BOOT=201 -- --host "$IP" --dominio "$DOM" --instancia p --email a@ejemplo.com --bootstrap --confirmar
+codigo_es 0
+hubo_regex '^ssh .* /opt/space-os/respaldo-diario\.sh$'
+limpiar
+
+# D7 · la zona horaria.
+escenario 'D7 · sin --zona-horaria: TZ del centro de Mexico en app.env y en el sistema, y se reinicia cron'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^TZ=America/Mexico_City$'
+hubo "timedatectl set-timezone 'America/Mexico_City'"
+hubo 'systemctl restart cron'
+hubo "test -f '/usr/share/zoneinfo/America/Mexico_City'"
+limpiar
+
+escenario 'D7 · --zona-horaria America/Bogota llega a los dos sitios'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --zona-horaria America/Bogota --confirmar
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^TZ=America/Bogota$'
+hubo "timedatectl set-timezone 'America/Bogota'"
+limpiar
+
+escenario 'D7 · una zona sin forma IANA se para ANTES de tocar el servidor'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --zona-horaria "America/Mexico City';reboot;'" --confirmar
+codigo_es 64
+no_hubo 'ssh '
+limpiar
+
+escenario 'D7 · --zona-horaria con --bootstrap se para: solo la corrida que aprovisiona la escribe'
+preparar
+correr D_CODIGO_BOOT=201 -- --host "$IP" --dominio "$DOM" --instancia p --email a@ejemplo.com --bootstrap --zona-horaria UTC --confirmar
+codigo_es 64
+no_hubo 'ssh '
+limpiar
+
+# H5 · el reporte saliente al panel.
+escenario 'H5 · con PADRE_URL en el entorno, instancia.env lleva FLOTA_REPORTE_URL'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t PADRE_URL=https://padre.ejemplo.invalid -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 0
+escrito_dice /etc/space-os/instancia.env 'FLOTA_REPORTE_URL="https://padre.ejemplo.invalid/flota/reporte"'
+limpiar
+
+escenario 'H5 · un PADRE_URL con barra final (o sin https) se para ANTES de tocar el servidor'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t PADRE_URL=https://padre.ejemplo.invalid/ -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 64
+no_hubo 'ssh '
+limpiar
+
+escenario 'H5 · sin PADRE_URL no se inventa: queda vacia y el final dice como inscribirla'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 0
+escrito_casa /etc/space-os/instancia.env '^FLOTA_REPORTE_URL=$'
+dice 'inscribir'
+limpiar
+
+# H1 · «ya sirve» solo si de verdad sirve.
+escenario 'H1 · update.sh sale 0 pero la aplicacion no contesta: NO dice que ya sirve'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t D_CODIGO_VERSION=000 -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 0
+calla 'la instancia ya sirve'
+dice 'AVISO'
+limpiar
+
+escenario 'H1 · con api/version 200 SI lo dice'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 0
+dice 'la instancia ya sirve'
+hubo 'http://127.0.0.1:3000/spaces-dooh/api/version/'
+limpiar
+
+# H16/H17 · mensajes que ya no son verdad.
+escenario 'H17 · el bootstrap ya no habla de codigos de recuperacion (ADR 0053)'
+preparar
+correr D_CODIGO_BOOT=201 -- --host "$IP" --dominio "$DOM" --instancia p --email a@ejemplo.com --bootstrap --confirmar
+codigo_es 0
+calla 'codigos de'
+calla 'NO sirve para entrar'
+limpiar
+
+escenario 'H16 · con --con-eyes el final NO pide eyes.<dominio>: los equipos entran por el mismo'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --con-eyes --confirmar
+codigo_es 0
+calla "eyes.$DOM"
 limpiar
 
 printf '\n%s escenarios · %s comprobaciones · %s fallos\n' "$ESCENARIOS" "$COMPROBACIONES" "$FALLOS"

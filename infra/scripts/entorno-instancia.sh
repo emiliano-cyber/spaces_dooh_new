@@ -274,3 +274,51 @@ validar_paleta() {
   fi
   PALETA_APP="#$hex"
 }
+
+
+# ─── La zona horaria (D7 del dueno, 2026-12-04; ADR 0054) ──────────────────
+# La ponemos NOSOTROS al instalar, a peticion del cliente, con
+# `--zona-horaria <IANA>`. Va a DOS sitios y los dos hacen falta:
+#   · `TZ` en `app.env`: como lee la aplicacion las fechas de campanas y
+#     facturacion (`infra/env/app.env.example`, «Zona horaria»).
+#   · la del SISTEMA (`timedatectl`): el cron de las 4:17 y el respaldo de las
+#     3:41 corren a la hora del sistema, y un droplet de DigitalOcean nace en
+#     UTC. Sin esto, «de madrugada» para un cliente en Mexico eran las 22:17 del
+#     dia anterior: un corte de servicio en horario de trabajo (H19 de la
+#     revision del manual, 04/12).
+#
+# Solo se valida la FORMA aqui (Area/Ciudad, o UTC), sin espacios, puntos ni
+# barras invertidas: el valor acaba en `app.env` y en la linea de un
+# `timedatectl`. Que la zona EXISTA lo dice la maquina destino
+# (`/usr/share/zoneinfo/<zona>`), y cada guion lo comprueba ahi antes de tocar
+# nada -- en la maquina del operador puede no haber base de zonas.
+validar_zona_horaria() {
+  local z="${1:-}"
+  if ! [[ "$z" =~ ^(UTC|[A-Za-z]+(/[A-Za-z0-9_+-]+){1,2})$ ]]; then
+    echo "$ENTORNO_GUION: --zona-horaria '$z' no es una zona IANA (Area/Ciudad, p. ej. America/Mexico_City, o UTC)." >&2
+    echo "  Se lista en cualquier Ubuntu con: timedatectl list-timezones" >&2
+    exit "${EX_USO:-64}"
+  fi
+}
+
+
+# ─── El cron del respaldo diario (D6 del dueno, 2026-12-04; ADR 0054) ──────
+# Las dos altas lo instalan, y lo escriben con ESTA funcion y no a mano: es la
+# misma leccion que `base-instancia.sh`. Hasta el 04/12 ningun guion de alta lo
+# ponia y una instancia nueva solo se respaldaba fuera del droplet cuando
+# llegaba una version -- en modo `aprobacion`, eso podia ser nunca (H6). La
+# linea es la que uso la mudanza de g500 (guia 30, §4.4).
+#
+# 3:41 a proposito: ANTES del update de las 4:17, asi el respaldo de esa noche
+# ya esta fuera si un release sale mal. Es hora del SISTEMA, por eso la zona
+# horaria de arriba se pone tambien en el sistema.
+cron_respaldo_diario() {
+  cat <<'CRON'
+# Los datos salen del droplet TODOS LOS DIAS (respaldo-diario.sh). Lo instala
+# el alta desde el 2026-12-04 (ADR 0054); antes solo habia respaldo cuando
+# llegaba una version nueva. Hora del sistema: ver la zona horaria del alta.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+41 3 * * * root /opt/space-os/respaldo-diario.sh >> /var/log/space-os/cron.log 2>&1
+CRON
+}
