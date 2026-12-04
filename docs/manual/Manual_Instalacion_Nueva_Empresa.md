@@ -4,15 +4,18 @@
 SPACE OS y recibe su licencia. El **Anexo B** es la única parte que se le entrega
 al cliente, y solo en el camino B.
 
-**Fecha:** 2026-12-04 · **Versión del código:** `main` = `v0.12.18` (`e425d482`) ·
-**Revisado por:** agente `revisor`, informe
-`docs/Supervision/revisiones/2026-12-04-manual-instalacion.md` (22 hallazgos,
-todos incorporados en esta versión).
+**Fecha:** 2026-12-04, segunda versión · **Código:** rama `feat/camino-b-instalacion`
+(sobre `main` local `51caf399`) · **Decisiones:** ADR 0054 (D1–D7 del dueño, 04/12).
+**Revisión de origen:** `docs/Supervision/revisiones/2026-12-04-manual-instalacion.md`
+(22 hallazgos). Los defectos de código que encontró están **arreglados en los
+guiones** desde esta versión; los rodeos que la primera versión del manual daba
+ya no hacen falta y se quitaron.
 
 **Documentos de origen:** `docs/runbook-alta-de-owner.md`,
 `docs/evidencias/alta-droplet-propio.txt`, `llaves-de-licencia.txt`,
-`ensayo-licencia-demo.txt`, `30-mudar-g500-a-droplet-limpio-20261104.md`,
-`31-g500-viejo-como-demo-20261105.md`; ADR 0018, 0028, 0032, 0037, 0048, 0049, 0053.
+`ensayo-licencia-demo.txt`, `32-ensayo-camino-b-droplet-24-04.md`,
+`30-mudar-g500-a-droplet-limpio-20261104.md`; ADR 0018, 0028, 0032, 0037, 0048,
+0049, 0053, 0054.
 
 > **Convención.** Lo que va entre `<…>` es un valor que se pone en el momento:
 > `<dominio>`, `<IP>`, `<instancia>`. Este manual no lleva ningún dominio, IP,
@@ -20,12 +23,13 @@ todos incorporados en esta versión).
 > canal privado, nunca dentro de un documento.
 
 > [!warning] Estado honesto del procedimiento
-> Las piezas están probadas por separado: `setup-droplet.sh` en Ubuntu 24.04 (04/11),
-> `provision-instancia.sh` en las altas de septiembre, el arranque en modo
-> automático en la DEMO (06/11). **El recorrido completo de este manual en un
-> droplet 24.04 nuevo no se ha corrido de punta a punta.** Haz la primera alta con
-> una instancia de prueba y anota cualquier diferencia antes de hacerla con el
-> cliente.
+> Los guiones están probados con **arneses de pruebas** que sustituyen `ssh`,
+> `docker`, `psql` y `curl` por dobles (en la máquina de desarrollo no hay
+> Docker): `pruebas-provision.sh`, `pruebas-instalar-hijo.sh`,
+> `pruebas-update.sh` y las pruebas de `scripts/actualizaciones.test.ts`, todas
+> en verde el 04/12. **Ninguno de los dos caminos se ha corrido todavía de punta
+> a punta en un droplet 24.04 nuevo**: es lo primero de §6.0, con su tarjeta. Haz
+> la primera alta con una instancia de prueba antes de hacerla con un cliente.
 
 ---
 
@@ -38,15 +42,20 @@ completa** de SPACE OS en **su propio servidor**, con **su propia base de datos*
 - El trabajo se hace una vez en el **PADRE** (la máquina de AS OOH), se prueba en
   **DEMO** y se publica en el canal **`estable`**. Una instancia de cliente sigue
   **siempre** `estable`.
-- En cada instancia, `update.sh` revisa cada madrugada (**4:17 de la hora del
-  servidor**, que en DigitalOcean es **UTC** salvo que se cambie) si hay versión
-  nueva. Si la hay, respalda la base, aplica migraciones, cambia al contenedor
-  nuevo, comprueba la salud y **vuelve atrás sola** si no responde.
-- **Modo de actualización (ADR 0037).** Una instancia **nace en modo
-  `aprobacion`**: la versión nueva se anuncia en pantalla y espera a que el Dueño
-  la apruebe. El Dueño puede pasarla a `automatica` en **Administración**.
+- **Modo de actualización (ADR 0037 y D1 del ADR 0054).** Una instancia **nace en
+  modo `aprobacion`**: la versión nueva se anuncia en pantalla y espera a que el
+  Dueño la apruebe en **Administración** (o la pase a `automatica`). **La primera
+  instalación no espera**: si no hay nada instalado (ni versión anotada en la base
+  ni contenedor en el servidor), el primer `update.sh` levanta la aplicación solo.
+- Cuando se aplica una versión, `update.sh` respalda la base, aplica migraciones,
+  cambia al contenedor nuevo, comprueba la salud y **vuelve atrás sola** si no
+  responde. La corrida grande es a las **4:17** y hay una comprobación cada 15
+  minutos, **a la hora del servidor**, que el alta fija con `--zona-horaria`
+  (por omisión la del centro de México).
+- **Respaldo diario** a las **3:41**, fuera del droplet, al Spaces del cliente
+  (D6). Lo instala el alta.
 - La instancia **reporta su versión** al panel de flota del PADRE
-  (`<PADRE_URL>/flota/`) si se inscribe (paso 5.12).
+  (`<PADRE_URL>/flota/`) si tiene `FLOTA_REPORTE_URL` y está inscrita (5.12).
 
 ### Qué es «la licencia» en SPACE OS
 
@@ -90,20 +99,21 @@ Cuando la instancia **exige** licencia técnica (`LICENCIA_REQUERIDA=1`):
 | 6 | 🔒 **Vencimiento de la licencia** | `AAAA-MM-DD` | Comercial | Solo camino B. Se cambia emitiendo otra licencia |
 | 7 | **Color (paleta)** | `azul`, `verde`, `morado`, `naranja`, `vino`, `grafito` o `#rrggbb` | Cliente | Por omisión azul. Un color propio debe leerse con texto blanco (4.5:1) |
 | 8 | **Campos ocultos al dar de alta una pantalla** | `ubicacion,imagen,arrendador` | Cliente | Opcional |
-| 9 | **¿Space Eyes (cámaras)?** | sí / no | Comercial | Bandera `--con-eyes` |
-| 10 | **Google OAuth** | Client ID + Secret | Ver decisión D4 | **Obligatorio**: sin Google el alta del Dueño responde 503 |
+| 9 | **¿Space Eyes (cámaras)?** | sí / no | Comercial | Bandera `--con-eyes`. Va por el **mismo** dominio: no hace falta otro nombre |
+| 10 | **Google OAuth** | Client ID + Secret | **AS OOH (D4)** | **Obligatorio**. Uno por instancia; cómo se crea: `docs/runbook-alta-de-owner.md`, «Google» |
 | 11 | **Correo saliente** | Resend o Brevo: clave + remitente de un **dominio verificado** | AS OOH | Sin esto no salen invitaciones, avisos ni recuperación de contraseña |
-| 12 | **Respaldo externo** | DigitalOcean Spaces: llave, secreto, **región**, bucket | Cliente (su cuenta) | Obligatorio en el camino A salvo `--sin-respaldo-remoto` decidido por escrito |
-| 13 | **Correo para Let's Encrypt** | un correo | Ver decisión D2 | Recibe los avisos de caducidad del certificado |
-| 14 | **Zona horaria** | `America/Mexico_City`, … | Cliente | Ver decisión D7 |
-| 15 | **Servidor** | droplet DigitalOcean **Ubuntu 24.04 LTS**, 2 GB RAM o más | Ver decisión D3 | Ver aviso abajo |
-| 16 | Opcionales | Google Maps (servidor), DOOHmain | Cliente | Se pueden poner después |
+| 12 | **Respaldo externo** | DigitalOcean Spaces: llave, secreto, **región**, bucket | Cliente (su cuenta) | Obligatorio en el camino A salvo `--sin-respaldo-remoto` decidido por escrito; en el B, las cuatro juntas o ninguna |
+| 13 | **Correo para Let's Encrypt** | un correo **del cliente** (D2) | Cliente | Recibe los avisos de caducidad del certificado |
+| 14 | **Zona horaria** | IANA: `America/Mexico_City`, `America/Bogota`, … | Cliente (D7) | Bandera `--zona-horaria`. Por omisión `America/Mexico_City` |
+| 15 | **Servidor** | droplet DigitalOcean **Ubuntu 24.04 LTS**, 2 GB RAM o más, **en la cuenta del cliente** (D3) | Cliente | Ver aviso abajo |
+| 16 | **`REGISTRY_TOKEN`** | de **solo lectura**, **uno por cliente** (D5) | AS OOH | Cómo se emite y se revoca: runbook, «El token del registro» |
+| 17 | Opcionales | Google Maps (servidor), DOOHmain | Cliente | Se pueden poner después (Anexo C) |
 
 > [!danger] PostgreSQL tiene que ser 15 o superior → Ubuntu 24.04
-> Hay migraciones que declaran `-- @pg-min: 15`, y el actualizador **se niega a
-> aplicar nada** en una base más vieja. **Ubuntu 22.04 instala PostgreSQL 14;
-> Ubuntu 24.04 instala 16.** Una instancia nacida en 14 no puede tomar ninguna
-> versión hasta migrar el motor.
+> Una migración declara `-- @pg-min: 15` (`20260918_entidad_tenant_compuesto.sql`)
+> y el runner **rechaza la cola entera** en un motor más viejo. **Ubuntu 22.04
+> instala PostgreSQL 14; Ubuntu 24.04 instala 16.** Desde el 04/12 las dos altas
+> lo **comprueban** antes de crear nada y se paran si es 14.
 
 > [!warning] Dominio en Cloudflare: registro `A` en **DNS only** (nube gris)
 > Con el proxy encendido el nombre resuelve a Cloudflare, el certificado falla y
@@ -117,25 +127,29 @@ Cuando la instancia **exige** licencia técnica (`LICENCIA_REQUERIDA=1`):
 |---|---|---|
 | Quién instala | AS OOH, por SSH | El cliente, en su droplet, con un paquete que le damos |
 | Guion | `infra/scripts/provision-instancia.sh` | `infra/scripts/instalar-hijo.sh` |
-| Cuenta de DigitalOcean | La del cliente (con acceso SSH para AS OOH) o la de AS OOH (D3) | **Siempre la del cliente** (ADR 0032) |
+| Cuenta de DigitalOcean | **La del cliente** (D3), con acceso SSH para AS OOH | **La del cliente** (ADR 0032) |
 | Licencia técnica | No (licencia comercial) | **Sí**: se apaga sola |
-| Estado hoy | ✅ **Usable**, con los rodeos que este manual indica | ⛔ **No usable**: ver §6.0 |
+| Estado hoy | ✅ Arreglado y probado con arneses; falta una corrida real (§6.0) | ✅ Arreglado y probado con arneses; **falta una corrida real y el ensayo de la licencia contra DEMO** (§6.0) |
 
-**Recomendación:** camino **A**. Si el contrato exige el apagado automático por
-licencia, primero hay que cerrar los bloqueos de §6.0.
+**Recomendación:** camino **A** mientras no se haya hecho el ensayo de §6.0. Si
+el contrato exige el apagado automático por licencia, el camino B queda listo en
+cuanto se cierren los dos puntos de §6.0.
 
 ---
 
-## 4 · Preparativos de AS OOH (una sola vez por flota)
+## 4 · Preparativos de AS OOH
 
-1. **Registro de imágenes**: `REGISTRY` (`registry.digitalocean.com/<nombre>`) y un
-   `REGISTRY_TOKEN` de **solo lectura** (decisión D5: ¿uno por cliente o uno para
-   toda la flota?).
-2. **Par de llaves de licencia** (hecho el 2026-09-15): la privada cifrada en el
+1. **Registro de imágenes**: `REGISTRY` (`registry.digitalocean.com/<nombre>`) y,
+   **por cada cliente**, un `REGISTRY_TOKEN` de **solo lectura** propio (D5): si
+   un cliente se va, se revoca el suyo y nadie más se entera.
+2. **Cliente OAuth de Google por instancia** (D4), con la pantalla de
+   consentimiento **publicada** («En producción»), para que entre cualquier
+   cuenta de Google.
+3. **Par de llaves de licencia** (hecho el 2026-09-15): la privada cifrada en el
    PADRE (`/etc/space-os/llaves/space-os.key.pem`, permisos 600) y la pública en el
    repositorio (`infra/licencias/space-os.pub`).
-3. **Panel de flota** en el PADRE: `<PADRE_URL>/flota/`.
-4. **Máquina del operador** con el repositorio en `main`, y `bash`, `ssh`,
+4. **Panel de flota** en el PADRE: `<PADRE_URL>/flota/`.
+5. **Máquina del operador** con el repositorio en `main`, y `bash`, `ssh`,
    `openssl`, `sed` y `dig`.
 
 > [!danger] La llave privada de licencias
@@ -147,49 +161,52 @@ licencia, primero hay que cerrar los bloqueos de §6.0.
 
 ## 5 · Camino A — Instancia administrada, paso a paso
 
-**El orden y su porqué:** servidor → base del sistema → aprovisionar → configurar
-la app → primer arranque → **el cliente apunta su DNS** → certificado → Dueño →
-comprobaciones → panel → respaldo diario. El certificado va **después** del DNS
-porque Let's Encrypt pregunta al servidor al que apunta el nombre, y solo permite
-**5 intentos por hora**.
+**El orden y su porqué:** servidor → base del sistema → simular → aprovisionar
+(que ya levanta la aplicación) → configurar la app → **el cliente apunta su DNS** →
+certificado → Dueño → comprobaciones → panel. El certificado va **después** del
+DNS porque Let's Encrypt pregunta al servidor al que apunta el nombre, y solo
+permite **5 intentos por hora**.
 
 Se trabaja en la **máquina del operador**, en la raíz del repositorio, salvo los
 bloques marcados **[SERVIDOR]** (`ssh root@<IP>`) o **[PADRE]**.
 
 ### 5.1 · Crear el servidor
 
-En el panel de DigitalOcean: imagen **Ubuntu 24.04 LTS**, 2 GB RAM o más, región
-cercana al cliente, con la llave SSH del operador. Anota `<IP>`.
+En el panel de DigitalOcean **de la cuenta del cliente** (D3): imagen **Ubuntu
+24.04 LTS**, 2 GB RAM o más, región cercana al cliente, con la llave SSH del
+operador. Anota `<IP>`.
 
-> No uses `provision-instancia.sh --crear-droplet` sin
-> `DO_IMAGEN=ubuntu-24-04-x64`: su imagen por omisión es 22.04 y el propio guion
-> se niega después por PostgreSQL 14.
+> `provision-instancia.sh --crear-droplet` crea el droplet en la cuenta
+> configurada en `doctl`; desde el 04/12 su imagen por omisión es
+> `ubuntu-24-04-x64`. Para la cuenta del cliente, lo normal es crearlo en su
+> panel y usar `--host <IP>`.
 
 ### 5.2 · Base del sistema
 
 ```bash
 scp infra/scripts/setup-droplet.sh root@<IP>:/root/
 ssh root@<IP> 'bash /root/setup-droplet.sh'
-ssh root@<IP> "sudo -u postgres psql -Atc \"select current_setting('server_version_num')::int / 10000\""
 ```
 
-Instala Docker, PostgreSQL, nginx, certbot, s3cmd y el cortafuegos. El último
-comando tiene que decir **16** (al menos 15). Si dice 14, para.
+Instala Docker, PostgreSQL, nginx, certbot, s3cmd y el cortafuegos. La versión de
+PostgreSQL la comprueba el propio aprovisionamiento (5.5): si es menor que 15, se
+para **antes** de crear nada.
 
 ### 5.3 · Variables de entorno (una sola terminal para todo §5)
 
 Los secretos van **en el entorno**, nunca como argumento (quedarían en el
-historial y en `ps`). **Usa la misma terminal hasta terminar §5**: los pasos de
-certificado y de Dueño vuelven a exigir estas variables.
+historial y en `ps`). **Usa la misma terminal hasta terminar §5**: el certificado
+y el Dueño vuelven a exigir las variables de Spaces.
 
 ```bash
 export REGISTRY='<registry>'
-export REGISTRY_TOKEN='<token de solo lectura>'
+export REGISTRY_TOKEN='<token de solo lectura DE ESTE cliente>'
 export SPACES_KEY='<llave Spaces del cliente>'
 export SPACES_SECRET='<secreto>'
 export SPACES_REGION='<región del bucket, p. ej. nyc3>'
 export SPACES_BUCKET='<bucket>'
-export CERTBOT_EMAIL='<correo para Let'"'"'s Encrypt>'
+export CERTBOT_EMAIL='<correo DEL CLIENTE para Let'"'"'s Encrypt>'
+export PADRE_URL='https://<dominio-del-padre>'   # sin barra final: la instancia se reporta sola al panel
 ```
 
 ### 5.4 · Simular
@@ -197,74 +214,78 @@ export CERTBOT_EMAIL='<correo para Let'"'"'s Encrypt>'
 ```bash
 infra/scripts/provision-instancia.sh \
   --host <IP> --dominio <dominio> --instancia <instancia> \
+  [--zona-horaria America/Mexico_City] \
   [--paleta <color>] [--ocultar-campos-pantalla a,b,c] [--con-eyes] \
   --dry-run
 ```
 
 Sin `--confirmar` el guion **nunca** toca nada; cada línea `[SIMULACION]` es lo que
-haría.
-
-> [!warning] Defecto conocido: la simulación se corta en «Base de datos»
-> Sale con código 2 y «no se pudo leer la versión de PostgreSQL». No es un
-> problema del servidor: la comprobación de versión no sabe que está en seco.
-> Revisa lo que salió hasta ahí; la versión ya la comprobaste en 5.2.
+haría. Llega hasta el recuadro final **«APROVISIONAMIENTO HECHO»**; en «Base de
+datos» dice «se comprobaría: PostgreSQL 15 o superior». (Hasta el 04/12 la
+simulación se moría ahí; ya no.)
 
 ### 5.5 · Aprovisionar
 
 El mismo comando de 5.4 con `--confirmar` en lugar de `--dry-run`. Deja:
 
+- La **zona horaria** del sistema (y reinicia `cron`) y `TZ` en `app.env`.
 - Dos roles de PostgreSQL; el de la aplicación es `NOSUPERUSER` y `NOBYPASSRLS`.
 - El esquema y las migraciones.
 - `/etc/space-os/app.env` e `/etc/space-os/instancia.env` (600), con un
-  `BOOTSTRAP_TOKEN` y un `FLOTA_TOKEN` aleatorios propios.
+  `BOOTSTRAP_TOKEN` y un `FLOTA_TOKEN` aleatorios propios, y
+  `FLOTA_REPORTE_URL` si exportaste `PADRE_URL`.
 - nginx en **solo HTTP** (sirve el desafío del certificado).
 - `update.sh` en `/opt/space-os/`, su cron de las 4:17 y una comprobación cada
   15 minutos.
-
-> [!danger] Defecto conocido: al terminar dice «la instancia ya sirve», y NO sirve
-> La base nace en modo `aprobacion` y el primer `update.sh` se queda «esperando
-> aprobación» **sin crear el contenedor** — y no hay Dueño que pueda aprobar.
-> Es normal en este punto: lo resuelve el paso 5.7. (Anotado desde el 05/11, sin
-> arreglar en `update.sh`.)
+- El **respaldo diario**: `respaldo-diario.sh`, `conexion-pg.sh` y su cron de las
+  3:41 (`/etc/cron.d/space-os-respaldo`).
+- **La aplicación levantada.** Es la primera instalación, así que no espera
+  aprobación (D1). El guion dice **«la instancia ya sirve»** solo si
+  `/api/version/` contesta 200 en el propio servidor; si no, escribe un
+  **AVISO** con lo que hay que mirar.
 
 ### 5.6 · Configurar la aplicación [SERVIDOR]
 
-Ahora, **antes del primer arranque**, edita `/etc/space-os/app.env` (el contenedor
-lee este archivo **solo al crearse**):
+El contenedor ya nació (5.5) con el `app.env` de plantilla, **sin Google**. Edita
+`/etc/space-os/app.env`:
 
 | Variable | Valor |
 |---|---|
 | `GOOGLE_OAUTH` | `1` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | credenciales OAuth |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | las del cliente OAuth de esta instancia (D4) |
 | `EMAIL_PROVEEDOR` | `resend` o `brevo` (un valor desconocido **apaga** el correo) |
 | `RESEND_API_KEY` o `BREVO_API_KEY` | la clave del proveedor |
 | `EMAIL_FROM` | remitente de un **dominio verificado** en el proveedor |
 | `NEXT_PUBLIC_RECUPERAR_PASSWORD` | `1` cuando el correo esté verificado (si no, un Dueño que pierda Google no tiene cómo recuperar) |
-| `TZ` | zona horaria del cliente |
 | `GOOGLE_MAPS_SERVIDOR_KEY` | si aplica |
 | `DOOHMAIN_API_KEY` + `DOOHMAIN_PUBLISH_ENABLED=1` | si aplica (con la clave sola no publica) |
 
-`GOOGLE_REDIRECT_URI` ya lo escribe el guion:
-`https://<dominio>/spaces-dooh/api/auth/google/callback/`. **Registra esa misma
-URI** en el cliente OAuth de la consola de Google.
+`GOOGLE_REDIRECT_URI` y `TZ` ya los escribe el guion. **Registra esa URI**,
+`https://<dominio>/spaces-dooh/api/auth/google/callback/`, en el cliente OAuth.
 
-Comprueba que **todavía no hay contenedor** (`docker ps -a | grep space-os` vacío).
-Si lo hubiera, después de editar usa la receta del **Anexo C**.
-
-### 5.7 · Primer arranque [SERVIDOR]
-
-Se pone la instancia en modo automático para que `update.sh` instale la primera
-versión (mismo rodeo que se usó en la DEMO el 06/11). El Dueño podrá volver a
-`aprobacion` desde Administración (decisión D1).
+Y aplícalo — el contenedor lee `app.env` **solo al crearse**:
 
 ```bash
-sudo -u postgres psql -d spaces -c "update actualizaciones_instancia set modo = 'automatica', aprobado_digest = null, actualizado_en = now()"
-/opt/space-os/update.sh --dry-run; echo "dry=$?"; tail -n 4 /var/log/space-os/update.log
-/opt/space-os/update.sh; echo "update=$?"; tail -n 12 /var/log/space-os/update.log
+/opt/space-os/update.sh --recrear; echo "recrear=$?"
 curl -s -o /dev/null -w 'version %{http_code}\n' http://127.0.0.1:3000/spaces-dooh/api/version/
 ```
 
-Esperado: `UPDATE 1`, `dry=0`, `update=0` y `version 200`.
+Esperado `recrear=0` y `version 200`. Con **4**, el `app.env` nuevo no levantó y
+volvió el contenedor de antes (con el `app.env` de antes): corrige y repite. Con
+**5**, ninguno contesta: el mensaje trae el comando para devolver el servicio.
+
+### 5.7 · Comprobar que la aplicación está arriba [SERVIDOR]
+
+```bash
+docker ps --filter name=space-os --format '{{.Names}} {{.Status}}'
+tail -n 12 /var/log/space-os/update.log
+```
+
+Esperado: `space-os Up …`. En el log de la primera corrida aparece
+`primera-instalacion -> se procede`. (La primera versión de este manual traía
+aquí un rodeo por SQL —pasar el modo a `automatica`— que **ya no hace falta y no
+hay que hacer**: la instancia debe quedarse en `aprobacion` para que su Dueño
+decida.)
 
 ### 5.8 · ALTO — el cliente apunta su DNS
 
@@ -275,8 +296,7 @@ A    <dominio>    ->    <IP>          (Cloudflare: DNS only)
 ```
 
 Con Space Eyes **no** hace falta otro nombre: los equipos entran por el mismo
-dominio (si el guion pide `eyes.<dominio>`, ignóralo; el mensaje está pendiente de
-corregir).
+dominio.
 
 Comprueba — **si no devuelve la IP, no sigas**:
 
@@ -288,7 +308,7 @@ dig +short <dominio>
 
 ```bash
 infra/scripts/provision-instancia.sh \
-  --host <IP> --dominio <dominio> --emitir-certificado --confirmar
+  --host <IP> --dominio <dominio> --emitir-certificado [--con-eyes] --confirmar
 ```
 
 Necesita `CERTBOT_EMAIL` y las variables de Spaces de 5.3 (sin ellas sale con 64).
@@ -307,18 +327,16 @@ infra/scripts/provision-instancia.sh \
 ```
 
 Llama a `/api/bootstrap` **desde el propio servidor** (el token no cruza internet).
-Esperado **`bootstrap 201`**. Desde ahí la puerta se cierra sola: 404 para
+Esperado **`bootstrap 201`**; después corre el **primer respaldo diario** (si
+falla, avisa y no deshace nada). Desde ahí la puerta se cierra sola: 404 para
 cualquiera.
 
 | Respuesta | Qué significa |
 |---|---|
 | `000` | La aplicación no está arriba: volver a 5.7 |
 | `404` | Ya hay organización, **o** el token no coincide, **o** demasiados intentos (más de 10 en una hora): la ruta responde lo mismo a propósito |
-| `503` | Falta Google en `app.env`: corregir 5.6 y **recrear** el contenedor (Anexo C) |
+| `503` | Falta Google en `app.env`: corregir 5.6 y `update.sh --recrear` |
 | `400` / `409` | Datos inválidos / correo repetido |
-
-> El guion todavía imprime que el Dueño verá «códigos de recuperación»: **ya no
-> existen** (ADR 0053). Ignora esas líneas.
 
 ### 5.11 · Comprobar el alta
 
@@ -335,8 +353,10 @@ Esperado **`200`**, **`503`** (autoregistro cerrado) y **`401`**. El `401` es el
 
 ### 5.12 · Inscribir la instancia en el panel de flota
 
-`provision-instancia.sh` no la inscribe ni le dice a dónde reportar. Sin esto **no
-aparece** en `<PADRE_URL>/flota/`.
+Con `PADRE_URL` exportado en 5.3, la instancia ya sabe **a dónde** reportar
+(`FLOTA_REPORTE_URL`). Lo que falta es que el panel la **conozca**: sin
+inscribirla, no aparece en `<PADRE_URL>/flota/`. (Si no exportaste `PADRE_URL`,
+el final del aprovisionamiento te dijo cómo escribir `FLOTA_REPORTE_URL` a mano.)
 
 1. **[SERVIDOR]** Lee el token que generó el aprovisionamiento:
    `sed -n 's/^FLOTA_TOKEN=//p' /etc/space-os/app.env`
@@ -353,38 +373,28 @@ import("./inscribir.mjs").then(async ({ inscribir }) => {
 ```
 
    Esperado `{ ok: true }`. El `export` es obligatorio.
-3. **[SERVIDOR]** Para el reporte nocturno de versión, añade a
-   `/etc/space-os/instancia.env`: `FLOTA_REPORTE_URL="<PADRE_URL>/flota/reporte"`.
 
 Cierra el alta: **la fila de la instancia aparece en `<PADRE_URL>/flota/`**.
 
-### 5.13 · Respaldo diario [SERVIDOR]
+### 5.13 · Respaldo diario — comprobarlo [SERVIDOR]
 
-Ningún guion de alta lo instala, y sin él solo hay respaldo cuando llega una
-versión nueva. Desde el repositorio:
-
-```bash
-scp infra/scripts/respaldo-diario.sh infra/scripts/conexion-pg.sh root@<IP>:/root/
-ssh root@<IP> 'install -m 750 /root/respaldo-diario.sh /opt/space-os/ && install -m 750 /root/conexion-pg.sh /opt/space-os/'
-```
-
-Y en el servidor, el cron (3:41 diario):
+Lo instaló el aprovisionamiento (5.5) y su primera corrida fue tras el Dueño
+(5.10). Comprueba:
 
 ```bash
-printf '%s\n' 'SHELL=/bin/bash' 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' \
-  '41 3 * * * root /opt/space-os/respaldo-diario.sh >> /var/log/space-os/cron.log 2>&1' \
-  > /etc/cron.d/space-os-respaldo && chmod 644 /etc/cron.d/space-os-respaldo
-/opt/space-os/respaldo-diario.sh; echo "respaldo=$?"
+cat /etc/cron.d/space-os-respaldo | tail -n 1
+tail -n 20 /var/log/space-os/respaldo-diario.log
 ```
 
-Comprueba que el respaldo aparece en el bucket del cliente.
+y que el respaldo aparece en el bucket del cliente.
 
 ### 5.14 · Entrega al cliente
 
 1. El Dueño entra en `https://<dominio>/spaces-dooh/` **con Google**.
-2. Fija su contraseña en **Configuración** (la necesita para cambios de dinero).
-3. Decide el modo de actualización en **Administración** (`automatica` o
-   `aprobacion`).
+2. Fija su contraseña en **Configuración** (la necesita para cambios de dinero, y
+   con ella también puede entrar, ADR 0053).
+3. Decide el modo de actualización en **Administración** (`aprobacion`, con el
+   que nace, o `automatica`).
 4. Crea a sus usuarios y reparte permisos por módulo.
 5. Carga inventario, arrendadores y contratos. **Esto es lo que más tarda** (días o
    semanas): el software está en pie en una hora; el negocio, no.
@@ -393,20 +403,32 @@ Comprueba que el respaldo aparece en el bucket del cliente.
 
 ## 6 · Camino B — Servidor del cliente con licencia
 
-### 6.0 · ⛔ Bloqueos — resolver ANTES del primer cliente
+### 6.0 · Lo que queda abierto antes del primer cliente
 
-| # | Bloqueo | Evidencia | Efecto |
-|---|---|---|---|
-| B-1 | `instalar-hijo.sh` **solo acepta Ubuntu 22.04** | `instalar-hijo.sh:517-521` | En 22.04 hay PostgreSQL 14 y `20260918_entidad_tenant_compuesto.sql` pide 15: **la instalación muere en las migraciones**. Hoy no termina en ninguna versión de Ubuntu |
-| B-2 | **No crea la organización ni el Dueño** | genera `BOOTSTRAP_TOKEN` (`:727`) sin llamar a `/api/bootstrap`; no tiene `--email`, `--moneda` ni `--idioma` | Nadie puede entrar |
-| B-3 | **No pide Google ni correo** | no toca `GOOGLE_*` ni `EMAIL_*` | El bootstrap daría 503 |
-| B-4 | Nace en modo `aprobacion` | mismo defecto que 5.5 | El primer contenedor no se crea |
-| B-5 | No maneja `SPACES_REGION` | `respaldo.sh` cae a `nyc3` | Con un bucket en otra región el respaldo falla cada noche |
-| B-6 | No instala el respaldo diario | ídem 5.13 | Sin respaldo hasta la siguiente versión |
-| B-7 | **No consta** que se haya corrido el ensayo del apagado por licencia contra DEMO | `ensayo-licencia-demo.txt`; la bóveda lo da «todavía sin correr» | Es la puerta antes de vender esto |
+Los bloqueos B-1 a B-6 de la primera versión de este manual **están cerrados en
+el código** desde el 04/12 (ADR 0054):
 
-Lo que sigue describe el procedimiento **tal como quedará** una vez cerrados B-1 a
-B-7. **No entregar el Anexo B a un cliente antes.**
+| # | Era | Ahora |
+|---|---|---|
+| B-1 | Solo Ubuntu 22.04 (PostgreSQL 14): moría en las migraciones | Exige **24.04** y comprueba **PostgreSQL ≥ 15** antes de crear nada |
+| B-2 | No creaba al Dueño | `--email` obligatorio; **crea la organización y el Dueño al final** (`bootstrap 201`), con `--moneda` e `--idioma` |
+| B-3 | No pedía Google ni correo | Google **obligatorio** por entorno; correo saliente opcional por entorno |
+| B-4 | Nacía en `aprobacion` sin poder instalar | La primera instalación procede sola (D1) |
+| B-5 | Sin `SPACES_REGION` | Entra en el grupo de las cuatro de Spaces |
+| B-6 | Sin respaldo diario | Lo instala, con su cron, y corre el primero |
+
+**Quedan dos, y ninguno es de código:**
+
+1. **El ensayo del apagado por licencia contra DEMO** (`ensayo-licencia-demo.txt`).
+   No consta que se haya corrido (la bóveda lo da «todavía sin correr» al 04/12).
+   Es la puerta antes de vender esto: el interruptor que apaga instancias no se
+   estrena contra un cliente que paga.
+2. **Una corrida real del camino B en un droplet 24.04 desechable**, con todos
+   los pasos del Anexo B. Lo probado hasta hoy es con dobles.
+
+Los dos están escritos, con dónde corre cada bloque, en
+**`docs/evidencias/32-ensayo-camino-b-droplet-24-04.md`**. **No entregar el
+Anexo B a un cliente antes de tener sus capturas.**
 
 ### 6.1 · Registrar la instancia en el panel [PADRE]
 
@@ -437,6 +459,10 @@ sha256sum licencia.json licencia.firma > licencia.sha256
   instalador los compara (así la licencia de un cliente no sirve a otro).
 - Pide la frase de paso de la llave privada, tecleada por quien la custodia.
   Hazlo por **SSH**, no por la consola web de DigitalOcean.
+- Deja **una copia** de `licencia.json` y `licencia.firma` en la carpeta de
+  licencias del panel, bajo `<instancia>/`: toda instancia licenciada la **baja
+  sola** del PADRE (`LICENCIA_DEL_PADRE=1`, ADR 0054), y así las renovaciones
+  llegan sin que el cliente copie nada.
 
 ### 6.3 · Armar el paquete común (uno por versión, igual para todos)
 
@@ -444,7 +470,7 @@ sha256sum licencia.json licencia.firma > licencia.sha256
 D=/tmp/paquete-space-os
 rm -rf "$D"; mkdir -p "$D"/infra/scripts "$D"/infra/env "$D"/infra/nginx/publico \
   "$D"/infra/licencias "$D"/scripts "$D"/infra/eyes
-cp infra/scripts/{instalar-hijo,base-instancia,entorno-instancia,setup-droplet,update,respaldo}.sh "$D"/infra/scripts/
+cp infra/scripts/{instalar-hijo,base-instancia,entorno-instancia,setup-droplet,update,respaldo,respaldo-diario,conexion-pg}.sh "$D"/infra/scripts/
 cp infra/scripts/{eyes-alta,update-eyes}.sh "$D"/infra/scripts/
 cp scripts/migrar.mjs "$D"/scripts/
 cp infra/env/app.env.example infra/env/instancia.env.example "$D"/infra/env/
@@ -457,27 +483,33 @@ tar -C "$D" -czf /tmp/paquete-space-os.tar.gz .
 ```
 
 Comprueba que `infra/licencias/space-os.pub` está en el `.sha256` y que **no** hay
-ningún `.key`, `.pem` ni `licencia.firma`.
+ningún `.key`, `.pem` ni `licencia.firma`. (Que esta lista y la de la tarjeta
+lleven todo lo que el instalador necesita lo comprueba el escenario PAQUETE de
+`pruebas-instalar-hijo.sh`.)
 
 ### 6.4 · Qué se entrega al cliente
 
 1. `paquete-space-os.tar.gz` + `paquete-space-os.sha256` (común).
 2. `licencia.json` + `licencia.firma` + `licencia.sha256` (solo suyos).
-3. **Por otro canal** (nunca junto al paquete): `REGISTRY`, `REGISTRY_TOKEN`,
-   `PADRE_URL` y su `FLOTA_TOKEN`.
-4. El **Anexo B**.
+3. **Por otro canal** (nunca junto al paquete): `REGISTRY`, **su**
+   `REGISTRY_TOKEN` (D5), `PADRE_URL`, su `FLOTA_TOKEN`, y su
+   `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (D4).
+4. Lo que se acordó con él: moneda, idioma, zona horaria, correo del Dueño.
+5. El **Anexo B**.
 
 ### 6.5 · Renovar, suspender y reanudar
 
-- **Renovar:** firmar otra licencia (6.2) con la fecha nueva. El cliente copia
-  `licencia.json` y `licencia.firma` (permisos 644) a `/etc/space-os/licencia/`.
-  Solo las instancias con Space Eyes la bajan solas del PADRE, y para eso hay que
-  dejarla firmada en la carpeta de licencias del PADRE bajo `<instancia>/`.
+- **Renovar:** firmar otra licencia (6.2) con la fecha nueva y dejarla en la
+  carpeta del panel bajo `<instancia>/`: la instancia la baja sola. (O el
+  cliente copia `licencia.json` y `licencia.firma`, permisos 644, a
+  `/etc/space-os/licencia/`.)
 - **Suspensión:** ocurre sola al pasar vencimiento + gracia. No se borra nada.
 - **Reanudar:** con una licencia válida instalada, la siguiente comprobación
   (≤ 15 min) levanta el servicio.
 - **Panel:** **8** = apagada por licencia · **9** = no comprobable (sigue
   sirviendo; revisar `openssl`).
+- **Si el cliente se va:** se revoca **su** `REGISTRY_TOKEN` (deja de recibir
+  versiones; sigue con la que tiene) y su cliente OAuth. Nadie más se entera.
 
 ---
 
@@ -489,8 +521,8 @@ ningún `.key`, `.pem` ni `licencia.firma`.
 | Instalar ya una versión aprobada | `ssh root@<IP> /opt/space-os/update.sh` |
 | Log del actualizador | `/var/log/space-os/update.log` |
 | Log de la aplicación | `docker logs --tail 50 space-os` |
-| Respaldo | Diario (5.13) y antes de cada versión, al Spaces del cliente |
-| Cambiar `app.env` | Editar y recrear el contenedor (Anexo C) |
+| Respaldo | Diario a las 3:41 y antes de cada versión, al Spaces del cliente. Log: `/var/log/space-os/respaldo-diario.log` |
+| Cambiar `app.env` | Editar y `/opt/space-os/update.sh --recrear` (Anexo C) |
 | Incidente / dominio | `docs/runbook-incidente-instancia.md`, `docs/runbook-dominio-https.md` |
 | Soporte | El cliente abre una incidencia **dentro** de su aplicación; AS OOH la ve en el panel |
 
@@ -503,48 +535,52 @@ ningún `.key`, `.pem` ni `licencia.firma`.
 
 | Síntoma | Causa probable | Qué hacer |
 |---|---|---|
-| Simulación sale con 2 en «Base de datos» | Defecto conocido del modo en seco | Ver 5.4 |
-| «la instancia ya sirve» pero `login 502` | Modo `aprobacion`, sin contenedor | Paso 5.7 |
+| «AVISO: update.sh terminó, pero la aplicación NO contesta» al aprovisionar | El contenedor no levantó o no responde | Lo que el aviso manda mirar (`update-publicable.log`, `docker logs`) |
+| `login 502` tras el certificado | El contenedor no está arriba | 5.7 |
 | Certificado o bootstrap salen con 64 | Faltan `CERTBOT_EMAIL` o las variables de Spaces | Repetir 5.3 en la terminal |
 | El certificado falla | DNS aún no apunta, o Cloudflare con proxy | `dig +short <dominio>`. **No reintentes a ciegas**: 5 por hora |
 | `nginx -t` falla tras el certificado | Certificado no emitido pero vhost instalado | Volver al vhost de solo HTTP y repetir 5.9 |
-| `bootstrap 503` | Falta Google | 5.6 + Anexo C |
+| `bootstrap 503` | Falta Google | 5.6 (`update.sh --recrear`) |
 | `bootstrap 404` | Ya hay Dueño, token incorrecto o demasiados intentos | Si ya hay Dueño, es lo correcto; si no, esperar una hora |
-| Una migración pide PostgreSQL 15 | Droplet 22.04 / PG 14 | Reinstalar en 24.04 |
+| El alta se para: «PostgreSQL 14 y hace falta 15» | Droplet 22.04 | Reinstalar en 24.04 |
+| `update.sh --recrear` sale con 4 | El `app.env` editado no levanta; volvió el de antes | Corregir `app.env` y repetir |
 | Código 3: «migración YA APLICADA con otro contenido» | Finales de línea CRLF | **No** usar `--forzar-checksum`; ver `CLAUDE.md` §4 |
 | Instalación a medias | — | Mientras no se haya entregado nada: destruir el droplet y volver a 5.1 |
 
 ---
 
-## 9 · Decisiones pendientes del dueño
+## 9 · Decisiones del dueño
 
-| # | Pregunta |
-|---|---|
-| D1 | ¿Un cliente nuevo nace en `automatica` o en `aprobacion`? ¿Se arregla `update.sh` para que la **primera** instalación no espere aprobación? |
-| D2 | ¿El correo de Let's Encrypt es del cliente o de AS OOH? |
-| D3 | En el camino A, ¿el droplet nace en la cuenta del cliente o en la de AS OOH? |
-| D4 | ¿Quién crea y publica el cliente OAuth de Google de cada instancia? |
-| D5 | ¿Un `REGISTRY_TOKEN` por cliente, o uno para toda la flota (revocarlo corta a todos)? |
-| D6 | ¿El respaldo diario pasa a ser parte del guion de alta? |
-| D7 | ¿Quién decide la zona horaria de un cliente fuera de México? |
-| D8 | ¿Dónde vive la frase de paso de la llave de licencias y su respaldo? |
+Contestadas el **2026-12-04** (ADR 0054), salvo D8:
+
+| # | Pregunta | Respuesta |
+|---|---|---|
+| D1 | ¿Modo de un cliente nuevo? ¿La primera instalación espera? | Nace en **`aprobacion`**; la **primera** instalación procede sola, y después manda la aprobación |
+| D2 | ¿De quién es el correo de Let's Encrypt? | **Del cliente** (`CERTBOT_EMAIL`; `--contacto` en el camino B) |
+| D3 | ¿En qué cuenta de DigitalOcean vive el droplet? | **En la del cliente** |
+| D4 | ¿Quién crea el cliente OAuth de Google? | **AS OOH**; llega al instalador por entorno; una URI por dominio y la pantalla de consentimiento publicada |
+| D5 | ¿Un `REGISTRY_TOKEN` por cliente o uno para todos? | **Uno por cliente**, de solo lectura (emitir y revocar: runbook) |
+| D6 | ¿El respaldo diario es parte del alta? | **Sí**, en los dos guiones |
+| D7 | ¿Quién decide la zona horaria? | **AS OOH, a petición del cliente**: `--zona-horaria <IANA>` (a `TZ` y al sistema) |
+| D8 | ¿Dónde vive la frase de paso de la llave de licencias y su respaldo? | **Abierta** |
 
 ---
 
 ## Anexo A · Lista de verificación del alta (camino A)
 
-- [ ] Datos de §2 confirmados por escrito (moneda, idioma)
-- [ ] Droplet Ubuntu 24.04 · PostgreSQL ≥ 15
-- [ ] Variables de 5.3 en la terminal (incluido `CERTBOT_EMAIL`)
-- [ ] Aprovisionado con `--confirmar`
-- [ ] `app.env` completo · URI registrada en Google
-- [ ] Primer arranque: `version 200`
+- [ ] Datos de §2 confirmados por escrito (moneda, idioma, zona horaria)
+- [ ] Droplet Ubuntu 24.04 en la cuenta del cliente
+- [ ] `REGISTRY_TOKEN` propio del cliente · cliente OAuth propio con su URI
+- [ ] Variables de 5.3 en la terminal (incluidos `CERTBOT_EMAIL` y `PADRE_URL`)
+- [ ] Simulación hasta «APROVISIONAMIENTO HECHO»
+- [ ] Aprovisionado con `--confirmar` · «la instancia ya sirve»
+- [ ] `app.env` completo · `update.sh --recrear` = 0 · `version 200`
 - [ ] DNS apuntado (DNS only) y comprobado con `dig`
 - [ ] Certificado · `login 200`
-- [ ] `bootstrap 201`
+- [ ] `bootstrap 201` · primer respaldo hecho
 - [ ] `200` / `503` / `401`
 - [ ] Inscrita y visible en `<PADRE_URL>/flota/`
-- [ ] Respaldo diario instalado y visto en el bucket
+- [ ] Respaldo diario visto en el bucket
 - [ ] El Dueño entró, fijó contraseña y eligió el modo de actualización
 
 ---
@@ -554,9 +590,10 @@ ningún `.key`, `.pem` ni `licencia.firma`.
 Gracias por elegir SPACE OS. Tu instancia corre en un servidor **tuyo**, en **tu**
 cuenta de DigitalOcean; nosotros no entramos salvo que nos pidas soporte.
 
-**1 · Crea el servidor.** Droplet de DigitalOcean con la imagen y el tamaño que te
-indicamos. Anota su IP. Si vas a usar respaldo en DigitalOcean Spaces, crea el
-bucket en la región que te indicamos.
+**1 · Crea el servidor.** Droplet de DigitalOcean con **Ubuntu 24.04 LTS** (el
+instalador no acepta otra versión) y el tamaño que te indicamos. Anota su IP. Si
+vas a usar respaldo en DigitalOcean Spaces, crea el bucket y anota su región
+(está en su dirección: `<bucket>.<REGION>.digitaloceanspaces.com`).
 
 **2 · Apunta tu DNS.** En tu proveedor: `A  <tu-dominio>  ->  <IP>`. Con Cloudflare,
 proxy **desactivado** (nube gris). Comprueba: `dig +short <tu-dominio>` devuelve tu
@@ -585,17 +622,27 @@ export REGISTRY='<te lo dimos>'
 export REGISTRY_TOKEN='<te lo dimos>'
 export PADRE_URL='<te lo dimos, sin barra final>'
 export FLOTA_TOKEN='<te lo dimos aparte>'
-export SPACES_KEY='<tu llave>' SPACES_SECRET='<tu secreto>' SPACES_BUCKET='<tu bucket>'   # opcional, las tres juntas
+export GOOGLE_CLIENT_ID='<te lo dimos>' GOOGLE_CLIENT_SECRET='<te lo dimos>'
+export SPACES_KEY='<tu llave>' SPACES_SECRET='<tu secreto>' SPACES_BUCKET='<tu bucket>' SPACES_REGION='<su región>'   # opcional, las cuatro juntas
+export EMAIL_PROVEEDOR='resend' RESEND_API_KEY='<tu clave>' EMAIL_FROM='<remitente de tu dominio verificado>'   # opcional
 bash paquete-space-os/infra/scripts/instalar-hijo.sh \
   --instancia <tu-instancia> --dominio <tu-dominio> \
-  --licencia ./licencia --contacto <tu-correo>
+  --licencia ./licencia --contacto <tu-correo> \
+  --email <la-cuenta-de-Google-de-tu-Dueño> \
+  --moneda MXN --idioma es --zona-horaria America/Mexico_City
 ```
+
+`--moneda` e `--idioma` **son para siempre** (la moneda de toda tu instancia y el
+idioma de tus contratos): pon los que acordamos. `--zona-horaria` es la de tu
+oficina.
 
 Debe terminar con **«SIMULACION TERMINADA — NO SE TOCO NADA»** sin errores, y
 `env | grep SPACE_OS_` no debe devolver nada.
 
 **5 · Instala de verdad:** el mismo comando con `--confirmar` al final. Tarda
-varios minutos y debe terminar con `login 200` e **«INSTALACION HECHA»**.
+varios minutos y debe terminar con `login 200`, **`bootstrap 201`** y
+**«INSTALACION HECHA»**. Tu Dueño ya puede entrar en
+`https://<tu-dominio>/spaces-dooh/` con su cuenta de Google.
 
 **6 · Comprueba que la aplicación lee tu licencia:**
 
@@ -607,33 +654,41 @@ Debe mostrar tu instancia, tu dominio y tu vencimiento. Si dice
 `Permission denied`, avísanos.
 
 **7 · Envíanos** la salida de los pasos 4, 5 y 6. Confirmamos que tu instancia
-aparece en nuestro panel y te ayudamos a crear la cuenta del Dueño.
+aparece en nuestro panel.
 
-Cada madrugada, a las 4:17 de la hora de tu servidor (UTC si no la cambiaste), tu
-instancia revisa si hay versión nueva. 30 días antes de que venza tu licencia verás
-un aviso dentro del sistema; si vence, el servicio se suspende con una página que
-lo explica: **tus datos no se tocan**, y vuelve en minutos cuando se instala la
-licencia renovada.
+Desde ahí: tus datos salen del servidor **cada día a las 3:41** (tu hora) a tu
+Spaces; cuando haya una versión nueva, tu Dueño la ve en **Administración** y
+decide instalarla (o que se instalen solas a las 4:17). 30 días antes de que
+venza tu licencia verás un aviso dentro del sistema; si vence, el servicio se
+suspende con una página que lo explica: **tus datos no se tocan**, y vuelve en
+minutos cuando se instala la licencia renovada.
+
+Si cambias algo en `/etc/space-os/app.env`, aplícalo con
+`/opt/space-os/update.sh --recrear` (si no levanta, vuelve solo a como estaba).
 
 ---
 
-## Anexo C · Recrear el contenedor tras cambiar `app.env` [SERVIDOR]
+## Anexo C · Aplicar un cambio de `app.env` [SERVIDOR]
 
-`docker restart` **no** relee `app.env`, y `update.sh` no recrea el contenedor si
-la versión no cambió. Se recrea a mano con la misma imagen y las mismas opciones
-que usa `update.sh`:
+`docker restart` **no** relee `app.env`, y `update.sh` sin banderas no recrea el
+contenedor si la versión no cambió. Desde el 04/12 hay una forma soportada:
 
 ```bash
-. /etc/space-os/instancia.env
-IMG=$(docker inspect --format '{{.Config.Image}}' space-os)
-docker stop space-os && docker rename space-os space-os-antes-env
-docker run --detach --name space-os --restart unless-stopped \
-  --env-file /etc/space-os/app.env $DOCKER_OPCIONES_APP "$IMG"
+/opt/space-os/update.sh --recrear; echo "recrear=$?"
 curl -s -o /dev/null -w 'version %{http_code}\n' http://127.0.0.1:3000/spaces-dooh/api/version/
 ```
 
-Con `version 200`, borra el anterior: `docker rm space-os-antes-env`. Si falla,
-vuelve atrás: `docker rm -f space-os && docker rename space-os-antes-env space-os && docker start space-os`.
+Recrea el contenedor con **la misma imagen** y las mismas opciones que usa
+`update.sh`, sin bajar versión, sin respaldo y sin migraciones. El contenedor de
+antes se aparta (no se borra) y:
 
-> Receta deducida del código (`update.sh`) y del diario del 25/11; confírmala una
-> vez en la DEMO antes de usarla con un cliente.
+| Código | Qué pasó |
+|---|---|
+| `0` | Recreado y contestando 200: ya lee el `app.env` nuevo |
+| `4` | El nuevo no contestó; **volvió el de antes**, con el `app.env` de antes. Corrige y repite |
+| `5` | Ni el nuevo ni el de antes contestan. El mensaje trae el comando para devolver el servicio a mano |
+| `1` | No había contenedor ni versión anotada que recrear, no se pudo apartar el contenedor, o se combinó con `--comprobar` |
+
+Si el contenedor se borró a mano, `--recrear` usa la imagen anotada en
+`/var/lib/space-os/version-actual`. (Probado con el arnés `pruebas-update.sh`,
+E163–E170; no se ha corrido todavía en un servidor: es un bloque de la tarjeta 32.)

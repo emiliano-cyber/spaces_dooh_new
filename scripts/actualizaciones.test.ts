@@ -78,6 +78,115 @@ describe('decidirActualizacion', () => {
 })
 
 // ============================================================================
+//  La PRIMERA instalacion (D1 del dueno, 2026-12-04; ADR 0054).
+// ----------------------------------------------------------------------------
+//  Una instancia nueva nace en modo `aprobacion` (migracion del ADR 0037) y,
+//  hasta hoy, el primer `update.sh` respondia `esperando-aprobacion` SIN crear
+//  el contenedor: no habia aplicacion, ni organizacion, ni Dueno que pudiera
+//  aprobar. Interbloqueo (H1 de la revision del manual, 04/12).
+//
+//  La regla nueva es estrecha a proposito: procede SOLO si no hay NADA
+//  instalado -- ni digest anotado en la base NI contenedor en el anfitrion --.
+//  Las dos mitades hacen falta: la base sola no basta (una instancia que adopto
+//  la tabla puede tenerla en NULL con la aplicacion sirviendo) y el anfitrion
+//  solo tampoco (alguien pudo borrar el contenedor de una instancia que ya
+//  instalo: eso se arregla con `update.sh --recrear`, no saltandose al Dueno).
+// ============================================================================
+describe('decidirActualizacion · primera instalacion', () => {
+  const NUEVA = { ...BASE, corrida: 'programada', digestInstalado: null, hayContenedor: false, hayOrganizacion: false }
+
+  it('sin nada instalado, en modo aprobacion, la primera instalacion procede', () => {
+    expect(decidirActualizacion(NUEVA)).toEqual({ actualizar: true, motivo: 'primera-instalacion' })
+  })
+
+  it('procede en los dos modos, en la corrida programada', () => {
+    for (const modo of ['aprobacion', 'automatica']) {
+      expect(decidirActualizacion({ ...NUEVA, modo }), modo).toEqual({
+        actualizar: true,
+        motivo: 'primera-instalacion',
+      })
+    }
+  })
+
+  it('NEGATIVO: el cron de cada 15 minutos NO hace primeras instalaciones', () => {
+    // H2 de la revision del camino B (04/12): si la primera instalacion
+    // fallara, reintentarla cada cuarto de hora haria pull, respaldo y subida
+    // hasta 96 veces al dia, y ensancharia la ventana de cualquier hueco de la
+    // regla. El instalador llama a `update.sh` sin banderas (= programada), asi
+    // que su primera corrida sigue entrando.
+    expect(decidirActualizacion({ ...NUEVA, corrida: 'comprobar' })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: con alguna organizacion en la base NO es primera instalacion', () => {
+    // H1 de la revision del camino B (04/12): `digest_instalado` en NULL y sin
+    // contenedor tambien lo cumple una instancia CON DATOS -- una que adopto la
+    // tabla, o a la que alguien le borro el contenedor a mano --. Con el cron,
+    // eso instalaba lo que hubiera en el canal sin aprobacion del Dueno. Una
+    // organizacion existente es la prueba de que ya hay Dueno que pueda
+    // aprobar: entonces se le espera.
+    expect(decidirActualizacion({ ...NUEVA, hayOrganizacion: true })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: si no se sabe si hay organizacion, NO procede', () => {
+    // Lo desconocido no actualiza: un update.sh anterior no manda el dato, y
+    // la sonda lo deja sin saber si su rol no atraviesa la RLS (un rol sujeto
+    // a RLS sin contexto de tenant ve CERO organizaciones aunque existan).
+    const { hayOrganizacion: _o, ...sinDato } = NUEVA
+    expect(decidirActualizacion(sinDato)).toEqual({ actualizar: false, motivo: 'esperando-aprobacion' })
+  })
+
+  it('NEGATIVO: con contenedor en el anfitrion NO es primera instalacion aunque la base no anote nada', () => {
+    // La instancia que adopto el ADR 0037 con la aplicacion ya sirviendo
+    // (E148 de pruebas-update.sh): saltarse al Dueno aqui seria abrir justo la
+    // puerta que el ADR cierra.
+    expect(decidirActualizacion({ ...NUEVA, hayContenedor: true })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: con digest anotado NO es primera instalacion aunque falte el contenedor', () => {
+    // Alguien borro el contenedor de una instancia que YA instalo. Eso no
+    // autoriza a instalar una version que el Dueno no aprobo.
+    expect(decidirActualizacion({ ...NUEVA, digestInstalado: 'sha256:viejo' })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: si no se sabe si hay contenedor (update.sh viejo), NO procede', () => {
+    // Lo desconocido no actualiza. Un update.sh anterior a esta regla no pasa
+    // `hayContenedor`, y eso no puede leerse como «no hay».
+    const { hayContenedor: _h, ...sinDato } = NUEVA
+    expect(decidirActualizacion(sinDato)).toEqual({ actualizar: false, motivo: 'esperando-aprobacion' })
+    expect(decidirActualizacion({ ...NUEVA, hayContenedor: undefined })).toEqual({
+      actualizar: false,
+      motivo: 'esperando-aprobacion',
+    })
+  })
+
+  it('NEGATIVO: un modo que no se reconoce tampoco instala la primera vez', () => {
+    expect(decidirActualizacion({ ...NUEVA, modo: 'loquesea' })).toEqual({
+      actualizar: false,
+      motivo: 'modo-desconocido',
+    })
+  })
+
+  it('NEGATIVO: sin nada disponible no hay primera instalacion posible', () => {
+    expect(decidirActualizacion({ ...NUEVA, digestDisponible: null })).toEqual({
+      actualizar: false,
+      motivo: 'sin-disponible',
+    })
+  })
+})
+
+// ============================================================================
 //  Las notas de version que el actualizador anota en `notas_disponibles`.
 // ----------------------------------------------------------------------------
 //  Lo escribe la sonda de estado de `update.sh` (`guion_estado()`), con el

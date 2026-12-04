@@ -1,7 +1,7 @@
 ---
 tipo: arquitectura
 estado: en-curso
-actualizado: 2026-11-04
+actualizado: 2026-12-04
 tags: [instancias, despliegue, padre, demo, flota, costos, plan, licencia]
 archivos:
   - docs/Plan_Instancias_Soberanas_v2.md
@@ -742,6 +742,39 @@ que DEMO viva con una. Guión completo:
 `docs/evidencias/ensayo-licencia-demo.txt` — **todavía sin correr**: un
 interruptor que apaga instancias cuyo primer uso real fuera contra un cliente
 que paga sería la peor forma posible de estrenarlo.
+
+> [!warning] 2026-12-04 · el ensayo contra DEMO SIGUE sin correr
+> Comprobado al poner al día el camino B (ADR 0054): no hay evidencia en
+> `docs/evidencias/` de que `ensayo-licencia-demo.txt` se haya corrido. Es el
+> primer bloque de `docs/evidencias/32-ensayo-camino-b-droplet-24-04.md`, y el
+> manual de instalación (§6.0) lo lista como pendiente.
+
+## 6-bis-2 · El camino B de punta a punta — ADR 0054 (2026-12-04)
+
+La revisión del manual (04/12) midió que el **camino B no terminaba en ningún
+Ubuntu**: `instalar-hijo.sh` exigía 22.04 (PostgreSQL 14, y una migración
+declara `@pg-min: 15`), no creaba al Dueño, y la instancia nacía en modo
+`aprobacion` sin poder instalar nada. Decisiones del dueño, D1–D7:
+
+| | Decisión | Dónde vive |
+|---|---|---|
+| D1 | La primera instalación procede sola; después, aprobación | `scripts/actualizaciones.mjs` (`hayContenedor`) + `update.sh` |
+| D2 | Let's Encrypt con el correo del cliente | `--contacto` / `CERTBOT_EMAIL` |
+| D3 | El droplet, en la cuenta del cliente | runbook y tarjeta |
+| D4 | Google OAuth lo crea AS OOH; llega por entorno | `instalar-hijo.sh` exige `GOOGLE_CLIENT_ID/SECRET`; runbook |
+| D5 | Un `REGISTRY_TOKEN` de solo lectura por cliente | `docs/runbook-alta-de-owner.md` |
+| D6 | Respaldo diario en el alta | `cron_respaldo_diario`, las dos altas — [[respaldo-diario]] |
+| D7 | `--zona-horaria`, a `TZ` y al sistema | `validar_zona_horaria`, las dos altas |
+| D8 | Frase de paso de la llave de licencias | **abierta** |
+
+Además: `instalar-hijo.sh` crea al Dueño al final (`/api/bootstrap/` por
+loopback, 201), escribe `LICENCIA_DEL_PADRE="1"` en toda instancia licenciada,
+y lee `SPACES_REGION`; las dos altas comprueban PostgreSQL ≥ 15 con
+`veredicto_version_pg` (`base-instancia.sh`); y `update.sh --recrear` aplica
+un `app.env` editado ([[actualizaciones-instancia]]). Todo probado con dobles
+—no hay Docker en la máquina de desarrollo—: **falta una corrida real en un
+droplet 24.04** y el ensayo de la licencia, en
+`docs/evidencias/32-ensayo-camino-b-droplet-24-04.md`.
 
 ## 6-ter · Cada instancia elige si toma la version nueva — ADR 0037, en curso
 

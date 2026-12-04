@@ -1,7 +1,7 @@
 ---
 tipo: arquitectura
 estado: verificado
-actualizado: 2026-11-05
+actualizado: 2026-12-04
 tags: [despliegue, entorno, ci, env, instancias]
 archivos:
   - apps/web/lib/test/db-e2e.ts
@@ -2217,6 +2217,17 @@ afirma*—:
 **Verificado:** `bash infra/scripts/pruebas-update.sh` →
 `102 escenarios · 664 comprobaciones · 0 rojas`. Los **dos** mutantes reparados,
 corridos contra el arnés **entero**, **CAZADOS**.
+
+> [!important] 2026-12-04 · ADR 0054 · las altas, puestas al día
+> - Las dos altas piden **Ubuntu 24.04** (`provision-instancia.sh
+>   --crear-droplet` nace en `ubuntu-24-04-x64`; `instalar-hijo.sh` se niega
+>   en otra) y comprueban **PostgreSQL ≥ 15** antes de crear nada.
+> - El primer `update.sh` de una instancia nueva **instala** aunque nazca en
+>   modo `aprobacion` (D1). Detalle en [[actualizaciones-instancia]].
+> - **`update.sh --recrear`** es la forma soportada de aplicar un `app.env`
+>   editado: misma imagen, vuelta atrás si la salud falla. Sustituye al
+>   `docker rm` + `docker run` a mano de las guías anteriores.
+> - Respaldo diario y zona horaria en el alta: [[respaldo-diario]].
 
 ## Producción ya no es un droplet: es una FLOTA
 

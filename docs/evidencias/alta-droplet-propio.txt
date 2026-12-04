@@ -6,6 +6,21 @@
  un directorio de pruebas antes de escribirla asi. El informe de la tarea
  trae la salida de cada uno.
 ================================================================================
+ PUESTA AL DIA 2026-12-04 · ADR 0054 (D1-D7 del dueno)
+   · Ubuntu 24.04 (no 22.04): en 22.04 PostgreSQL es 14 y la instalacion se
+     paraba en las migraciones. El instalador exige 24.04 y PostgreSQL >= 15.
+   · El instalador CREA AL DUENO al final (--email): ya no queda una instancia
+     sin nadie dentro. Para eso necesita Google (GOOGLE_CLIENT_ID/SECRET por
+     entorno), que crea AS OOH (A4).
+   · Un REGISTRY_TOKEN de solo lectura POR CLIENTE (D5): ver
+     docs/runbook-alta-de-owner.md, «El token del registro».
+   · Respaldo diario a las 3:41, zona horaria (--zona-horaria), moneda e
+     idioma de los papeles, SPACES_REGION, y la primera instalacion que no
+     espera aprobacion (D1).
+   · Lo que NO se ha hecho todavia: una corrida real en un droplet 24.04 ni el
+     ensayo de la licencia contra DEMO. Tarjeta del ensayo:
+     docs/evidencias/32-ensayo-camino-b-droplet-24-04.md
+================================================================================
 
 QUE HACE
   Sirve una instancia de SPACE OS DENTRO de un droplet que el cliente crea y
@@ -188,6 +203,10 @@ cp infra/scripts/entorno-instancia.sh "$D"/infra/scripts/
 cp infra/scripts/setup-droplet.sh   "$D"/infra/scripts/
 cp infra/scripts/update.sh          "$D"/infra/scripts/
 cp infra/scripts/respaldo.sh        "$D"/infra/scripts/
+# El respaldo diario (ADR 0054, 04/12): el instalador lo deja en /opt/space-os
+# con su cron. `respaldo-diario.sh` sourcea `conexion-pg.sh` y `respaldo.sh`.
+cp infra/scripts/respaldo-diario.sh "$D"/infra/scripts/
+cp infra/scripts/conexion-pg.sh     "$D"/infra/scripts/
 cp scripts/migrar.mjs               "$D"/scripts/
 cp infra/env/app.env.example        "$D"/infra/env/
 cp infra/env/instancia.env.example  "$D"/infra/env/
@@ -234,6 +253,20 @@ tar -C "$D" -czf /tmp/paquete-space-os.tar.gz .
   3. El `FLOTA_TOKEN_NUEVO` de A1, y el REGISTRY / REGISTRY_TOKEN / PADRE_URL
      que usa en B4 y B6 (por un canal que NO sea el mismo correo que lleva
      el paquete -- un secreto y su paquete no viajan juntos).
+     El REGISTRY_TOKEN es SUYO, de solo lectura, emitido para este cliente
+     (D5, ADR 0054): revocarlo el dia que se vaya no corta a nadie mas.
+     Como se emite y se revoca: docs/runbook-alta-de-owner.md.
+  4. Su `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (D4): el cliente OAuth
+     que AS OOH crea para SU dominio, con la URI
+       https://<su-dominio>/spaces-dooh/api/auth/google/callback/
+     registrada y la pantalla de consentimiento publicada. Mismo canal que
+     el punto 3. Sin ellos el instalador se para antes de tocar nada.
+  5. Lo que hay que preguntarle ANTES, porque el instalador lo fija:
+     · el correo de Google de su Dueno (--email);
+     · moneda (MXN o USD) e idioma de los papeles (es, en, it, pt): PARA
+       SIEMPRE, la base no deja cambiarlos (ADR 0048 y 0049);
+     · su zona horaria si no es la del centro de Mexico (--zona-horaria);
+     · su correo para Let's Encrypt y soporte (--contacto, D2).
 
   El canal de entrega no lo decide esta tarjeta: lo decide Comercial, igual
   que hoy decide como se entrega cualquier otro dato del alta.
@@ -253,7 +286,8 @@ tar -C "$D" -czf /tmp/paquete-space-os.tar.gz .
 --------------------------------------------------------------------------------
  B1 · Crea el droplet, en TU cuenta
 --------------------------------------------------------------------------------
-  Imagen: Ubuntu 22.04 LTS. Tamano: el que recomendamos en tu propuesta
+  Imagen: Ubuntu 24.04 LTS (no otra: el instalador lo comprueba y se para en
+  cualquier otra version). Tamano: el que recomendamos en tu propuesta
   comercial (por trafico esperado; si tienes duda, escribe a quien te vendio
   esto).
 
@@ -355,15 +389,29 @@ export REGISTRY='<el registro que te dimos>'
 export REGISTRY_TOKEN='<el token de solo lectura que te dimos>'
 export PADRE_URL='<la URL que te dimos, sin barra al final>'
 export FLOTA_TOKEN='<el token de tu instancia, que te dimos aparte>'
+export GOOGLE_CLIENT_ID='<el id de Google que te dimos>'
+export GOOGLE_CLIENT_SECRET='<el secreto de Google que te dimos>'
 
   Y si ya tienes tu Spaces (respaldo y registros fuera de este droplet), las
-  tres juntas. Si todavia no lo tienes, omite las tres y sigue -- el
+  CUATRO juntas. Si todavia no lo tienes, omite las cuatro y sigue -- el
   instalador avisa fuerte y continua, pero tu instancia queda SIN respaldo
-  fuera de esta maquina hasta que las agregues:
+  fuera de esta maquina hasta que las agregues. La region es la de tu bucket:
+  se lee en su direccion, `<bucket>.<REGION>.digitaloceanspaces.com`:
 
 export SPACES_KEY='<tu llave de Spaces>'
 export SPACES_SECRET='<tu secreto>'
 export SPACES_BUCKET='<tu bucket>'
+export SPACES_REGION='<la region de tu bucket, p. ej. nyc3>'
+
+  Y, opcional, el correo saliente (invitaciones, avisos y «olvide mi
+  contrasena»). Con Resend, o cambia las dos primeras por
+  `EMAIL_PROVEEDOR=brevo` y `BREVO_API_KEY`. El remitente tiene que ser de un
+  dominio que verificaste en ese proveedor. Sin estas, la instancia funciona
+  pero no manda correos:
+
+export EMAIL_PROVEEDOR='resend'
+export RESEND_API_KEY='<tu clave de Resend>'
+export EMAIL_FROM='SPACE OS <avisos@tu-dominio>'
 
   Ahora si, el instalador. Fijate en que NINGUN valor secreto aparece en esta
   linea: por argumento va solo lo que identifica a tu instancia, y eso ya es
@@ -373,7 +421,15 @@ bash paquete-space-os/infra/scripts/instalar-hijo.sh \
   --instancia <tu-nombre-de-instancia> \
   --dominio <tu-dominio> \
   --licencia ./licencia \
-  --contacto <tu-correo-de-soporte>
+  --contacto <tu-correo-de-soporte> \
+  --email <la-cuenta-de-Google-de-tu-Dueno> \
+  --moneda MXN --idioma es --zona-horaria America/Mexico_City
+
+  🚦 --moneda e --idioma SON PARA SIEMPRE: la moneda de toda tu instancia y
+     el idioma de tus contratos y papeles. No se pueden cambiar despues.
+     Pon los que te confirmamos (MXN o USD; es, en, it o pt). --zona-horaria
+     es la de tu oficina (p. ej. America/Bogota); de ella dependen las horas
+     del respaldo y de la actualizacion nocturna.
 
   🚦 Y NO TENGAS OTRAS VARIABLES NUESTRAS PUESTAS EN ESTA SESION.
      `SPACE_OS_LICENCIA_PUB` y `SPACE_OS_BASE_INSTANCIA_SH` son costuras de
@@ -431,17 +487,35 @@ bash paquete-space-os/infra/scripts/instalar-hijo.sh \
   --dominio <tu-dominio> \
   --licencia ./licencia \
   --contacto <tu-correo-de-soporte> \
+  --email <la-cuenta-de-Google-de-tu-Dueno> \
+  --moneda MXN --idioma es --zona-horaria America/Mexico_City \
   --confirmar
 
-  ESPERADO al final: `login 200` y el banner "INSTALACION HECHA". Si se
+  ESPERADO al final: `login 200`, `bootstrap 201` (tu organizacion y tu
+  Dueno ya existen: entra en https://<tu-dominio>/spaces-dooh/login/ con
+  esa cuenta de Google) y el banner "INSTALACION HECHA". Si se
   detiene antes con un error, el mensaje dice que revisar -- si no sabes que
   hacer con el, escribenos con el texto completo. El instalador PARA en el
   primer paso que de verdad falle (no sigue adelante fingiendo que todo esta
   bien), asi que el ultimo mensaje en pantalla es el que importa.
 
-  A partir de aqui tu instancia se actualiza SOLA, todas las noches a las
-  4:17 (tu hora del servidor), y se apaga sola -- con una pagina explicando
-  por que, no un error generico -- si tu licencia vence.
+  A partir de aqui:
+  · tus datos salen de este droplet TODOS LOS DIAS a las 3:41 (respaldo
+    diario a tu Spaces), a la hora de --zona-horaria;
+  · cuando haya una version nueva, tu Dueno la ve en Administracion ->
+    Actualizaciones y decide si la instala (o elige que se instalen solas a
+    las 4:17). La PRIMERA instalacion no espera a nadie: ya la hizo B6;
+  · y se apaga sola -- con una pagina explicando por que, no un error
+    generico -- si tu licencia vence.
+
+  Si mas adelante cambias algo en /etc/space-os/app.env (por ejemplo, para
+  encender el correo), no basta con guardar el archivo: la aplicacion lo lee
+  al arrancar su contenedor. Aplicalo con
+
+/opt/space-os/update.sh --recrear
+
+  que vuelve a crear el contenedor con la misma version y, si no contesta,
+  vuelve solo al de antes.
 
 --------------------------------------------------------------------------------
  B7 · 🚦 GATE · la aplicacion PUEDE LEER tu licencia (el aviso antes del corte)

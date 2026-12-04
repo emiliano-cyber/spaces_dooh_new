@@ -145,6 +145,14 @@ case "$sub" in
         # igual que la huella. Se distingue por el `--env` que solo ella lleva
         # -- no por el CONTENIDO del guion, que este doble no mira.
         cat >/dev/null
+        # Lo que la sonda RECIBE sobre el contenedor del anfitrion (D1, ADR
+        # 0054): solo si viaja con `--env` -- igual que DATABASE_URL, un valor
+        # exportado que no se pasa al contenedor no llega a `node`, y el doble
+        # no puede fingir que si.
+        case "$todo" in
+          *"--env SPACE_OS_HAY_CONTENEDOR"*) printf '%s\n' "${SPACE_OS_HAY_CONTENEDOR-<NO-EXPORTADA>}" >>"$REG_HAY_CONTENEDOR" ;;
+          *) printf '<SIN-ENV>\n' >>"$REG_HAY_CONTENEDOR" ;;
+        esac
         if [ -z "${DATABASE_URL:-}" ]; then
           echo 'estado: no se pudo conectar (falta DATABASE_URL)'
           exit 9
@@ -564,6 +572,8 @@ preparar() {
   # la huella, para que llamarla no corra la numeracion de D_HUELLA_1/2/3 que
   # ya usan ~130 escenarios.
   export REG_ESTADO_N="$RAIZ_TMP/estado.n"
+  # Que le dijo update.sh a la sonda sobre el contenedor del anfitrion (D1).
+  export REG_HAY_CONTENEDOR="$RAIZ_TMP/hay-contenedor.txt"
   export REG_CURL_N="$RAIZ_TMP/curl.n"
   export REG_PULL_N="$RAIZ_TMP/pull.n"
   export REG_S3ENV="$RAIZ_TMP/s3env.txt"
@@ -586,7 +596,7 @@ preparar() {
   # entorno porque los dobles son procesos aparte: uno no puede cambiarle el
   # entorno al otro.
   export REG_PARADO="$RAIZ_TMP/contenedor-parado"
-  : >"$REG_LLAMADAS"; : >"$REG_DBURL"; : >"$REG_PGENV"; : >"$REG_S3ENV"; : >"$REG_S3_SUBIDO"
+  : >"$REG_LLAMADAS"; : >"$REG_DBURL"; : >"$REG_PGENV"; : >"$REG_HAY_CONTENEDOR"; : >"$REG_S3ENV"; : >"$REG_S3_SUBIDO"
   : >"$REG_FLOTA_POST"; : >"$REG_ENLACES"; rm -f "$REG_PARADO"
   montar_dobles
 
@@ -3609,6 +3619,144 @@ licencia_en_el_padre demo '["space-eyes"]' "$(date -u -d '+60 days' +%F)"
 correr
 log_dice 'licencia del padre: instalada la nueva'
 log_dice 'licencia: sana'
+limpiar
+
+# ─── D1 · la PRIMERA instalacion no espera aprobacion (ADR 0054) ──────────
+#  La regla vive en `decidirActualizacion()` (con sus pruebas en
+#  `scripts/actualizaciones.test.ts`); lo que este arnes puede y tiene que
+#  ver es la MITAD que solo sabe el anfitrion: si hay contenedor. Sin ese dato
+#  la sonda no puede distinguir «instancia nueva» de «instancia que adopto la
+#  tabla con la aplicacion sirviendo», y la funcion -- con razon -- no
+#  procede. O sea: si `update.sh` no lo manda, el interbloqueo de H1 sigue
+#  ahi aunque la funcion este bien.
+hay_contenedor_fue() {
+  if grep -qxF -- "$1" "$REG_HAY_CONTENEDOR" 2>/dev/null; then bien
+  else mal "la sonda no recibio SPACE_OS_HAY_CONTENEDOR=$1 (recibio: $(tr '\n' ' ' <"$REG_HAY_CONTENEDOR" 2>/dev/null))"; fi
+}
+
+# E161 · Instancia recien dada de alta: sin contenedor, la base en
+#        `aprobacion` sin nada anotado. La sonda tiene que recibir `0`, y con la
+#        decision `primera-instalacion` el update sigue hasta levantar el
+#        contenedor -- que es lo que ningun alta conseguia hasta hoy.
+preparar 'E161 sin contenedor la sonda recibe HAY_CONTENEDOR=0 y la primera instalacion levanta la app'
+export D_ID_CONTENEDOR=''
+export D_ESTADO_1='aprobacion - -'
+export D_DECISION_1='si primera-instalacion'
+correr
+codigo_es 0
+hay_contenedor_fue 0
+log_dice 'primera-instalacion -> se procede'
+hubo '--detach'
+log_dice 'OK: v0.4.2 sirviendo'
+limpiar
+
+# E162 · …y con contenedor, `1`. Es la mitad que impide que una instancia que
+#        ya sirve se salte al Dueno: si esto mandara 0, la funcion veria «nada
+#        instalado» en toda instancia que adopto la tabla con NULL (E148).
+preparar 'E162 con contenedor la sonda recibe HAY_CONTENEDOR=1'
+export D_ESTADO_1='aprobacion - -'
+export D_DECISION_1='no esperando-aprobacion'
+correr --comprobar
+codigo_es 0
+hay_contenedor_fue 1
+no_hubo '--detach'
+limpiar
+
+# ─── --recrear (ADR 0054, 2026-12-04) ──────────────────────────────────────
+#  Un contenedor lee su `--env-file` AL CREARSE: editar `app.env` no cambia
+#  nada hasta recrearlo, y hasta hoy no habia forma soportada de hacerlo -- el
+#  manual mandaba a un `docker rm` + `docker run` a mano, sin vuelta atras
+#  (H8 de la revision del 04/12). Lo que estos escenarios fijan: la MISMA
+#  imagen, nada de pull ni de base, y si la salud falla, el contenedor de antes
+#  vuelve a servir.
+
+# E163 · el camino bueno.
+preparar 'E163 --recrear levanta la MISMA imagen con el app.env de hoy, sin pull ni base'
+correr --recrear
+codigo_es 0
+hubo 'docker stop space-os'
+hubo 'docker rename space-os space-os-anterior'
+hubo_regex '^docker run --detach --name space-os --restart unless-stopped --env-file [^ ]*app\.env .*sha256:vieja$'
+no_hubo 'docker pull'
+no_hubo 'scripts/migrar.mjs'
+no_hubo 'pg_dump'
+hubo 'docker rm -f space-os-anterior'
+log_dice 'OK: recreado space-os'
+limpiar
+
+# E164 · la salud falla y la vuelta atras SALE BIEN: codigo 4, como un update.
+preparar 'E164 --recrear con la salud en rojo devuelve el contenedor de antes (codigo 4)'
+export C_CODIGOS='500 500 200'
+# Explicito y no por omision: un escenario de mas arriba exporta
+# D_NUEVO_ID='deadbeef1234' y `preparar` no lo limpia, asi que en la corrida
+# entera el doble devolvia ESE id y E164 salia rojo, mientras que solo salia
+# verde. El id que se espera borrar se fija aqui, donde se afirma.
+export D_NUEVO_ID='c0ntened0rnuev0'
+correr --recrear
+codigo_es 4
+hubo 'docker rm -f c0ntened0rnuev0'
+hubo 'docker rename space-os-anterior space-os'
+hubo 'docker start space-os'
+antes_que 'docker rm -f c0ntened0rnuev0' 'docker rename space-os-anterior space-os'
+log_dice 'NO esta en uso'
+limpiar
+
+# E165 · y si tampoco el de antes contesta, 5: no se afirma un servicio que no hay.
+preparar 'E165 --recrear sin salud ni antes ni despues sale 5 y da el comando de rescate'
+export C_CODIGOS='500'
+correr --recrear
+codigo_es 5
+log_dice 'docker rename space-os-anterior space-os && docker start space-os'
+limpiar
+
+# E166 · sin contenedor y sin version anotada no hay nada que recrear.
+preparar 'E166 --recrear sin contenedor ni version-actual se para sin tocar nada'
+export D_ID_CONTENEDOR=''
+correr --recrear
+codigo_es 1
+no_hubo '--detach'
+no_hubo 'docker stop'
+limpiar
+
+# E167 · sin contenedor PERO con la version anotada: se recrea esa imagen. Es
+#        el caso de un contenedor borrado a mano -- ahi el update normal en
+#        modo `aprobacion` esperaria (hay digest en la base), y --recrear es la
+#        salida.
+preparar 'E167 --recrear sin contenedor usa la imagen de version-actual'
+export D_ID_CONTENEDOR=''
+mkdir -p "$SPACE_OS_DIR_ESTADO"
+printf 'id=sha256:guardada\ndigest=reg/space-os@sha256:viejo\nversion=v0.4.1\n' >"$SPACE_OS_DIR_ESTADO/version-actual"
+correr --recrear
+codigo_es 0
+hubo_regex '^docker run --detach --name space-os .*sha256:guardada$'
+no_hubo 'docker stop'
+limpiar
+
+# E168 · --dry-run lo cuenta y no toca nada.
+preparar 'E168 --recrear --dry-run no para ni crea nada'
+correr --recrear --dry-run
+codigo_es 0
+log_dice 'recrearia space-os'
+no_hubo 'docker stop'
+no_hubo '--detach'
+limpiar
+
+# E169 · --recrear y --comprobar no van juntas: una corrida cada 15 minutos que
+#        recreara el contenedor seria un corte de servicio cada 15 minutos.
+preparar 'E169 --recrear --comprobar se rechaza'
+correr --recrear --comprobar
+codigo_es 1
+no_hubo '--detach'
+limpiar
+
+# E170 · el rename falla: se arranca el de antes tal cual y se dice.
+preparar 'E170 --recrear sin poder apartar el contenedor lo vuelve a arrancar y sale 1'
+export D_RENAME_FALLA=1
+correr --recrear
+codigo_es 1
+hubo 'docker start space-os'
+no_hubo '--detach'
+log_dice 'SIN leer el app.env nuevo'
 limpiar
 
 printf '\n%s escenarios · %s comprobaciones · %s rojas\n' "$ESCENARIOS" "$COMPROBACIONES" "$FALLOS"

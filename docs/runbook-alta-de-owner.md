@@ -33,24 +33,111 @@ Este documento explica **cuándo** se corre cada modo y **qué hay que tener ant
 | 2 | **El correo del Dueño** — su identidad para entrar y su única vía de recuperación | El owner |
 | 3 | **Un servidor**: uno que ya exista (`--host`) o crearlo (`--crear-droplet`) | Ver «la decisión pendiente» |
 | 4 | **Acceso `ssh` como root** a ese servidor desde tu máquina | Infra |
-| 5 | El nombre del **registry** de imágenes | 🔴 **SIN DECIDIR — TH-P4** |
+| 5 | El **registry** de imágenes y un **`REGISTRY_TOKEN` de solo lectura propio de este cliente** | AS OOH — ver «El token del registro» abajo (D5) |
+| 6 | El **cliente OAuth de Google** de esta instancia: `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` | AS OOH — ver «Google» abajo (D4) |
+| 7 | **`CERTBOT_EMAIL`**: el correo **del cliente** para Let's Encrypt | El owner (D2) |
+| 8 | La **zona horaria** del cliente, si no es la del centro de México | El owner (D7) |
 
-> [!danger] El alta NO se puede terminar hoy
-> El punto 5 no está decidido. Sin `REGISTRY`, la instancia queda aprovisionada
-> —base, entorno, nginx, actualizador— pero **no hay imagen que instalar**, así
-> que no llega a servir nada. `update.sh` para con un error de configuración,
-> que es exactamente lo que tiene que hacer.
->
-> Los pasos 1 a 6 de abajo son válidos y se pueden ensayar. El 7 espera.
+> [!note] Corregido el 2026-12-04 (ADR 0054): dos avisos de aquí eran historia
+> - «El alta NO se puede terminar hoy, falta el registry»: el registry se decidió
+>   el **31/08** (`docs/evidencias/registry-TH-P4b.txt`).
+> - «En qué cuenta nacen las instancias sigue sin decidirse»: **D3, 04/12** —
+>   el droplet vive **en la cuenta del cliente**. El guion sigue teniendo los dos
+>   modos; el normal es `--host <ip>` sobre el droplet que el cliente creó en su
+>   cuenta. `--crear-droplet` nace en la cuenta configurada en `doctl` y, desde
+>   el 04/12, en **Ubuntu 24.04** por omisión (antes 22.04, con PostgreSQL 14,
+>   y el propio guion se negaba a seguir).
 
-> [!warning] La decisión pendiente sobre el servidor
-> **En qué cuenta de DigitalOcean nacen las instancias sigue sin decidirse**
-> (§8.3 del plan v3). Por eso el script tiene los dos modos y **ninguno por
-> defecto**: hay que elegir en cada corrida, a propósito.
->
-> - `--crear-droplet` — nace en la cuenta de AS OOH ya configurada en `doctl`.
-> - `--host <ip|dns>` — un servidor que ya existe, incluido el caso «la cuenta
->   es del owner», que es el más coherente con la promesa de soberanía.
+## Antes de cualquier alta: lo que decidió el ADR 0054 (2026-12-04)
+
+Vale para los **dos caminos**: este (A, `provision-instancia.sh`) y el del
+droplet propio del cliente (B, `instalar-hijo.sh`, tarjeta
+`docs/evidencias/alta-droplet-propio.txt`).
+
+### Google (D4) — lo crea AS OOH, una vez por instancia
+
+El Dueño entra con Google, y sin el cliente OAuth la instancia **no puede crear
+al Dueño**: `/api/bootstrap` contesta 503, y `instalar-hijo.sh` ni lo intenta
+(se para antes de tocar nada si faltan las dos variables).
+
+En la **Google Cloud Console de AS OOH**:
+
+1. **APIs y servicios → Pantalla de consentimiento de OAuth.** Tipo de usuario
+   **Externo**, y el estado de publicación **«En producción»**, no «Prueba».
+   En «Prueba» solo entran las cuentas apuntadas como usuarios de prueba: el
+   Dueño del cliente vería «acceso bloqueado». La aplicación pide solo
+   `openid email profile` (`apps/web/lib/server/google-oauth.ts`), que no son
+   permisos sensibles, así que publicar no exige la verificación de Google.
+2. **APIs y servicios → Credenciales → Crear credenciales → ID de cliente de
+   OAuth**, tipo **Aplicación web**, con el nombre de la instancia.
+3. **URI de redireccionamiento autorizado**, UNA por dominio, exactamente así
+   (con la barra final: Google compara carácter por carácter y no sigue
+   redirecciones):
+
+   ```
+   https://<dominio>/spaces-dooh/api/auth/google/callback/
+   ```
+
+4. Copia el ID y el secreto y pásalos **por entorno**, nunca como argumento:
+
+   ```bash
+   export GOOGLE_CLIENT_ID='<id>'  GOOGLE_CLIENT_SECRET='<secreto>'
+   ```
+
+   En el camino A van al `app.env` de la instancia (paso 5.5 del manual); en el
+   B los lee `instalar-hijo.sh`, que escribe `GOOGLE_OAUTH=1`, las dos claves y
+   la URI de retorno.
+
+> **Un cliente OAuth por instancia, no uno compartido.** Es la misma lógica que
+> el token del registro (D5): el secreto vive en el droplet del cliente, y si un
+> cliente se va, borrar SU cliente OAuth no toca a nadie más. Con uno compartido
+> habría que rotar el secreto en toda la flota. (Criterio del agente que
+> escribió esto, 04/12; el ADR solo fija que lo crea AS OOH.)
+
+### El token del registro (D5) — uno por cliente, de solo lectura
+
+Con un token compartido, revocar el de un cliente que se va corta las
+actualizaciones de **toda** la flota. Por eso uno por cliente:
+
+- **Emitirlo:** panel de DigitalOcean de la cuenta del registro → **API →
+  Tokens → Generate New Token**. Nombre `registro-<instancia>`, caducidad la que
+  se acuerde con el cliente, y **alcance personalizado (custom scopes) con solo
+  `registry: read`**. Se enseña una vez: va directo al entorno del alta
+  (`export REGISTRY_TOKEN=...`) o, en el camino B, al canal privado por el que
+  se le entrega al cliente. Nunca a un archivo versionado ni a un chat.
+- **Comprobarlo antes de entregarlo**, desde cualquier máquina con Docker:
+  `printf '%s' "$REGISTRY_TOKEN" | docker login <host-del-registro> --username "$REGISTRY_TOKEN" --password-stdin`
+  tiene que entrar, y un `docker push` con él tiene que fallar.
+- **Revocarlo:** el mismo panel → **API → Tokens** → borrar `registro-<instancia>`.
+  Lo que pasa en la instancia: **sigue sirviendo la versión que tiene**, y su
+  siguiente `update.sh` falla en el pull («authentication required»), que es
+  exactamente la señal que debe dar. No se borra nada.
+
+> [!warning] No comprobado desde la máquina de desarrollo
+> El nombre exacto del alcance en el panel de DigitalOcean se escribió el 04/12
+> sin abrir el panel (no se toca ningún servidor ni cuenta desde aquí). La
+> primera vez que se emita uno, confirma que el panel ofrece «registry: read»
+> y anota aquí el nombre literal si es otro.
+
+### Lo demás que fijó el ADR 0054
+
+- **D2 · `CERTBOT_EMAIL` es del cliente**: los avisos de caducidad le llegan a
+  él. En el camino B es `--contacto`.
+- **D6 · El respaldo diario va en el alta.** Las dos altas dejan
+  `respaldo-diario.sh` y su cron (`/etc/cron.d/space-os-respaldo`, 3:41), y
+  tras crear al Dueño corren el primero.
+- **D7 · `--zona-horaria <IANA>`** (por omisión `America/Mexico_City`) en la
+  corrida que aprovisiona: va a `TZ` de `app.env` y a la zona del sistema, para
+  que el respaldo y el update corran de madrugada **del cliente**.
+- **D1 · La primera instalación no espera aprobación.** El primer `update.sh`
+  de una instancia nueva levanta la aplicación aunque nazca en modo
+  `aprobacion`. Después, la aprobación manda.
+- **`PADRE_URL`** (opcional en el camino A): con ella la instancia se reporta
+  sola al panel de flota (`FLOTA_REPORTE_URL`). Sin ella, el final del alta
+  dice cómo inscribirla.
+- **Editar `app.env` después** (encender el correo, cambiar la paleta): no
+  basta con editar. `ssh root@<ip> /opt/space-os/update.sh --recrear` recrea el
+  contenedor con la misma imagen y, si no contesta, vuelve al de antes.
 
 ---
 
@@ -88,8 +175,11 @@ infra/scripts/provision-instancia.sh \
   --host <ip> --dominio <dominio> --instancia <nombre-corto> --dry-run
 ```
 
-Lee la lista entera. Cada línea empieza por `[SIMULACION]` y es literalmente lo
-que se va a ejecutar.
+Lee la lista entera. Las líneas que empiezan por `[SIMULACION]` son
+literalmente lo que se va a ejecutar (los títulos `──` y el recuadro final no
+lo llevan). Hasta el 04/12 la simulación se moría en «Base de datos» («no se
+pudo leer la versión de PostgreSQL»): ya no, ahora dice «se comprobaría» y
+sigue hasta el final.
 
 ## 2 · Aprovisionar
 
@@ -208,9 +298,10 @@ infra/scripts/provision-instancia.sh \
 Llama a `POST /api/bootstrap` **desde el propio servidor, por loopback**: el
 token no cruza internet y funciona aunque el DNS aún no haya propagado del todo.
 
-> [!important] La clave se imprime UNA VEZ
-> No se guarda en ningún sitio. Entrégasela al owner por un canal privado y
-> dile que la cambie al entrar.
+> [!note] Ya no hay clave que entregar (A3.1, 07/09; ADR 0053, 26/11)
+> El Dueño entra con Google con el correo de `--email`. Después puede fijar su
+> propia contraseña en Configuración y entrar también con ella. No hay códigos
+> de recuperación. Tras el 201, el guion corre el primer respaldo diario.
 
 **Después de esto, la puerta se cierra sola.** `/api/bootstrap` responde 404
 desde el momento en que existe una organización, con token o sin él. No hay que
@@ -253,9 +344,10 @@ Esperado: **`401`**.
 |---|---|---|
 | El certificado falla | El DNS no resuelve todavía, o resuelve a otro sitio | `dig +short <dominio>`. **No reintentes a ciegas**: son 5 por hora |
 | `nginx -t` falla tras el paso 5 | El certificado no se emitió pero el vhost ya se instaló | Vuelve al vhost de solo HTTP y repite el paso 5 |
-| `bootstrap` devuelve 404 | Ya existe una organización, o falta el token | Si la instancia ya tiene Dueño, esto es **correcto**: la puerta se cerró sola |
-| `bootstrap` devuelve 429 | Demasiados intentos desde esa IP | Espera. Son 10 por hora |
-| `update.sh` para con error de configuración | Falta `REGISTRY` | Es lo esperado hoy: TH-P4 sin decidir |
+| `bootstrap` devuelve 404 | Ya existe una organización, el token no coincide, falta `BOOTSTRAP_TOKEN`, **o se pasaron los 10 intentos por hora** (el límite también contesta 404, a propósito: nunca sale un 429) | Si la instancia ya tiene Dueño, esto es **correcto**. Si no, espera una hora y mira `docker logs --tail 50 space-os` |
+| `bootstrap` devuelve 503 | La instancia no tiene Google | Pon `GOOGLE_CLIENT_ID`/`SECRET` y `GOOGLE_OAUTH=1` en `app.env` y `update.sh --recrear` |
+| El alta dice «AVISO: update.sh terminó, pero la aplicación NO contesta» | El contenedor no levantó o no responde en `/api/version/` | Lo que el aviso manda mirar, antes del `--bootstrap` |
+| `update.sh` para con error de configuración | Falta `REGISTRY` o `REGISTRY_TOKEN` en `instancia.env` | Repite el alta con las dos en el entorno |
 
 **Vuelta atrás mientras no se haya entregado nada al owner:** destruir el
 droplet. Nada de lo hecho hasta el paso 6 le ha llegado a nadie.

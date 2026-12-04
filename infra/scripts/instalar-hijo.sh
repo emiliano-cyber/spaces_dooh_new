@@ -12,8 +12,24 @@
 #
 #  Uso:
 #    instalar-hijo.sh --instancia <nombre> --dominio <dominio> \
-#        --licencia <dir> --contacto <correo> \
+#        --licencia <dir> --contacto <correo> --email <correo-google-del-dueno> \
+#        [--moneda MXN|USD] [--idioma es|en|it|pt] [--zona-horaria <IANA>] \
 #        [--con-eyes] [--ocultar-campos-pantalla a,b,c] [--paleta <nombre|#rrggbb>] [--confirmar | --dry-run]
+#
+#  Desde el 2026-12-04 (ADR 0054) el alta termina con ALGUIEN DENTRO: crea la
+#  organizacion y su Dueno al final, por loopback, igual que
+#  `provision-instancia.sh --bootstrap`. Antes generaba el token de arranque y
+#  no lo usaba nunca, y la instancia quedaba sin nadie que pudiera entrar.
+#
+#  --email     la cuenta de GOOGLE con la que entra el Dueno. Obligatoria: sin
+#              ella no hay Dueno, y un correo que no es de Google crea una
+#              organizacion a la que no entra nadie.
+#  --moneda    MXN (por omision) o USD. PARA SIEMPRE: la base no deja cambiarla
+#              (ADR 0048).
+#  --idioma    es (por omision), en, it o pt: el idioma del contrato y de los
+#              papeles. PARA SIEMPRE (ADR 0049). No es el de la interfaz.
+#  --zona-horaria  America/Mexico_City por omision. Va a `TZ` de la aplicacion
+#              Y a la del sistema (el cron de las 4:17 es hora local), D7.
 #
 #  --ocultar-campos-pantalla  campos del formulario «Nueva pantalla» que esta
 #              empresa no usa (CAMPOS-PANTALLA, 11/11): ubicacion, imagen,
@@ -25,9 +41,10 @@
 #              (contraste 4.5:1). Queda en `app.env` como `PALETA=`. Sin la
 #              bandera, azul. No se cambia desde la aplicacion.
 #
-#  --con-eyes  la instancia nace con su Space Eye dentro (ADR 0045): las
-#              camaras de esta empresa se dan de alta en eyes.<dominio>. Pide
-#              ese segundo nombre en el DNS, apuntando a esta misma maquina.
+#  --con-eyes  la instancia nace con su Space Eye dentro (ADR 0045). Los
+#              equipos entran por el MISMO dominio (`infra/nginx/space-eyes.conf`):
+#              no hace falta un segundo nombre en el DNS. (Hasta el 04/12 esta
+#              cabecera pedia `eyes.<dominio>`, que el certificado ya no cubre.)
 #
 #  LA REGLA DE QUE VA POR ARGUMENTO Y QUE POR ENTORNO, en una linea: por
 #  argumento, lo que IDENTIFICA a esta instancia (y aparece igual en su
@@ -53,11 +70,24 @@
 #    FLOTA_TOKEN     (obligatoria)  el token opaco con el que ESTA instancia
 #                     se identifica ante el PADRE. Sale de `inscribir.mjs`
 #                     (bloque A1 de la tarjeta).
-#    SPACES_KEY      (las tres juntas o ninguna) las credenciales del Spaces
+#    SPACES_KEY      (las CUATRO juntas o ninguna) las credenciales del Spaces
 #    SPACES_SECRET   del cliente, a donde salen su respaldo y sus registros.
 #    SPACES_BUCKET   El bucket no es un secreto, pero va por el mismo camino
-#                     que sus dos companeras: son un todo-o-nada, y dejar una
-#                     de las tres por otra via es como se olvida.
+#    SPACES_REGION   que sus companeras: son un todo-o-nada, y dejar una de
+#                     ellas por otra via es como se olvida. La REGION es la del
+#                     bucket (`<bucket>.<REGION>.digitaloceanspaces.com`) y no
+#                     tiene valor por omision: `respaldo.sh` cae a `nyc3`, y
+#                     con otra region el respaldo falla cada noche con un `404
+#                     NoSuchBucket` que manda a buscar el error donde no esta.
+#    GOOGLE_CLIENT_ID      (obligatorias, D4) el cliente OAuth de esta
+#    GOOGLE_CLIENT_SECRET  instancia, que crea AS OOH. Sin ellas el alta del
+#                     Dueno responde 503, asi que el instalador se niega ANTES
+#                     de tocar nada. Por entorno y nunca por argumento.
+#    EMAIL_PROVEEDOR  (opcionales, juntas) el correo saliente: `resend` o
+#    RESEND_API_KEY   `brevo`, SU clave y un remitente de un dominio
+#    BREVO_API_KEY    verificado en ese proveedor. Sin ellas se instala igual
+#    EMAIL_FROM       y se avisa: no salen invitaciones ni avisos, y la
+#                     recuperacion de contrasena queda apagada.
 #
 #  HASTA EL 2026-09-11, ESTA CABECERA MENTIA. Decia «nunca argumentos» y tres
 #  lineas mas abajo aceptaba `--flota-token`, `--spaces-key` y
@@ -81,7 +111,7 @@ set -euo pipefail
 # ─── Codigos de salida ──────────────────────────────────────────────────────
 EX_USO=64        # argumentos mal, o un dato de entrada no tiene forma valida
 EX_ENTORNO=1     # falta una herramienta o un archivo que el paquete deberia traer
-EX_ROOT=2        # no es root, o no es Ubuntu 22.04
+EX_ROOT=2        # no es root, o no es Ubuntu 24.04
 EX_LICENCIA=8    # la licencia no verifica (mismo numero que EX_LICENCIA en update.sh)
 EX_FALLA=3       # un paso que se ejecuto de verdad no salio bien
 
@@ -92,6 +122,11 @@ SETUP_DROPLET="$RAIZ/infra/scripts/setup-droplet.sh"
 UPDATE_SH="$RAIZ/infra/scripts/update.sh"
 RESPALDO_SH="$RAIZ/infra/scripts/respaldo.sh"
 MIGRAR_MJS="$RAIZ/scripts/migrar.mjs"
+# El respaldo diario (D6, ADR 0054): `respaldo-diario.sh` sourcea a sus dos
+# vecinos por su propio directorio (`respaldo-diario.sh:167,172`), asi que van
+# los tres juntos a /opt/space-os, al lado de `update.sh`.
+RESPALDO_DIARIO_SH="$RAIZ/infra/scripts/respaldo-diario.sh"
+CONEXION_PG_SH="$RAIZ/infra/scripts/conexion-pg.sh"
 TPL_APP="$RAIZ/infra/env/app.env.example"
 TPL_INST="$RAIZ/infra/env/instancia.env.example"
 TPL_NGINX_NORMAL="$RAIZ/infra/nginx/instancia.conf.tpl"
@@ -119,6 +154,14 @@ CON_EYES=0
 LICENCIA_ORIGEN=""
 CONTACTO=""
 CONFIRMAR=0
+# El Dueno y lo que no se cambia nunca (B-2, ADR 0054). Mismos valores por
+# omision que `provision-instancia.sh`.
+EMAIL_DUENO=""
+MONEDA="MXN"
+IDIOMA="es"
+# D7: la del centro de Mexico por omision, que es la que ya traia la plantilla
+# de `app.env`. La diferencia es que ahora tambien va al SISTEMA.
+ZONA_HORARIA="America/Mexico_City"
 
 # Los secretos y la configuracion de quien instala, por ENTORNO. Ver la regla
 # en la cabecera: aqui solo se recogen, se comprueban mas abajo.
@@ -126,6 +169,16 @@ FLOTA_TOKEN="${FLOTA_TOKEN:-}"
 SPACES_KEY="${SPACES_KEY:-}"
 SPACES_SECRET="${SPACES_SECRET:-}"
 SPACES_BUCKET="${SPACES_BUCKET:-}"
+SPACES_REGION="${SPACES_REGION:-}"
+# D4 · Google, que creamos nosotros. Por entorno: el secreto en argv acabaria en
+# `ps` y en el historial del cliente.
+GOOGLE_CLIENT_ID="${GOOGLE_CLIENT_ID:-}"
+GOOGLE_CLIENT_SECRET="${GOOGLE_CLIENT_SECRET:-}"
+# El correo saliente, opcional y todo-o-nada (ver la validacion mas abajo).
+EMAIL_PROVEEDOR="${EMAIL_PROVEEDOR:-}"
+RESEND_API_KEY="${RESEND_API_KEY:-}"
+BREVO_API_KEY="${BREVO_API_KEY:-}"
+EMAIL_FROM="${EMAIL_FROM:-}"
 
 # Las banderas RETIRADAS. No se ignoran en silencio y no se aceptan «por
 # compatibilidad»: quien las escriba ya dejo el secreto en su historial, asi
@@ -152,6 +205,13 @@ while [[ $# -gt 0 ]]; do
     --dominio)        DOMINIO="${2:-}"; shift 2 ;;
     --licencia)       LICENCIA_ORIGEN="${2:-}"; shift 2 ;;
     --contacto)       CONTACTO="${2:-}"; shift 2 ;;
+    --email)          EMAIL_DUENO="${2:-}"; shift 2 ;;
+    --moneda)         MONEDA="${2:-}"; shift 2 ;;
+    --moneda=*)       MONEDA="${1#--moneda=}"; shift ;;
+    --idioma)         IDIOMA="${2:-}"; shift 2 ;;
+    --idioma=*)       IDIOMA="${1#--idioma=}"; shift ;;
+    --zona-horaria)   ZONA_HORARIA="${2:-}"; shift 2 ;;
+    --zona-horaria=*) ZONA_HORARIA="${1#--zona-horaria=}"; shift ;;
     --flota-token)    bandera_retirada --flota-token FLOTA_TOKEN ;;
     --spaces-key)     bandera_retirada --spaces-key SPACES_KEY ;;
     --spaces-secret)  bandera_retirada --spaces-secret SPACES_SECRET ;;
@@ -247,20 +307,107 @@ elif ! [[ "$CONTACTO" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; the
   echo "instalar-hijo: --contacto '$CONTACTO' no parece un correo." >&2
   exit "$EX_USO"
 fi
-# Las tres llaves de Spaces son un todo-o-nada: una a medias no rompe con un
+# Las llaves de Spaces son un todo-o-nada: una a medias no rompe con un
 # error claro en `s3cmd`, rompe en silencio (sube con una credencial vacia, o
 # ni intenta). Mejor pararse aqui que adivinar cual falta.
+#
+# Y desde el 2026-12-04 son CUATRO (B-5, ADR 0054): la region entra en el
+# grupo. Antes este guion ni la leia, `instancia.env` la dejaba vacia y
+# `respaldo.sh:95` caia a `nyc3`; con un bucket en otra region, el respaldo
+# fallaba cada noche con un `404 NoSuchBucket` que solo decia el log.
 N_SPACES=0
 [[ -n "$SPACES_KEY" ]]    && N_SPACES=$((N_SPACES + 1))
 [[ -n "$SPACES_SECRET" ]] && N_SPACES=$((N_SPACES + 1))
 [[ -n "$SPACES_BUCKET" ]] && N_SPACES=$((N_SPACES + 1))
-if [[ "$N_SPACES" -gt 0 && "$N_SPACES" -lt 3 ]]; then
-  echo "instalar-hijo: SPACES_KEY, SPACES_SECRET y SPACES_BUCKET van juntas o ninguna. No se adivina cual falta." >&2
+[[ -n "$SPACES_REGION" ]] && N_SPACES=$((N_SPACES + 1))
+if [[ "$N_SPACES" -gt 0 && "$N_SPACES" -lt 4 ]]; then
+  echo "instalar-hijo: SPACES_KEY, SPACES_SECRET, SPACES_BUCKET y SPACES_REGION van juntas o ninguna." >&2
+  echo "               No se adivina cual falta. La region es la del BUCKET, y se lee en" >&2
+  echo "               su URL en el panel: <bucket>.<REGION>.digitaloceanspaces.com" >&2
   exit "$EX_USO"
 fi
 [[ -n "$SPACES_KEY" ]]    && validar_valor_seguro "SPACES_KEY" "$SPACES_KEY"
 [[ -n "$SPACES_SECRET" ]] && validar_valor_seguro "SPACES_SECRET" "$SPACES_SECRET"
 [[ -n "$SPACES_BUCKET" ]] && validar_valor_seguro "SPACES_BUCKET" "$SPACES_BUCKET"
+[[ -n "$SPACES_REGION" ]] && validar_valor_seguro "SPACES_REGION" "$SPACES_REGION"
+
+# ─── El Dueno, la moneda y el idioma (B-2, ADR 0054) ────────────────────────
+# Antes de mirar un solo archivo del paquete, como el resto de lo que teclea
+# quien instala. Los mensajes de moneda e idioma son LOS MISMOS que los de
+# `provision-instancia.sh` --pedido del dueno, «para siempre» igual en los dos
+# caminos--; si uno cambia, que cambie el otro.
+[[ -n "$EMAIL_DUENO" ]] || {
+  echo "instalar-hijo: falta --email <correo del Dueno>." >&2
+  echo "               Es la cuenta de GOOGLE con la que va a entrar: sin ella el alta" >&2
+  echo "               no crea a nadie, y una instancia sin Dueno no la abre nadie." >&2
+  exit "$EX_USO"
+}
+[[ "$EMAIL_DUENO" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] || {
+  echo "instalar-hijo: --email '$EMAIL_DUENO' no parece un correo." >&2; exit "$EX_USO"; }
+# Va dentro de un JSON escrito con printf: una comilla o una barra invertida lo
+# romperian. Se rechaza en vez de escapar, mismo criterio que el resto.
+validar_valor_seguro "--email" "$EMAIL_DUENO"
+case "$MONEDA" in
+  MXN|USD) ;;
+  *) echo "instalar-hijo: --moneda '$MONEDA' no vale: tiene que ser MXN o USD (en mayusculas)." >&2
+     echo "               La moneda de una instancia no se puede cambiar despues (ADR 0048)." >&2
+     exit "$EX_USO" ;;
+esac
+case "$IDIOMA" in
+  es|en|it|pt) ;;
+  *) echo "instalar-hijo: --idioma '$IDIOMA' no vale: tiene que ser es, en, it o pt (en minusculas)." >&2
+     echo "               Es el idioma del contrato y de la constancia de firmas, y no se puede cambiar despues (ADR 0049)." >&2
+     exit "$EX_USO" ;;
+esac
+validar_zona_horaria "$ZONA_HORARIA"
+
+# ─── Google (B-3, D4) ───────────────────────────────────────────────────────
+# El Dueno entra SOLO con Google, y `/api/bootstrap` responde 503 si la
+# instancia no lo tiene (`apps/web/app/api/bootstrap/route.ts`): el alta llegaria
+# al final, con la maquina entera montada, para no poder crear a nadie. Se
+# niega aqui, sin haber tocado nada.
+[[ -n "$GOOGLE_CLIENT_ID" && -n "$GOOGLE_CLIENT_SECRET" ]] || {
+  echo "instalar-hijo: faltan GOOGLE_CLIENT_ID y/o GOOGLE_CLIENT_SECRET en el entorno." >&2
+  echo "               El Dueno entra con Google y sin ellas el alta del Dueno responde" >&2
+  echo "               503. Las da AS OOH por un canal privado (no van en el paquete):" >&2
+  echo "" >&2
+  echo "                 export GOOGLE_CLIENT_ID='<te lo dimos>'" >&2
+  echo "                 export GOOGLE_CLIENT_SECRET='<te lo dimos>'" >&2
+  exit "$EX_USO"
+}
+validar_valor_seguro "GOOGLE_CLIENT_ID" "$GOOGLE_CLIENT_ID"
+validar_valor_seguro "GOOGLE_CLIENT_SECRET" "$GOOGLE_CLIENT_SECRET"
+
+# ─── El correo saliente (B-3) ───────────────────────────────────────────────
+# Opcional, pero si se da, completo. `EMAIL_PROVEEDOR` vacio es Resend (lo de
+# siempre en la aplicacion); un valor distinto de `resend`/`brevo` APAGA el
+# correo en vez de caer a Resend (`lib/correo-proveedor.ts`), asi que aqui se
+# para en vez de escribirlo. Cada proveedor lee SU clave: una de Brevo sin
+# `EMAIL_PROVEEDOR=brevo` saldria por Resend sin clave.
+CORREO=0
+if [[ -n "$EMAIL_PROVEEDOR$RESEND_API_KEY$BREVO_API_KEY$EMAIL_FROM" ]]; then
+  case "${EMAIL_PROVEEDOR:-resend}" in
+    resend) CLAVE_CORREO_NOMBRE=RESEND_API_KEY; CLAVE_CORREO="$RESEND_API_KEY" ;;
+    brevo)  CLAVE_CORREO_NOMBRE=BREVO_API_KEY;  CLAVE_CORREO="$BREVO_API_KEY" ;;
+    *) echo "instalar-hijo: EMAIL_PROVEEDOR '$EMAIL_PROVEEDOR' no vale: tiene que ser resend o brevo." >&2
+       echo "               Con otro valor la aplicacion APAGA el correo." >&2
+       exit "$EX_USO" ;;
+  esac
+  [[ -n "$CLAVE_CORREO" ]] || {
+    echo "instalar-hijo: con EMAIL_PROVEEDOR=${EMAIL_PROVEEDOR:-resend} hace falta $CLAVE_CORREO_NOMBRE en el entorno." >&2
+    echo "               (Si tu clave es de Brevo: export EMAIL_PROVEEDOR=brevo.)" >&2
+    exit "$EX_USO"
+  }
+  [[ -n "$EMAIL_FROM" ]] || {
+    echo "instalar-hijo: falta EMAIL_FROM: el remitente, de un dominio VERIFICADO en el proveedor." >&2
+    echo "               Sin el los correos salen de un remitente de ejemplo y el proveedor los rechaza." >&2
+    exit "$EX_USO"
+  }
+  validar_valor_seguro "EMAIL_PROVEEDOR" "$EMAIL_PROVEEDOR"
+  validar_valor_seguro "$CLAVE_CORREO_NOMBRE" "$CLAVE_CORREO"
+  validar_valor_seguro "EMAIL_FROM" "$EMAIL_FROM"
+  CORREO=1
+fi
 
 command -v sed >/dev/null 2>&1 || { echo "instalar-hijo: falta 'sed' en esta maquina" >&2; exit "$EX_ENTORNO"; }
 
@@ -436,6 +583,7 @@ verificar_licencia
 # creados y el entorno a medio escribir, que es el peor sitio para pararse
 # porque parece hecha.
 for t in "$SETUP_DROPLET" "$UPDATE_SH" "$RESPALDO_SH" "$MIGRAR_MJS" \
+         "$RESPALDO_DIARIO_SH" "$CONEXION_PG_SH" \
          "$TPL_APP" "$TPL_INST" "$TPL_NGINX_NORMAL" "$TPL_NGINX_SIN_LICENCIA" \
          "$TPL_LICENCIA_HTML"; do
   [[ -f "$t" ]] || { echo "instalar-hijo: falta $t en este paquete" >&2; exit "$EX_ENTORNO"; }
@@ -504,9 +652,19 @@ if ! [[ "$PADRE_URL" =~ ^https://[a-z0-9.-]+(:[0-9]+)?$ ]]; then
 fi
 validar_valor_seguro "PADRE_URL" "$PADRE_URL"
 
-# ─── Root y Ubuntu 22.04, como setup-droplet.sh ─────────────────────────────
+# ─── Root y Ubuntu 24.04 ────────────────────────────────────────────────────
 # Gateado por --confirmar, igual que todo lo demas: en seco, cualquiera puede
 # leer el plan sin tener que hacerlo desde una maquina que ya es root.
+#
+# HASTA EL 2026-12-04 ESTO EXIGIA 22.04, y con eso el camino B no terminaba en
+# NINGUN Ubuntu (B-1 del manual): 22.04 instala PostgreSQL 14,
+# `20260918_entidad_tenant_compuesto.sql` declara `-- @pg-min: 15`, y el
+# runner rechaza la cola entera -- la instalacion moria en «Esquema y
+# migraciones» con la maquina ya a medias; y en 24.04 este mismo `if` se
+# negaba. 24.04 instala PostgreSQL 16, y `setup-droplet.sh` ya se corrio en
+# 24.04 (la mudanza de g500 del 04/11, guia 30). Ademas de la version de
+# Ubuntu se MIDE el motor, mas abajo, antes de crear roles: un droplet con un
+# Postgres instalado a mano no lo garantiza la etiqueta.
 if [[ "$CONFIRMAR" -eq 1 ]]; then
   if [[ "$EUID" -ne 0 ]]; then
     echo "instalar-hijo: hay que correr esto como root." >&2
@@ -514,15 +672,22 @@ if [[ "$CONFIRMAR" -eq 1 ]]; then
   fi
   # shellcheck disable=SC1091
   . /etc/os-release 2>/dev/null || true
-  if [[ "${VERSION_ID:-}" != "22.04" ]]; then
-    echo "instalar-hijo: esta maquina no es Ubuntu 22.04 (VERSION_ID=${VERSION_ID:-desconocido})." >&2
-    echo "               setup-droplet.sh se escribio para esa version: sus propios" >&2
-    echo "               comentarios documentan fallos medidos contra droplets Ubuntu" >&2
-    echo "               22.04 reales (setup-droplet.sh:27,40,142), no se probo contra otra." >&2
+  if [[ "${VERSION_ID:-}" != "24.04" ]]; then
+    echo "instalar-hijo: esta maquina no es Ubuntu 24.04 (VERSION_ID=${VERSION_ID:-desconocido})." >&2
+    echo "               Hace falta PostgreSQL 15 o superior: Ubuntu 22.04 instala 14, y con" >&2
+    echo "               14 la instalacion moriria en las migraciones. Crea el droplet con" >&2
+    echo "               la imagen Ubuntu 24.04 LTS." >&2
     exit "$EX_ROOT"
   fi
+  # La zona se valido por su forma; que EXISTA lo dice esta maquina, y se
+  # comprueba antes de tocar nada para no descubrirlo con media instalacion.
+  if [[ ! -f "/usr/share/zoneinfo/$ZONA_HORARIA" ]]; then
+    echo "instalar-hijo: --zona-horaria '$ZONA_HORARIA' no existe en esta maquina (/usr/share/zoneinfo)." >&2
+    echo "               Las validas: timedatectl list-timezones" >&2
+    exit "$EX_USO"
+  fi
 else
-  echo "  $DRY_ETIQUETA se comprobaria: EUID=0 (root) y Ubuntu 22.04"
+  echo "  $DRY_ETIQUETA se comprobaria: EUID=0 (root), Ubuntu 24.04 y que exista la zona $ZONA_HORARIA"
 fi
 
 # ============================================================================
@@ -599,6 +764,23 @@ if [[ "$N_SPACES" -eq 0 ]]; then
 AVISO
 fi
 
+if [[ "$CORREO" -eq 0 ]]; then
+  cat <<'AVISO'
+
+  ################################################################
+  #  ⚠️  SIN CORREO SALIENTE                                       #
+  ################################################################
+
+  No estan EMAIL_PROVEEDOR / RESEND_API_KEY o BREVO_API_KEY / EMAIL_FROM
+  en el entorno. La instancia se instala igual y el Dueno entra con
+  Google, pero NO saldran invitaciones, recordatorios ni avisos por
+  correo, y la recuperacion de contrasena queda APAGADA. Se puede
+  poner despues: editar /etc/space-os/app.env y
+  `/opt/space-os/update.sh --recrear`.
+
+AVISO
+fi
+
 if [[ "$CONFIRMAR" -eq 0 ]]; then
   echo ""
   echo "  ############################################################"
@@ -616,6 +798,38 @@ if [[ "$CON_EYES" -eq 1 ]]; then
   for regla in 8554/tcp 8189/udp 3478/tcp 3478/udp 49160:49200/udp; do
     ejecutar ufw allow "$regla"
   done
+fi
+
+# ─── 1b · La zona horaria del SISTEMA (D7) ──────────────────────────────────
+# Despues de `setup-droplet.sh` y antes de escribir el cron: las dos lineas de
+# madrugada (4:17 el update, 3:41 el respaldo) son hora del sistema, y un
+# droplet nace en UTC. `cron` lee la zona AL ARRANCAR, por eso se reinicia.
+paso "Zona horaria del sistema: $ZONA_HORARIA"
+ejecutar timedatectl set-timezone "$ZONA_HORARIA"
+ejecutar systemctl restart cron
+
+# ─── 1c · El motor: PostgreSQL 15 o superior, MEDIDO ───────────────────────
+# Antes de crear roles: descubrirlo despues es media instancia que deshacer a
+# mano. El veredicto es de `base-instancia.sh` (lo comparten los dos caminos);
+# los mensajes son de este guion.
+paso "PostgreSQL 15 o superior"
+if [[ "$CONFIRMAR" -eq 1 ]]; then
+  VERSION_PG="$(sudo -u postgres psql -Atc "select current_setting('server_version_num')" 2>/dev/null || true)"
+  case "$(veredicto_version_pg "$VERSION_PG")" in
+    ok) echo "  PostgreSQL $(( ${VERSION_PG//$'\r'/} / 10000 )): sirve" ;;
+    vieja)
+      echo "instalar-hijo: esta maquina corre PostgreSQL $(( ${VERSION_PG//$'\r'/} / 10000 )) y hace falta $VERSION_MINIMA_PG o superior." >&2
+      echo "               No se creo ni el rol ni la base. Con ese motor la instancia" >&2
+      echo "               moriria en las migraciones. Usa un droplet Ubuntu 24.04 nuevo." >&2
+      exit "$EX_FALLA" ;;
+    *)
+      echo "instalar-hijo: no se pudo leer la version de PostgreSQL (devolvio: '$VERSION_PG')." >&2
+      echo "               Eso NO dice que sea vieja: dice que no se pudo preguntar." >&2
+      echo "               Mira: systemctl status postgresql" >&2
+      exit "$EX_FALLA" ;;
+  esac
+else
+  echo "  $DRY_ETIQUETA se comprobaria: PostgreSQL $VERSION_MINIMA_PG o superior (server_version_num), ANTES de crear roles"
 fi
 
 # ─── 2 · Base de datos: DOS roles ───────────────────────────────────────────
@@ -767,6 +981,7 @@ reescribir_env_sourceado "$TPL_INST" \
   ${SPACES_KEY:+"SPACES_KEY=$SPACES_KEY"} \
   ${SPACES_SECRET:+"SPACES_SECRET=$SPACES_SECRET"} \
   ${SPACES_BUCKET:+"SPACES_BUCKET=$SPACES_BUCKET"} \
+  ${SPACES_REGION:+"SPACES_REGION=$SPACES_REGION"} \
   > "$TMP_INST"
 {
   printf '\n'
@@ -777,9 +992,15 @@ reescribir_env_sourceado "$TPL_INST" \
   printf '# comentada, como documentacion.\n'
   printf 'DOMINIO="%s"\n' "$DOMINIO"
   printf 'LICENCIA_REQUERIDA="1"\n'
-  # Con Space Eyes, la licencia la baja update.sh del padre en cada corrida
-  # (ADR 0041, etapa 4): activar o desactivar el modulo es firmarla alla.
-  if [[ "$CON_EYES" -eq 1 ]]; then printf 'LICENCIA_DEL_PADRE="1"\n'; fi
+  # La licencia la baja update.sh del padre en cada corrida (ADR 0041, etapa
+  # 4). Hasta el 2026-12-04 solo con --con-eyes; desde entonces en TODA
+  # instancia con licencia (ADR 0054), por lo que costaba no hacerlo: sin esto
+  # una RENOVACION solo llegaba si el cliente copiaba los archivos a mano, y la
+  # que no se copiaba apagaba su instancia al pasar la gracia (H14). No empeora
+  # nada: `licencia_del_padre()` solo instala una licencia que valida igual que
+  # la de disco, de ESTA instancia y no mas vieja; si el padre no contesta o no
+  # tiene una, se sigue con la que hay.
+  printf 'LICENCIA_DEL_PADRE="1"\n'
 } >> "$TMP_INST"
 escribir /etc/space-os/instancia.env 600 < "$TMP_INST"
 rm -f "$TMP_INST"
@@ -788,6 +1009,19 @@ PARES_EYES=()
 if [[ "$CON_EYES" -eq 1 ]]; then
   eyes_preparar_credenciales
   mapfile -t PARES_EYES < <(eyes_pares_app)
+fi
+# El correo, solo si vino completo. `NEXT_PUBLIC_RECUPERAR_PASSWORD=1` va con
+# el: la plantilla lo deja en 0 porque sin clave de correo el enlace llevaria a
+# un error, y con correo apagarlo dejaria a un Dueno que pierda Google sin
+# salida (ADR 0053). Sin correo, la plantilla queda como esta (apagado).
+PARES_CORREO=()
+if [[ "$CORREO" -eq 1 ]]; then
+  PARES_CORREO=(
+    "EMAIL_PROVEEDOR=${EMAIL_PROVEEDOR:-resend}"
+    "$CLAVE_CORREO_NOMBRE=$CLAVE_CORREO"
+    "EMAIL_FROM=$EMAIL_FROM"
+    "NEXT_PUBLIC_RECUPERAR_PASSWORD=1"
+  )
 fi
 reescribir_env_docker "$TPL_APP" \
   "${PARES_EYES[@]}" \
@@ -799,7 +1033,19 @@ reescribir_env_docker "$TPL_APP" \
   "CANAL=$CANAL" \
   "PANTALLA_CAMPOS_OCULTOS=$CAMPOS_OCULTOS_APP" \
   "PALETA=$PALETA_APP" \
+  "TZ=$ZONA_HORARIA" \
+  "GOOGLE_OAUTH=1" \
+  "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" \
+  "GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" \
+  "${PARES_CORREO[@]}" \
   | escribir /etc/space-os/app.env 600
+# La URI que hay que registrar en el cliente OAuth de la consola de Google, con
+# la barra final (la aplicacion corre con `trailingSlash: true`; sin ella el
+# codigo de un solo uso se gasta en un 308 y el Dueno vuelve al login sin
+# ningun mensaje). Se dice aqui porque es lo unico de Google que depende de
+# ESTA instalacion.
+echo "  Google: el cliente OAuth tiene que tener registrada esta URI de retorno:"
+echo "    https://$DOMINIO/spaces-dooh/api/auth/google/callback/"
 if [[ "$CON_EYES" -eq 1 ]]; then
   eyes_env "$TPL_EYES" "$INSTANCIA" "$DOMINIO" "${IP_DROPLET:-127.0.0.1}" \
     | escribir /etc/space-os/eyes.env 600
@@ -925,6 +1171,11 @@ if [[ "$CON_EYES" -eq 1 ]]; then
 fi
 escribir /opt/space-os/respaldo.sh 750 < "$RESPALDO_SH"
 escribir /opt/space-os/migrar.mjs 640 < "$MIGRAR_MJS"
+# D6 · el respaldo diario es parte del alta (ADR 0054). Al lado de
+# `respaldo.sh`, que sourcea igual que `update.sh`.
+escribir /opt/space-os/respaldo-diario.sh 750 < "$RESPALDO_DIARIO_SH"
+escribir /opt/space-os/conexion-pg.sh 750 < "$CONEXION_PG_SH"
+cron_respaldo_diario | escribir /etc/cron.d/space-os-respaldo 644
 cat <<'CRON' | escribir /etc/cron.d/space-os-update 644
 # La instancia se actualiza SOLA. Nadie entra por ssh desde fuera a desplegar.
 SHELL=/bin/bash
@@ -960,9 +1211,20 @@ CRON
 # certificado es peor que pararse: el chequeo final fallaria igual, pero tres
 # pasos y varios minutos despues, y por la misma razon que aqui ya se sabia.
 paso "Levantando la aplicacion"
+# «Ya sirve» se COMPRUEBA, no se deduce del codigo de salida: hasta el
+# 2026-12-04 `update.sh` salia con 0 tambien cuando se quedaba «esperando
+# aprobacion» sin crear el contenedor (la instancia nace en modo `aprobacion`),
+# y este guion lo anunciaba como servido. Desde el ADR 0054 la primera
+# instalacion procede sola; esta pregunta a la aplicacion es la red por si un
+# `update.sh` viejo, o cualquier otra cosa, vuelve a salir 0 sin nada arriba.
+aplicacion_responde() {
+  local codigo
+  codigo="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3000/spaces-dooh/api/version/ 2>/dev/null || true)"
+  [[ "$codigo" == 200 ]]
+}
 if [[ "$CONFIRMAR" -eq 1 ]]; then
-  if /opt/space-os/update.sh; then
-    echo "  la instancia ya sirve: no hay que esperar al cron de las 4:17"
+  if /opt/space-os/update.sh && aplicacion_responde; then
+    echo "  la instancia ya sirve (api/version 200): no hay que esperar al cron de las 4:17"
     if [[ "$CON_EYES" -eq 1 ]]; then
       if /opt/space-os/update-eyes.sh; then
         echo "  Space Eyes ya sirve (los equipos entran por $DOMINIO)"
@@ -974,11 +1236,13 @@ if [[ "$CONFIRMAR" -eq 1 ]]; then
     fi
   else
     echo "" >&2
-    echo "instalar-hijo: la primera corrida de update.sh fallo. La maquina quedo con" >&2
-    echo "               Docker, PostgreSQL, la base y el entorno instalados, pero la" >&2
-    echo "               aplicacion NO levanto. No se sigue al certificado sobre una" >&2
+    echo "instalar-hijo: la aplicacion NO quedo levantada tras la primera corrida de" >&2
+    echo "               update.sh. La maquina quedo con Docker, PostgreSQL, la base y el" >&2
+    echo "               entorno instalados. No se sigue al certificado sobre una" >&2
     echo "               aplicacion que no responde. Revisa:" >&2
     echo "                 tail -60 /var/log/space-os/update.log" >&2
+    echo "               Si dice «esperando-aprobacion», el update.sh del paquete es" >&2
+    echo "               anterior al 2026-12-04: pide el paquete al dia." >&2
     exit "$EX_FALLA"
   fi
 else
@@ -1024,6 +1288,81 @@ else
   fi
 fi
 
+# ─── 12 · La organizacion y su Dueno (B-2, ADR 0054) ────────────────────────
+# Lo mismo que `provision-instancia.sh --bootstrap`, pero aqui ya estamos en la
+# maquina: por loopback, sin ssh, y el token no cruza internet ni toca el argv
+# de nadie -- entra a `curl` por su configuracion en la entrada estandar
+# (`-K -`), igual que el token de flota en `update.sh`.
+#
+# Va AL FINAL, con el certificado puesto y `login 200` comprobado: si falla, lo
+# unico que queda pendiente es esto, y el mensaje trae el comando para
+# repetirlo. La puerta de `/api/bootstrap` sigue abierta mientras no se cree
+# nada, asi que repetirlo es seguro.
+paso "La organizacion y su Dueno"
+echo "  La organizacion no lleva contrasena: el Dueno entra con Google."
+echo "    dominio:  https://$DOMINIO/spaces-dooh/login/"
+echo "    correo:   $EMAIL_DUENO   <-- tiene que ser su cuenta de Google"
+echo "    moneda:   $MONEDA   <-- NO se podra cambiar despues (ADR 0048)"
+echo "    idioma de los documentos: $IDIOMA   <-- contrato y constancia; NO se podra cambiar (ADR 0049)"
+CUERPO_BOOT="$(printf '{"organizacion":"%s","nombre":"Dueno","email":"%s","moneda":"%s","idiomaDocumentos":"%s"}' \
+  "$INSTANCIA" "$EMAIL_DUENO" "$MONEDA" "$IDIOMA")"
+URL_BOOT=http://127.0.0.1:3000/spaces-dooh/api/bootstrap/
+if [[ "$CONFIRMAR" -ne 1 ]]; then
+  # Costura de pruebas, la misma de `escribir()`: en seco y solo si se pide,
+  # el cuerpo se guarda para que el arnes lo lea. Nunca con --confirmar.
+  if [[ -n "${SPACE_OS_CAPTURA_DIR:-}" ]]; then
+    printf '%s\n' "$CUERPO_BOOT" > "$SPACE_OS_CAPTURA_DIR/bootstrap-cuerpo.json"
+  fi
+  printf '%s curl -X POST %s (esperando 201)\n' "$DRY_ETIQUETA" "$URL_BOOT"
+else
+  CODIGO_BOOT="$(printf 'header = "x-bootstrap-token: %s"\n' "$BOOTSTRAP_TOKEN" \
+    | curl -s -o /dev/null -w '%{http_code}' --max-time 30 -K - -X POST "$URL_BOOT" \
+        -H 'Content-Type: application/json' --data-binary "$CUERPO_BOOT" 2>/dev/null || true)"
+  echo "bootstrap $CODIGO_BOOT"
+  if [[ "$CODIGO_BOOT" != "201" ]]; then
+    {
+      echo ""
+      echo "instalar-hijo: la organizacion NO se creo (esperado 201, recibido '$CODIGO_BOOT')."
+      echo "               La instancia SI quedo instalada y servida; falta solo esto, y"
+      echo "               NO HAY NINGUNA CUENTA todavia."
+      echo ""
+      case "$CODIGO_BOOT" in
+        000) echo "               '000': nadie contesto en 127.0.0.1:3000. Mira: docker ps; docker logs --tail 50 space-os" ;;
+        404) echo "               '404': o ya existe una organizacion (y esto ya se hizo), o el token no"
+             echo "               coincide, o se pasaron los 10 intentos por hora (el limite tambien"
+             echo "               responde 404, a proposito). Si no hay organizacion, espera una hora." ;;
+        503) echo "               '503': la aplicacion no ve Google. Revisa GOOGLE_* en /etc/space-os/app.env" ;;
+        400|409) echo "               '$CODIGO_BOOT': datos invalidos o correo repetido. Revisa --email." ;;
+        *)   echo "               Mira: docker logs --tail 50 space-os" ;;
+      esac
+      echo ""
+      echo "               Para repetirlo (la puerta sigue abierta, no se creo nada):"
+      echo ""
+      echo "                 printf 'header = \"x-bootstrap-token: %s\"\\n' \"\$(sed -n 's/^BOOTSTRAP_TOKEN=//p' /etc/space-os/app.env)\" \\"
+      echo "                   | curl -s -o /dev/null -w 'bootstrap %{http_code}\\n' -K - -X POST $URL_BOOT \\"
+      echo "                       -H 'Content-Type: application/json' --data-binary '$CUERPO_BOOT'"
+    } >&2
+    exit "$EX_FALLA"
+  fi
+  echo "  La puerta ya se cerro sola: /api/bootstrap responde 404 desde ahora."
+fi
+
+# ─── 13 · El primer respaldo diario (D6) ────────────────────────────────────
+# Despues del Dueno, para que el primer respaldo ya lleve la organizacion, y
+# para comprobar HOY --con alguien delante-- que las credenciales de Spaces
+# suben, en vez de enterarse a las 3:41. No es fatal: la instancia ya sirve, y
+# su log dice por que no subio.
+paso "Primer respaldo diario"
+if [[ "$CONFIRMAR" -eq 1 ]]; then
+  if /opt/space-os/respaldo-diario.sh; then
+    echo "  respaldo diario: hecho (y cada noche a las 3:41, hora $ZONA_HORARIA)"
+  else
+    echo "  aviso: el primer respaldo diario no salio bien (codigo $?): tail -20 /var/log/space-os/respaldo-diario.log" >&2
+  fi
+else
+  printf '%s /opt/space-os/respaldo-diario.sh\n' "$DRY_ETIQUETA"
+fi
+
 # I10: en `--dry-run` este banner tiene que decir que no se hizo nada -- la
 # version anterior decia "INSTALACION HECHA" tambien en seco, contradiciendo
 # el propio aviso de mas arriba ("SIMULACION. No se toca nada."). M6: la URL
@@ -1035,6 +1374,9 @@ if [[ "$CONFIRMAR" -eq 1 ]]; then
 ╔══════════════════════════════════════════════════════════════════════╗
 ║  INSTALACION HECHA                                                    ║
 ╚══════════════════════════════════════════════════════════════════════╝
+
+  El Dueno ya puede entrar CON GOOGLE en https://$DOMINIO/spaces-dooh/
+  con $EMAIL_DUENO. Lo primero: fijar su contrasena en Configuracion.
 
   El gate que cierra el alta no lo comprueba este guion: es que la fila de
   "$INSTANCIA" aparezca en $PADRE_URL/flota/ -- eso es lo que le cuenta a

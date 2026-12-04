@@ -212,6 +212,25 @@ destino_de() {
 
 IP=203.0.113.10          # RFC 5737 — direccion de documentacion, no existe
 DOM=prueba.ejemplo.com   # dominio de prueba, no existe
+CORREO_DUENO=duena@ejemplo.com
+# Las credenciales de Google que el instalador exige desde el 04/12 (D4): las
+# creamos nosotros y entran por ENTORNO. Valores falsos con una marca: un
+# escenario afirma que el secreto NO sale por pantalla.
+GOOGLE_ENV=(GOOGLE_CLIENT_ID=cliente-falso.apps.googleusercontent.com GOOGLE_CLIENT_SECRET=SECRETO-GOOGLE-MARCA)
+# Lo minimo para llegar al final de la simulacion, para los escenarios nuevos.
+BASE_ENV=(REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}")
+
+salida_dice()  { if grep -qF -- "$1" "$SALIDA"; then bien; else mal "la salida no dice: $1 ($(tail -2 "$SALIDA" | tr '\n' ' '))"; fi; }
+salida_calla() { if grep -qF -- "$1" "$SALIDA"; then mal "la salida NO deberia decir: $1"; else bien; fi; }
+nada_escrito() { if [ -z "$(ls -A "$CAPTURA" 2>/dev/null)" ]; then bien; else mal "se llego a escribir algo antes de parar: $(ls "$CAPTURA" | tr '\n' ' ')"; fi; }
+# La linea A aparece en la salida ANTES que la B.
+antes_en_salida() {
+  local a b
+  a="$(grep -nF -- "$1" "$SALIDA" | head -n1 | cut -d: -f1)"
+  b="$(grep -nF -- "$2" "$SALIDA" | head -n1 | cut -d: -f1)"
+  if [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; then bien
+  else mal "'$1' (linea ${a:-ninguna}) no va antes que '$2' (linea ${b:-ninguna})"; fi
+}
 
 # ============================================================================
 #  CONTENIDO · app.env lo lee Docker sin comillas, instancia.env lo sourcea
@@ -232,8 +251,8 @@ DOM=prueba.ejemplo.com   # dominio de prueba, no existe
 escenario 'CONTENIDO · app.env sin comillas, instancia.env con comillas, mismo destino en los dos'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR"
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
 codigo_es 0
 
 # 1 · app.env: Docker no quita comillas, asi que no puede haber ninguna.
@@ -292,8 +311,8 @@ limpiar
 escenario 'CRON · --comprobar se anade JUNTO a la entrada de las 4:17, no en su lugar'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR"
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
 codigo_es 0
 
 # La de siempre sigue exactamente igual.
@@ -338,8 +357,8 @@ fi
 escenario 'PERMISOS · la licencia se instala legible por el contenedor (644); los .env no (600)'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR"
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
 codigo_es 0
 
 # El montaje `-v /etc/space-os/licencia:...:ro` conserva dueno y permisos del
@@ -376,8 +395,8 @@ escenario 'SECRETOS · las cuatro banderas que ponian un valor del cliente en ar
 preparar
 fabricar_licencia p "$DOM"
 for bandera in --flota-token --spaces-key --spaces-secret --spaces-bucket; do
-  correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-    --instancia p --dominio "$DOM" --licencia "$LICDIR" "$bandera" valor-cualquiera
+  correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+    --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" "$bandera" valor-cualquiera
   if [ "$CODIGO" != 64 ]; then
     mal "$bandera no se rechaza (codigo $CODIGO): un secreto en argv queda en el historial del cliente"
   elif ! grep -qF "'$bandera' ya no existe" "$SALIDA"; then
@@ -389,8 +408,8 @@ limpiar
 escenario 'SECRETOS · FLOTA_TOKEN entra por el ENTORNO y llega entero a app.env'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR"
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
 codigo_es 0
 # Que el camino nuevo FUNCIONE, no solo que el viejo este cerrado: sin esto,
 # retirar las banderas podria haber dejado el token vacio y nadie lo veria
@@ -401,8 +420,8 @@ limpiar
 escenario 'SECRETOS · sin FLOTA_TOKEN en el entorno, para y dice donde ponerlo'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR"
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
 codigo_es 64
 if grep -qF 'falta FLOTA_TOKEN en el entorno' "$SALIDA"; then bien
 else mal "no dice que falta FLOTA_TOKEN: $(tail -2 "$SALIDA" | tr '\n' ' ')"; fi
@@ -414,15 +433,15 @@ limpiar
 escenario 'PALETA · sin --paleta, PALETA vacia en app.env; con --paleta vino, vino'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR"
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
 codigo_es 0
 escrito_casa /etc/space-os/app.env '^PALETA=$'
 limpiar
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR" --paleta vino
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --paleta vino
 codigo_es 0
 escrito_casa /etc/space-os/app.env '^PALETA=vino$'
 limpiar
@@ -430,8 +449,8 @@ limpiar
 escenario 'PALETA · un color ilegible para el alta antes de escribir nada'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR" --paleta '#7dd3fc'
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --paleta '#7dd3fc'
 codigo_es 64
 if grep -qF 'hace falta 4.5:1' "$SALIDA"; then bien; else mal "no dice el contraste: $(tail -2 "$SALIDA" | tr '\n' ' ')"; fi
 if [ -f "$(ruta_escrita /etc/space-os/app.env)" ]; then mal 'escribio app.env con una paleta ilegible'; else bien; fi
@@ -448,8 +467,8 @@ limpiar
 escenario 'EYES · --con-eyes: las MISMAS credenciales en app.env y eyes.env, 600, cron, fragmento de nginx y SIN subdominio'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR" --con-eyes
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --con-eyes
 codigo_es 0
 escrito_casa /etc/space-os/app.env '^SPACE_EYE_BASE_URL=http://127\.0\.0\.1:4200$'
 escrito_casa /etc/space-os/app.env '^SPACE_EYE_KEY=se_[0-9a-f]{12}_[A-Za-z0-9_-]{40,}$'
@@ -477,12 +496,16 @@ limpiar
 escenario 'EYES · SIN --con-eyes, el alta es la de siempre: ni eyes.env, ni credenciales, ni segundo nombre'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR"
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
 codigo_es 0
 escrito_casa /etc/space-os/app.env '^SPACE_EYE_KEY=$'
 if [ -f "$(ruta_escrita /etc/space-os/eyes.env)" ]; then mal "sin --con-eyes se escribio eyes.env"; else bien; fi
-if grep -q '^LICENCIA_DEL_PADRE' "$(ruta_escrita /etc/space-os/instancia.env)" 2>/dev/null; then mal "sin --con-eyes se escribio LICENCIA_DEL_PADRE"; else bien; fi
+# Desde el 04/12 la licencia del padre NO depende de Space Eyes: toda
+# instancia con licencia la baja (ADR 0054). Una renovacion firmada en el PADRE
+# llega sola, sin que el cliente copie archivos -- antes solo llegaba asi con
+# --con-eyes, y el resto dependia de una copia a mano (H14 de la revision).
+escrito_casa /etc/space-os/instancia.env '^LICENCIA_DEL_PADRE="1"$'
 if grep -qF -- "eyes.$DOM" "$SALIDA"; then mal "sin --con-eyes aparece eyes.$DOM en lo que se haria"; else bien; fi
 limpiar
 
@@ -510,6 +533,251 @@ limpiar
 #  de su propio directorio) y se exige que cada cosa aparezca en un `cp` de la
 #  tarjeta. Es mecanica a proposito: un archivo nuevo entra en la lista o esto
 #  se pone rojo el mismo dia, no tres despues.
+# ============================================================================
+#  CAMINO B DE PUNTA A PUNTA · lo que faltaba para que la instancia del cliente
+#  termine con alguien dentro (B-1 a B-6 del manual, ADR 0054, 2026-12-04)
+# ============================================================================
+
+# ─── B-1 · Ubuntu 24.04 y PostgreSQL >= 15 ──────────────────────────────────
+#  En 22.04 hay PostgreSQL 14 y `20260918_entidad_tenant_compuesto.sql` pide 15:
+#  la instalacion moria en las migraciones, con la maquina ya a medias. La
+#  comprobacion real solo corre con --confirmar (como root, en el droplet); aqui
+#  se ve el plan, y aparte se prueba el veredicto sobre la version, que es la
+#  parte que decide.
+escenario 'B-1 · el plan pide Ubuntu 24.04 y PostgreSQL 15 o mas, ya no 22.04'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+salida_dice 'Ubuntu 24.04'
+salida_calla 'Ubuntu 22.04'
+salida_dice 'PostgreSQL 15 o superior'
+limpiar
+
+escenario 'B-1 · veredicto_version_pg: 14 es vieja, 16 vale, y lo que no es numero no se adivina'
+# En una sustitucion de orden (subshell) para no ensuciar este arnes con lo que
+# define el archivo; las comprobaciones se hacen FUERA.
+VEREDICTOS="$(
+  . "${SPACE_OS_BASE_INSTANCIA_SH:-$RAIZ/infra/scripts/base-instancia.sh}" 2>/dev/null
+  printf '%s %s %s %s %s' "$(veredicto_version_pg 140024)" "$(veredicto_version_pg 150000)"     "$(veredicto_version_pg 160014)" "$(veredicto_version_pg '')" "$(veredicto_version_pg '[SIMULACION] ssh')"
+)"
+if [ "$VEREDICTOS" = 'vieja ok ok ilegible ilegible' ]; then bien
+else mal "veredictos esperados 'vieja ok ok ilegible ilegible', reales '$VEREDICTOS'"; fi
+
+# ─── B-2 · la organizacion y su Dueno, con moneda e idioma para siempre ─────
+escenario 'B-2 · sin --email se para ANTES de escribir nada: sin Dueno nadie puede entrar'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR"
+codigo_es 64
+salida_dice 'falta --email'
+nada_escrito
+limpiar
+
+escenario 'B-2 · el bootstrap va por loopback, DESPUES de levantar la app, con MXN y es por omision'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+escrito_dice bootstrap-cuerpo.json '"organizacion":"p"'
+escrito_dice bootstrap-cuerpo.json "\"email\":\"$CORREO_DUENO\""
+escrito_dice bootstrap-cuerpo.json '"moneda":"MXN"'
+escrito_dice bootstrap-cuerpo.json '"idiomaDocumentos":"es"'
+salida_dice 'http://127.0.0.1:3000/spaces-dooh/api/bootstrap/ (esperando 201)'
+antes_en_salida '[SIMULACION] /opt/space-os/update.sh' 'api/bootstrap/'
+# Y avisa de lo que no tiene vuelta atras, como provision-instancia.sh.
+salida_dice 'NO se podra cambiar despues (ADR 0048)'
+salida_dice 'NO se podra cambiar (ADR 0049)'
+limpiar
+
+escenario 'B-2 · --moneda USD y --idioma pt viajan en el cuerpo'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --moneda USD --idioma=pt
+codigo_es 0
+escrito_dice bootstrap-cuerpo.json '"moneda":"USD"'
+escrito_dice bootstrap-cuerpo.json '"idiomaDocumentos":"pt"'
+limpiar
+
+escenario 'B-2 · moneda e idioma mal escritos se paran ANTES de tocar nada (no se adivinan)'
+preparar
+fabricar_licencia p "$DOM"
+for malo in 'EUR' 'usd'; do
+  correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --moneda "$malo"
+  if [ "$CODIGO" = 64 ] && grep -qF 'tiene que ser MXN o USD' "$SALIDA"; then bien
+  else mal "--moneda $malo no se para con el mensaje de provision (codigo $CODIGO)"; fi
+done
+for malo in 'fr' 'pt-BR' 'EN'; do
+  correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --idioma "$malo"
+  if [ "$CODIGO" = 64 ] && grep -qF 'tiene que ser es, en, it o pt' "$SALIDA"; then bien
+  else mal "--idioma $malo no se para con el mensaje de provision (codigo $CODIGO)"; fi
+done
+nada_escrito
+limpiar
+
+escenario 'B-2 · un correo con comillas no llega al JSON del bootstrap'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email 'a"b@ejemplo.com'
+codigo_es 64
+nada_escrito
+limpiar
+
+# ─── B-3 · Google (D4) y el correo saliente, por ENTORNO ────────────────────
+escenario 'B-3 · sin GOOGLE_CLIENT_ID/SECRET se niega ANTES de escribir nada (el bootstrap daria 503)'
+preparar
+fabricar_licencia p "$DOM"
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 64
+salida_dice 'GOOGLE_CLIENT_ID'
+nada_escrito
+limpiar
+
+escenario 'B-3 · con Google: GOOGLE_OAUTH=1 y las dos credenciales en app.env (600), y el secreto NO sale por pantalla'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^GOOGLE_OAUTH=1$'
+escrito_casa /etc/space-os/app.env '^GOOGLE_CLIENT_ID=cliente-falso\.apps\.googleusercontent\.com$'
+escrito_casa /etc/space-os/app.env '^GOOGLE_CLIENT_SECRET=SECRETO-GOOGLE-MARCA$'
+escrito_casa /etc/space-os/app.env "^GOOGLE_REDIRECT_URI=https://$DOM/spaces-dooh/api/auth/google/callback/\$"
+modo_escrito /etc/space-os/app.env 600
+salida_calla 'SECRETO-GOOGLE-MARCA'
+# Y la URI que hay que registrar en la consola de Google, dicha en voz alta.
+salida_dice "https://$DOM/spaces-dooh/api/auth/google/callback/"
+limpiar
+
+escenario 'B-3 · no hay bandera para el secreto de Google: un argumento acabaria en ps'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --google-client-secret x
+codigo_es 64
+limpiar
+
+escenario 'B-3 · correo por Resend: proveedor, clave y remitente en app.env, y se enciende recuperar contrasena'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" EMAIL_PROVEEDOR=resend RESEND_API_KEY=re_falsa 'EMAIL_FROM=Acme <no-responder@ejemplo.com>' -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^EMAIL_PROVEEDOR=resend$'
+escrito_casa /etc/space-os/app.env '^RESEND_API_KEY=re_falsa$'
+escrito_casa /etc/space-os/app.env '^EMAIL_FROM=Acme <no-responder@ejemplo.com>$'
+escrito_casa /etc/space-os/app.env '^NEXT_PUBLIC_RECUPERAR_PASSWORD=1$'
+salida_calla 're_falsa'
+limpiar
+
+escenario 'B-3 · correo por Brevo lee SU clave'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" EMAIL_PROVEEDOR=brevo BREVO_API_KEY=xkeysib-falsa 'EMAIL_FROM=Acme <no-responder@ejemplo.com>' -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^EMAIL_PROVEEDOR=brevo$'
+escrito_casa /etc/space-os/app.env '^BREVO_API_KEY=xkeysib-falsa$'
+limpiar
+
+escenario 'B-3 · correo a medias o con proveedor desconocido se para (un valor desconocido APAGA el correo)'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" EMAIL_PROVEEDOR=sendgrid RESEND_API_KEY=x 'EMAIL_FROM=a@ejemplo.com' -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+if [ "$CODIGO" = 64 ]; then bien; else mal "EMAIL_PROVEEDOR=sendgrid no se para (codigo $CODIGO)"; fi
+correr "${BASE_ENV[@]}" EMAIL_PROVEEDOR=resend 'EMAIL_FROM=a@ejemplo.com' -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+if [ "$CODIGO" = 64 ] && grep -qF 'RESEND_API_KEY' "$SALIDA"; then bien; else mal "resend sin su clave no se para (codigo $CODIGO)"; fi
+correr "${BASE_ENV[@]}" EMAIL_PROVEEDOR=resend RESEND_API_KEY=x -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+if [ "$CODIGO" = 64 ] && grep -qF 'EMAIL_FROM' "$SALIDA"; then bien; else mal "sin remitente no se para (codigo $CODIGO)"; fi
+nada_escrito
+limpiar
+
+escenario 'B-3 · sin correo se instala igual, lo AVISA, y recuperar contrasena queda apagado'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+salida_dice 'SIN CORREO SALIENTE'
+escrito_casa /etc/space-os/app.env '^NEXT_PUBLIC_RECUPERAR_PASSWORD=0$'
+limpiar
+
+# ─── B-5 · SPACES_REGION, que respaldo.sh no puede adivinar ─────────────────
+escenario 'B-5 · las credenciales de Spaces sin SPACES_REGION se paran: un nyc3 por omision da 404 NoSuchBucket'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" SPACES_KEY=k SPACES_SECRET=s SPACES_BUCKET=b -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 64
+salida_dice 'SPACES_REGION'
+nada_escrito
+limpiar
+
+escenario 'B-5 · con las cuatro, la region llega entrecomillada a instancia.env'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" SPACES_KEY=k SPACES_SECRET=s SPACES_BUCKET=b SPACES_REGION=xx9 -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+escrito_casa /etc/space-os/instancia.env '^SPACES_REGION="xx9"$'
+escrito_casa /etc/space-os/instancia.env '^SPACES_BUCKET="b"$'
+escrito_calla /etc/space-os/app.env 'SPACES_SECRET=s'
+limpiar
+
+# ─── B-6 · el respaldo diario es parte del alta (D6) ────────────────────────
+escenario 'B-6 · respaldo-diario.sh y conexion-pg.sh al lado de update.sh (750) y su cron de las 3:41'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+modo_escrito /opt/space-os/respaldo-diario.sh 750
+modo_escrito /opt/space-os/conexion-pg.sh 750
+escrito_casa /etc/cron.d/space-os-respaldo '^41 3 \* \* \* root /opt/space-os/respaldo-diario\.sh >> /var/log/space-os/cron\.log 2>&1$'
+escrito_casa /etc/cron.d/space-os-respaldo '^SHELL=/bin/bash$'
+modo_escrito /etc/cron.d/space-os-respaldo 644
+# La primera corrida, despues del Dueno: el primer respaldo ya lleva la organizacion.
+antes_en_salida 'api/bootstrap/' '[SIMULACION] /opt/space-os/respaldo-diario.sh'
+limpiar
+
+# ─── D7 · la zona horaria, la ponemos nosotros ──────────────────────────────
+escenario 'D7 · sin --zona-horaria: la del centro de Mexico en la app Y en el sistema (el cron de las 4:17 es hora local)'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO"
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^TZ=America/Mexico_City$'
+salida_dice 'timedatectl set-timezone America/Mexico_City'
+salida_dice 'systemctl restart cron'
+limpiar
+
+escenario 'D7 · --zona-horaria America/Bogota llega a la app y al sistema'
+preparar
+fabricar_licencia p "$DOM"
+correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --zona-horaria America/Bogota
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^TZ=America/Bogota$'
+salida_dice 'timedatectl set-timezone America/Bogota'
+limpiar
+
+escenario 'D7 · una zona que no tiene forma IANA se para ANTES de escribir nada'
+preparar
+fabricar_licencia p "$DOM"
+for mala in 'Hora de Mexico' '../../etc/passwd' 'America/Mexico City' 'CST6CDT;rm'; do
+  correr "${BASE_ENV[@]}" -- --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --zona-horaria "$mala"
+  if [ "$CODIGO" = 64 ]; then bien; else mal "--zona-horaria '$mala' no se para (codigo $CODIGO)"; fi
+done
+nada_escrito
+limpiar
+
+escenario 'RESPALDO · la linea de cron del respaldo es IDENTICA en instalar-hijo.sh y provision-instancia.sh'
+# Las dos la toman de `cron_respaldo_diario()` en entorno-instancia.sh: lo que
+# se copia, deriva. Se comprueba que ninguno de los dos la escriba a mano.
+for g in instalar-hijo provision-instancia; do
+  if grep -qF 'cron_respaldo_diario' "$RAIZ/infra/scripts/$g.sh"; then bien
+  else mal "$g.sh no usa cron_respaldo_diario(): la linea del respaldo esta copiada a mano"; fi
+done
+
 escenario 'PAQUETE · cada archivo que el instalador necesita esta en los `cp` de la tarjeta'
 TARJETA="$RAIZ/docs/evidencias/alta-droplet-propio.txt"
 if [ ! -f "$TARJETA" ]; then
@@ -529,6 +797,40 @@ else
     [ -f "$RAIZ/$necesario" ] || continue
     if printf '%s\n' "$COPIADOS" | grep -qxF "$necesario"; then bien
     else mal "la tarjeta del alta NO copia '$necesario', y el instalador lo necesita"; fi
+  done
+fi
+
+# Y el MISMO paquete en el manual de instalacion (§6.3), que es el que de
+# verdad se sigue al armarlo (pedido del dueno, 04/12). El manual lo escribe con
+# llaves (`infra/scripts/{a,b}.sh`): se expanden aqui sin `eval`, a mano, para
+# no ejecutar nada que venga de un documento.
+escenario 'PAQUETE · y en los `cp` del manual de instalacion (§6.3)'
+MANUAL="$RAIZ/docs/manual/Manual_Instalacion_Nueva_Empresa.md"
+if [ ! -f "$MANUAL" ]; then
+  mal "no existe $MANUAL: la comprobacion habria pasado sola"
+else
+  expandir_llaves() {
+    local t="$1" pre suf lista item
+    if [[ "$t" =~ ^([^{]*)\{([^}]*)\}(.*)$ ]]; then
+      pre="${BASH_REMATCH[1]}"; lista="${BASH_REMATCH[2]}"; suf="${BASH_REMATCH[3]}"
+      IFS=, read -r -a items <<<"$lista"
+      for item in "${items[@]}"; do printf '%s%s%s\n' "$pre" "$item" "$suf"; done
+    else
+      printf '%s\n' "$t"
+    fi
+  }
+  COPIADOS_MANUAL="$(
+    grep -E '^cp[[:space:]]' "$MANUAL" | tr -d '\r' | while read -r _cp resto; do
+      # Todo lo que no es el destino (el ultimo argumento) es un origen.
+      read -r -a args <<<"$resto"
+      n="${#args[@]}"
+      for ((i = 0; i < n - 1; i++)); do expandir_llaves "${args[$i]}"; done
+    done | sort -u
+  )"
+  for necesario in $NECESITA $AL_LADO; do
+    [ -f "$RAIZ/$necesario" ] || continue
+    if printf '%s\n' "$COPIADOS_MANUAL" | grep -qxF "$necesario"; then bien
+    else mal "el manual (§6.3) NO copia '$necesario', y el instalador lo necesita"; fi
   done
 fi
 
@@ -635,6 +937,14 @@ if [ "${1:-}" = '--mutantes' ]; then
   # echaria de menos y la que mas facil se repone «por comodidad».
   probar_mutante 'vuelve a aceptarse --spaces-secret como argumento (el secreto en argv)' \
     's@--spaces-secret)  bandera_retirada --spaces-secret SPACES_SECRET ;;@--spaces-secret)  SPACES_SECRET="${2:-}"; shift 2 ;;@'
+
+  # D4: el bootstrap sin Google naceria una organizacion a la que nadie entra.
+  probar_mutante 'se deja de exigir Google (el bootstrap daria 503)' \
+    's@^\[\[ -n "\$GOOGLE_CLIENT_ID" && -n "\$GOOGLE_CLIENT_SECRET" \]\] ||@true ||@'
+
+  # B-5: volver a dejar la region fuera del todo-o-nada de Spaces.
+  probar_mutante 'SPACES_REGION deja de contar en el todo-o-nada' \
+    's@^\[\[ -n "\$SPACES_REGION" \]\] *&& N_SPACES=\$((N_SPACES + 1))@N_SPACES=$((N_SPACES + 1))@'
 
   printf '\n%s mutantes (el primero es el centinela) · %s mal\n' "$MUT_TOTAL" "$MUT_FALLOS"
   [ "$MUT_FALLOS" -eq 0 ] || exit 1

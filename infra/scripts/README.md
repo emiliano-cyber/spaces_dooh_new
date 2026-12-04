@@ -7,9 +7,27 @@ raíz, para poner o mantener una instancia en pie.
 |---|---|---|
 | **`update.sh`** | **instancias soberanas** | **Una instancia se actualiza sola: jala su canal del registry, respalda, migra, conmuta y se devuelve si la salud falla.** |
 | **`respaldo.sh`** | **instancias soberanas** | **El respaldo sale del droplet: lo sube a Spaces y poda el disco. Lo *sourcea* `update.sh`; también se llama a mano.** |
-| **`provision-instancia.sh`** | **instancias soberanas** | **El ALTA de un owner: su base, su entorno, su nginx y su actualizador. Se detiene para que el owner apunte su DNS.** |
-| `setup-droplet.sh` | base | Prepara un Ubuntu 22.04 desde cero (node, nginx, certbot, ufw) |
+| **`provision-instancia.sh`** | **instancias soberanas** | **El ALTA de un owner (camino A, por ssh desde AS OOH): su base, su entorno, su nginx, su actualizador y su respaldo diario. Se detiene para que el owner apunte su DNS.** |
+| **`instalar-hijo.sh`** | **instancias soberanas** | **El ALTA en el droplet PROPIO del cliente (camino B, ADR 0032 y 0054): lo corre el cliente como root, con su licencia. Termina con el Dueño creado.** |
+| `base-instancia.sh`, `entorno-instancia.sh` | instancias soberanas | Lo que las dos altas COMPARTEN (se *sourcean*): roles y base, versión mínima de PostgreSQL, cómo se escriben los `.env`, zona horaria y la línea del cron del respaldo diario |
+| `respaldo-diario.sh`, `conexion-pg.sh` | instancias soberanas | El respaldo de TODOS LOS DÍAS (3:41), aparte del de cada versión. Las dos altas lo instalan desde el 2026-12-04 |
+| `setup-droplet.sh` | base | Prepara un Ubuntu desde cero (Docker, PostgreSQL, nginx, certbot, ufw). Las altas exigen **24.04** desde el 2026-12-04 |
 | `pruebas-update.sh`, `pruebas-vuelta-atras-real.sh` | pruebas | Ensayan `update.sh` sin tocar una instancia viva |
+| `pruebas-provision.sh`, `pruebas-instalar-hijo.sh`, `pruebas-respaldo-diario.sh` | pruebas | Ensayan las altas y el respaldo diario con dobles de `ssh`, `docker`, `psql`… |
+
+> [!important] ADR 0054 (2026-12-04): lo que cambió en las altas
+> - **La primera instalación no espera aprobación** (D1). Sin `digest_instalado`
+>   en la base **y** sin contenedor en el host, el primer `update.sh` instala
+>   aunque la instancia nazca en modo `aprobacion`. Antes se quedaba esperando una
+>   aprobación que nadie podía dar.
+> - **`update.sh --recrear`**: recrea el contenedor con la **misma** imagen para
+>   que lea un `app.env` editado; si no contesta, vuelve el de antes (código 4).
+> - **Las dos altas**: PostgreSQL ≥ 15 comprobado, respaldo diario con su cron,
+>   `--zona-horaria` (a `TZ` y al sistema), `FLOTA_REPORTE_URL` desde `PADRE_URL`.
+> - **`instalar-hijo.sh`**: Ubuntu 24.04, `--email` + Google por entorno, moneda
+>   e idioma, correo saliente opcional, `SPACES_REGION`, y crea al Dueño al final.
+> - **`provision-instancia.sh`**: la simulación ya no muere en la versión de
+>   PostgreSQL, `DO_IMAGEN` es 24.04, y «ya sirve» solo si `/api/version/` da 200.
 
 > [!important] El alta de un owner es aprovisionar una instancia, no insertar una fila
 > Es la frase que evita la recaída, y por eso está aquí arriba. Dar de alta a un
@@ -45,6 +63,9 @@ raíz, para poner o mantener una instancia en pie.
                                       # aplica SOLO si hay una aprobacion que
                                       # cuadra. Con modo=automatica no hace nada
 /opt/space-os/update.sh --simular-fallo-pull   # ensaya los reintentos (§ abajo)
+/opt/space-os/update.sh --recrear     # ADR 0054: mismo contenedor, app.env de
+                                      # hoy. Sin pull ni base; vuelve atras (4)
+                                      # si la salud falla. No con --comprobar
 tail -n 40 /var/log/space-os/update.log        # todo, crudo, solo en el droplet
 cat /var/log/space-os/update-publicable.log    # solo esta corrida, filtrado:
                                                # es lo que viaja al bucket (§8)
