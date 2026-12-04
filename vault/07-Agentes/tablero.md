@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-03
+actualizado: 2026-12-04
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-12-04 · **Manual de instalación de una empresa nueva (PDF) y agente `revisor`** (`docs/manual-instalacion-empresa`) · zona tomada: ninguna
+> Detalle en [[2026-12-04]].
 
 > [!success] 2026-12-03 · **Vallas: «Nuevo sitio» sin salir del módulo** (`feat/vallas-nuevo-sitio`, sin migración) y `main` local listo para subir v0.12.18 · zona tomada: ninguna
 > Detalle en [[2026-12-03]].
