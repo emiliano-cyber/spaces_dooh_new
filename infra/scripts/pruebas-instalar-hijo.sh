@@ -749,6 +749,11 @@ codigo_es 0
 escrito_casa /etc/space-os/app.env '^TZ=America/Mexico_City$'
 salida_dice 'timedatectl set-timezone America/Mexico_City'
 salida_dice 'systemctl restart cron'
+# H5 (revision 04/12): la zona va DESPUES de la guarda de un solo uso. Si
+# alguien vuelve a correr el alta en una maquina que ya sirve, la guarda tiene
+# que pararlo ANTES de cambiar la hora del sistema -- y con ella la del update
+# de las 4:17 y la del respaldo de las 3:41.
+antes_en_salida "que el rol 'spaces_app' no exista" 'timedatectl set-timezone'
 limpiar
 
 escenario 'D7 · --zona-horaria America/Bogota llega a la app y al sistema'

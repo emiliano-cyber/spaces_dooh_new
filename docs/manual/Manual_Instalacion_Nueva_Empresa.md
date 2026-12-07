@@ -449,7 +449,7 @@ Esperado `{ ok: true }`. Guarda `$FLOTA_TOKEN_NUEVO`: no se vuelve a mostrar.
 ```bash
 node <repo-en-el-PADRE>/apps/flota/firmar-licencia.mjs \
   --instancia <instancia> --dominio <dominio> --vence <AAAA-MM-DD> \
-  [--aviso-dias 30] [--gracia-dias 15] \
+  [--aviso-dias 30] [--gracia-dias 15] [--modulos space-eyes|ninguno] \
   --salida /tmp/licencia-<instancia>
 cd /tmp/licencia-<instancia>
 sha256sum licencia.json licencia.firma > licencia.sha256
@@ -458,7 +458,13 @@ sha256sum licencia.json licencia.firma > licencia.sha256
 - `<instancia>` y `<dominio>` **idénticos carácter a carácter** a los de 6.1: el
   instalador los compara (así la licencia de un cliente no sirve a otro).
 - Pide la frase de paso de la llave privada, tecleada por quien la custodia.
-  Hazlo por **SSH**, no por la consola web de DigitalOcean.
+  La pide por la terminal (`/dev/tty`, como `openssl`), así que sirve por SSH
+  **y** por la consola web de DigitalOcean (hasta el 07/12 solo por SSH). Sin
+  terminal (cron, una tubería) se niega con código `69`: la frase nunca se lee
+  de una tubería ni de un argumento.
+- `--modulos`: sin la bandera la licencia no dice nada de módulos y manda la
+  configuración de la instancia. **Al renovar** a quien se le apagó Space Eyes,
+  repite `--modulos ninguno` o vuelve a encenderse.
 - Deja **una copia** de `licencia.json` y `licencia.firma` en la carpeta de
   licencias del panel, bajo `<instancia>/`: toda instancia licenciada la **baja
   sola** del PADRE (`LICENCIA_DEL_PADRE=1`, ADR 0054), y así las renovaciones
@@ -673,6 +679,17 @@ Si cambias algo en `/etc/space-os/app.env`, aplícalo con
 `docker restart` **no** relee `app.env`, y `update.sh` sin banderas no recrea el
 contenedor si la versión no cambió. Desde el 04/12 hay una forma soportada:
 
+> **Instancias dadas de alta antes del 04/12 (g500, la DEMO):** su
+> `/opt/space-os/update.sh` es el viejo y no conoce `--recrear` (responde
+> `argumento desconocido` y sale `1`). `update.sh` no se actualiza solo: primero
+> hay que **copiar** `infra/scripts/update.sh` del repositorio a
+> `/opt/space-os/update.sh` (dueño `root`, modo `750`). Y antes de copiarlo,
+> **mide `digest_instalado`** de esa instancia
+> (`select digest_instalado from actualizaciones_instancia`): si está vacío, el
+> `update.sh` nuevo podría tratarla como primera instalación el día que le falte
+> el contenedor (hallazgo H1 de la revisión del 04/12; desde `20bc1e8f` también
+> exige que no haya ninguna organización, pero se mide igual).
+
 ```bash
 /opt/space-os/update.sh --recrear; echo "recrear=$?"
 curl -s -o /dev/null -w 'version %{http_code}\n' http://127.0.0.1:3000/spaces-dooh/api/version/
@@ -684,11 +701,11 @@ antes se aparta (no se borra) y:
 
 | Código | Qué pasó |
 |---|---|
-| `0` | Recreado y contestando 200: ya lee el `app.env` nuevo |
+| `0` | Recreado y contestando 200: ya lee el `app.env` nuevo. **Ojo:** el 200 es de `/api/version/`, que solo prueba que arranca y ve la base. **No** dice que Google o el correo estén bien escritos: compruébalos a mano: entra con el botón de Google en la pantalla de login y, si tocaste el correo saliente, pide «¿Olvidaste tu contraseña?» con una cuenta real |
 | `4` | El nuevo no contestó; **volvió el de antes**, con el `app.env` de antes. Corrige y repite |
 | `5` | Ni el nuevo ni el de antes contestan. El mensaje trae el comando para devolver el servicio a mano |
-| `1` | No había contenedor ni versión anotada que recrear, no se pudo apartar el contenedor, o se combinó con `--comprobar` |
+| `1` | No había contenedor ni versión anotada que recrear (si es una restauración o mudanza, sigue la guía 30), no se pudo apartar el contenedor, se combinó con `--comprobar`, **existe `space-os-anterior`** (lo deja un update que acabó en 5 o 7 y puede ser el bueno: `--recrear` se niega a borrarlo), o el `update.sh` de la máquina es **anterior al 04/12** y no conoce la bandera |
 
 Si el contenedor se borró a mano, `--recrear` usa la imagen anotada en
 `/var/lib/space-os/version-actual`. (Probado con el arnés `pruebas-update.sh`,
-E163–E170; no se ha corrido todavía en un servidor: es un bloque de la tarjeta 32.)
+E163–E173; no se ha corrido todavía en un servidor: es un bloque de la tarjeta 32.)

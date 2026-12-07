@@ -130,3 +130,21 @@ export function verificar(json, firma, llavePublica) {
     return false
   }
 }
+
+/**
+ * De donde pide `firmar-licencia.mjs` la frase de paso.
+ *
+ * /dev/tty manda cuando se puede abrir, igual que `openssl`. Leer de stdin
+ * rompia dos casos medidos el 15/09 (docs/evidencias/llaves-de-licencia.txt):
+ * bajo `script -q -c` y en la consola WEB del droplet stdin llega a EOF, el
+ * `await` nunca se resolvia y node salia con 13 sin imprimir nada.
+ *
+ * Sin /dev/tty (Windows) vale stdin, pero solo si es una terminal. `null` =
+ * no hay terminal: nunca se lee la frase de una tuberia, que acaba en un
+ * archivo o en el historial.
+ */
+export function entradaDeLaFrase({ hayTty, stdinEsTty }) {
+  if (hayTty) return 'tty'
+  if (stdinEsTty) return 'stdin'
+  return null
+}

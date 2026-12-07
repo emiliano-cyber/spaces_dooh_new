@@ -18,11 +18,12 @@
 
 import { createPrivateKey } from 'node:crypto'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync, openSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import tty from 'node:tty'
 
-import { construirLicencia, firmar, leerModulos } from './licencia.mjs'
+import { construirLicencia, entradaDeLaFrase, firmar, leerModulos } from './licencia.mjs'
 
 function argumento(nombre, porOmision = undefined) {
   const i = process.argv.indexOf(`--${nombre}`)
@@ -34,18 +35,55 @@ function hoyUTC() {
   return new Date().toISOString().slice(0, 10)
 }
 
-/** Lee la frase de paso sin hacerla eco en la pantalla. */
+/** Abre /dev/tty para leer y escribir, o `null` si no hay (Windows, o un
+ *  proceso sin terminal de control: cron, CI, `setsid`). */
+function abrirTty() {
+  if (process.platform === 'win32') return null
+  try {
+    const fd = openSync('/dev/tty', 'r+')
+    return { entrada: new tty.ReadStream(fd), salida: new tty.WriteStream(fd) }
+  } catch {
+    return null
+  }
+}
+
+/** Lee la frase de paso sin hacerla eco en la pantalla. Ver `entradaDeLaFrase`
+ *  en licencia.mjs: por que /dev/tty y no stdin. */
 function pedirFrase() {
+  const ttyAbierta = abrirTty()
+  const origen = entradaDeLaFrase({ hayTty: ttyAbierta !== null, stdinEsTty: Boolean(process.stdin.isTTY) })
+  if (origen === null) {
+    console.error('firmar-licencia: no hay una terminal donde pedir la frase de paso.')
+    console.error('  Corre el guion en una sesion interactiva (ssh o la consola web del droplet).')
+    console.error('  La frase nunca se lee de una tuberia ni de un argumento.')
+    process.exit(69)
+  }
+  const entrada = origen === 'tty' ? ttyAbierta.entrada : process.stdin
+  const salidaTerm = origen === 'tty' ? ttyAbierta.salida : process.stdout
   return new Promise((resolver) => {
-    const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true })
+    const rl = createInterface({ input: entrada, output: salidaTerm, terminal: true })
     // `_writeToOutput` vacio: readline sigue leyendo, pero no imprime nada. Sin
     // esto la frase queda en el scrollback de la terminal, que es casi tan malo
     // como tenerla en un archivo.
     rl._writeToOutput = () => {}
-    process.stdout.write('Frase de paso de la llave privada: ')
+    let contestada = false
+    // Ctrl-D o un EOF: antes el `await` quedaba colgado y node salia con 13
+    // sin decir nada. Ahora se dice y se sale con 1, sin haber firmado.
+    rl.on('close', () => {
+      if (contestada) return
+      salidaTerm.write('\n')
+      console.error('firmar-licencia: la terminal se cerro sin frase de paso; no se firmo nada.')
+      process.exit(1)
+    })
+    salidaTerm.write('Frase de paso de la llave privada: ')
     rl.question('', (respuesta) => {
+      contestada = true
       rl.close()
-      process.stdout.write('\n')
+      salidaTerm.write('\n')
+      if (origen === 'tty') {
+        ttyAbierta.entrada.destroy()
+        ttyAbierta.salida.destroy()
+      }
       resolver(respuesta)
     })
   })

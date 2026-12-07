@@ -27,6 +27,10 @@
        >>> por lo mismo. `openssl` si, porque abre /dev/tty en vez de stdin.
        >>> Si el guion leyera de /dev/tty, A0 y la consola web se arreglarian
        >>> los dos con el mismo cambio. Anotado como tarea.
+       >>> HECHO el 2026-12-07 (rama fix/licencias-venta): el guion abre
+       >>> /dev/tty cuando existe y, sin terminal, sale 69 diciendolo en vez
+       >>> del 13 mudo. Prueba: apps/flota/firmar-licencia.test.ts. FALTA
+       >>> verlo en el PADRE de verdad (por ssh Y por la consola web).
 
   2) LA NOTA DE A2 SOBRE `existsSync` YA NO ES CIERTA. El guion SI comprueba
      que la llave exista antes de pedir la frase (firmar-licencia.mjs:87) y

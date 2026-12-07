@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-04
+actualizado: 2026-12-07
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-12-07 · **Licencias listas en código para vender** (`fix/licencias-venta`): firmar por `/dev/tty` y H3–H8 de la revisión del camino B · zona tomada: ninguna (R6/R7 con el permiso del 04/12, sin servidores)
+> Falta todo lo de persona: D8, ensayo contra DEMO, tarjeta 32. Detalle en [[2026-12-07]].
 
 > [!success] 2026-12-04 · **Manual de instalación de una empresa nueva (PDF) y agente `revisor`** (`docs/manual-instalacion-empresa`) · zona tomada: ninguna
 > Detalle en [[2026-12-04]].

@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: verificado
-actualizado: 2026-12-04
+actualizado: 2026-12-07
 tags: [backend, instancias, despliegue, rojo]
 archivos:
   - db/migrations/20260921_actualizaciones_instancia.sql
@@ -241,8 +241,12 @@ que más duele si se olvida, están en la tarjeta humana:
 > aprobación manda. «Primera» son cuatro condiciones **juntas**:
 >
 > - `digest_instalado` vacío en la base, **y**
-> - ningún contenedor `space-os` en el host — eso lo sabe `update.sh`
->   (`ID_ACTUAL`), que se lo pasa a la sonda como `SPACE_OS_HAY_CONTENEDOR=1|0`, **y**
+> - ningún contenedor `space-os` en el host — eso lo sabe `update.sh`, que se
+>   lo pasa a la sonda como `SPACE_OS_HAY_CONTENEDOR=1|0`, **y**. El `0` se
+>   **mide** con `docker ps -a` (`contenedor_en_host`), no se deduce de un
+>   `ID_ACTUAL` vacío: `docker inspect` sale 1 también cuando Docker no
+>   contesta. Si no se pudo preguntar, la variable va **vacía** = «no se sabe»
+>   (H3 de la revisión, 07/12, E171).
 > - **ninguna organización en `tenants`**, medido por la sonda **solo si su rol
 >   atraviesa la RLS** (superusuario o `BYPASSRLS`); si no, «no se sabe», **y**
 > - la corrida es la `programada` (no el cron de cada 15 minutos).
@@ -269,6 +273,12 @@ que más duele si se olvida, están en la tarjeta humana:
 > `version-actual` si ya no hay contenedor), sin pull, sin respaldo, sin
 > migraciones; el viejo se aparta con `rename` y vuelve si la salud falla
 > (código 4; 5 si tampoco ese contesta). No va con `--comprobar`. E163–E170.
+>
+> Y desde el 07/12 (H6 y H7 de la revisión): **se niega si ya existe
+> `space-os-anterior`** —tras un update que acabó en 5 o 7 puede ser el
+> contenedor bueno, y antes lo borraba con `docker rm -f`— (E172), y cuando
+> no hay nada que recrear el mensaje distingue «máquina nueva» de
+> «restauración o mudanza» y remite a la guía 30 (E173).
 
 ### El despliegue va por DOS vehículos, y el que importa no llega solo
 

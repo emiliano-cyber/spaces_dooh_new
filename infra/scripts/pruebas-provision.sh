@@ -190,6 +190,11 @@ case "$todo" in
   *server_version_num*)
     printf '%s\n' "${D_VERSION_PG-160014}"
     ;;
+  # H5 (revision 04/12): «esta maquina ya es una instancia». Por omision NO:
+  # el alta normal es sobre un droplet nuevo.
+  *"test -f '/etc/space-os/instancia.env'"*)
+    [ "${D_YA_INSTANCIA:-0}" = 1 ] && exit 0
+    exit 1 ;;
 esac
 exit 0
 FIN
@@ -1263,6 +1268,25 @@ preparar
 correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --zona-horaria America/Bogota --confirmar
 codigo_es 0
 escrito_casa /etc/space-os/app.env '^TZ=America/Bogota$'
+hubo "timedatectl set-timezone 'America/Bogota'"
+limpiar
+
+# H5 (revision 04/12): volver a correr el alta contra una maquina que YA es
+# instancia no puede cambiarle la zona en silencio -- con ella cambia la hora
+# real del update (4:17) y del respaldo (3:41). Sin --zona-horaria se deja la
+# que tiene; con ella, se pidio a proposito y se aplica.
+escenario 'H5 · sin --zona-horaria, una maquina que ya es instancia conserva su zona'
+preparar
+correr D_YA_INSTANCIA=1 REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --confirmar
+codigo_es 0
+no_hubo 'timedatectl set-timezone'
+no_hubo 'systemctl restart cron'
+limpiar
+
+escenario 'H5 · con --zona-horaria se aplica aunque la maquina ya sea instancia'
+preparar
+correr D_YA_INSTANCIA=1 REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t -- --host "$IP" --dominio "$DOM" --instancia p --zona-horaria America/Bogota --confirmar
+codigo_es 0
 hubo "timedatectl set-timezone 'America/Bogota'"
 limpiar
 

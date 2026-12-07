@@ -800,14 +800,6 @@ if [[ "$CON_EYES" -eq 1 ]]; then
   done
 fi
 
-# ─── 1b · La zona horaria del SISTEMA (D7) ──────────────────────────────────
-# Despues de `setup-droplet.sh` y antes de escribir el cron: las dos lineas de
-# madrugada (4:17 el update, 3:41 el respaldo) son hora del sistema, y un
-# droplet nace en UTC. `cron` lee la zona AL ARRANCAR, por eso se reinicia.
-paso "Zona horaria del sistema: $ZONA_HORARIA"
-ejecutar timedatectl set-timezone "$ZONA_HORARIA"
-ejecutar systemctl restart cron
-
 # ─── 1c · El motor: PostgreSQL 15 o superior, MEDIDO ───────────────────────
 # Antes de crear roles: descubrirlo despues es media instancia que deshacer a
 # mano. El veredicto es de `base-instancia.sh` (lo comparten los dos caminos);
@@ -861,7 +853,21 @@ if [[ "$CONFIRMAR" -eq 1 ]]; then
     echo "               destruir este droplet y crear uno nuevo." >&2
     exit "$EX_FALLA"
   fi
+else
+  echo "  $DRY_ETIQUETA se comprobaria: que el rol 'spaces_app' no exista (este alta es de un solo uso por droplet)"
 fi
+
+# ─── La zona horaria del SISTEMA (D7) ───────────────────────────────────────
+# Despues de `setup-droplet.sh` y antes de escribir el cron: las dos lineas de
+# madrugada (4:17 el update, 3:41 el respaldo) son hora del sistema, y un
+# droplet nace en UTC. `cron` lee la zona AL ARRANCAR, por eso se reinicia.
+# Va DETRAS de la guarda de un solo uso (H5, revision 04/12): antes iba
+# delante, y volver a correr el alta en una maquina que ya sirve le cambiaba
+# la hora al sistema --y con ella la del update y la del respaldo-- y DESPUES
+# se negaba a seguir.
+paso "Zona horaria del sistema: $ZONA_HORARIA"
+ejecutar timedatectl set-timezone "$ZONA_HORARIA"
+ejecutar systemctl restart cron
 
 CLAVE_APP="$(secreto)"
 CLAVE_MIGRADOR="$(secreto)"

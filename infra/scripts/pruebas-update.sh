@@ -94,6 +94,18 @@ case "$sub" in
       *) printf '%s\n' "${D_ID_IMAGEN:-sha256:nueva}" ;;
     esac
     exit 0 ;;
+  ps)
+    # H3 (revision 04/12): `docker ps -a` es como update.sh pregunta si HAY
+    # contenedor, porque distingue «no hay» (sale 0, vacio) de «no se pudo
+    # preguntar» (sale != 0). `docker inspect` sale 1 en los dos casos.
+    [ "${D_PS_FALLA:-0}" = 1 ] && { echo 'Cannot connect to the Docker daemon'; exit 1; }
+    # Con nombre: `space-os-anterior` (H7) existe solo si el escenario lo
+    # monta; `space-os` existe si hay `D_ID_CONTENEDOR`.
+    case "$*" in
+      *anterior*) [ "${D_ANTERIOR_EXISTE:-0}" = 1 ] && printf 'c0ntened0ranterior\n' ;;
+      *) [ -n "${D_ID_CONTENEDOR:-}" ] && printf 'c0ntened0r\n' ;;
+    esac
+    exit 0 ;;
   inspect)
     # `--format '{{.State.Running}}'` es del apagado (tarea 5, ronda 2): sin
     # distinguirlo del resto, cualquier `docker inspect` (incluido el que ya
@@ -671,7 +683,7 @@ FIN
         D_LOGS_SALIDA PSQL_CODIGO PGR_LIST_CODIGO D_BORRAR_RESPALDOS_EN \
         N_TEST_CODIGO D_CONTENEDOR_PARADO D_OPENSSL_VERSION LN_FALLA \
         D_ESTADO_1 D_ESTADO_2 D_ESTADO_3 D_DECISION_1 D_DECISION_2 D_DECISION_3 \
-        D_DIGEST D_TABLA_TRAS_MIGRAR \
+        D_DIGEST D_TABLA_TRAS_MIGRAR D_PS_FALLA D_ANTERIOR_EXISTE \
         2>/dev/null || true
   export PGR_CODIGO=0
   export PGR_LIST_CODIGO=0
@@ -3739,6 +3751,48 @@ codigo_es 0
 log_dice 'recrearia space-os'
 no_hubo 'docker stop'
 no_hubo '--detach'
+limpiar
+
+# E171 · H3 (revision 04/12): Docker no contesta. «No se pudo preguntar» no
+#        es «no hay contenedor»: la sonda tiene que recibir el valor VACIO,
+#        que `decidirActualizacion` lee como «no se sabe» y no procede. Antes
+#        `docker inspect … || true` lo convertia en 0 -- la mitad de «primera
+#        instalacion» -- en una instancia que podia estar sirviendo.
+preparar 'E171 si docker no contesta, la sonda recibe HAY_CONTENEDOR vacio y no 0'
+export D_ID_CONTENEDOR=''
+export D_PS_FALLA=1
+export D_ESTADO_1='aprobacion - -'
+export D_DECISION_1='no esperando-aprobacion'
+correr --comprobar
+hay_contenedor_fue ''
+if grep -qxF -- 0 "$REG_HAY_CONTENEDOR" 2>/dev/null; then mal 'la sonda recibio 0 con docker sin contestar'; else bien; fi
+limpiar
+
+# E172 · H7 (revision 04/12): tras un update que acabo en 5 o en 7, el
+#        contenedor bueno puede ser JUSTO `space-os-anterior`, y el mensaje de
+#        ese update manda a renombrarlo. --recrear empezaba con un
+#        `docker rm -f` sobre el: borraba lo unico que quedaba bueno. Ahora se
+#        niega sin tocar nada y dice por que.
+preparar 'E172 --recrear con space-os-anterior en el host se niega sin borrarlo'
+export D_ANTERIOR_EXISTE=1
+correr --recrear
+codigo_es 1
+no_hubo 'docker rm -f space-os-anterior'
+no_hubo 'docker stop'
+no_hubo '--detach'
+log_dice 'space-os-anterior'
+limpiar
+
+# E173 · H6 (revision 04/12): sin contenedor ni version anotada, el mensaje
+#        mandaba a «update.sh sin banderas», que en una restauracion o mudanza
+#        (la base trae un digest) sale 0 sin levantar nada: un callejon. Tiene
+#        que nombrar el otro caso y adonde ir.
+preparar 'E173 --recrear sin nada que recrear nombra la restauracion y no solo update.sh'
+export D_ID_CONTENEDOR=''
+correr --recrear
+codigo_es 1
+log_dice 'restauracion o mudanza'
+log_dice 'docs/evidencias/30-'
 limpiar
 
 # E169 · --recrear y --comprobar no van juntas: una corrida cada 15 minutos que
