@@ -916,7 +916,7 @@ pantalla({
     'El equipo reconoce los anuncios de su pantalla sin gastar datos y solo sube foto cuando aparece uno que no conocía.',
     'Aprendiendo',
     'Vigilar la pantalla',
-    'Falta marcar la pantalla (en «Pantalla y fallas»): sin eso el equipo no reconoce creativos, porque el fondo los confunde entre sí.',
+    'Falta marcar la pantalla (en «Pantalla y fallas»): sin eso no se reconoce ningún creativo, porque el fondo los confunde entre sí.',
     'Aprendiendo el loop hasta ',
     ': en este plazo no toma fotos.',
     'Fotos hoy',
@@ -968,8 +968,13 @@ pantalla({
     'Learning the loop until ',
   ],
 })
+// En una PC el catalogo lo arma el SERVIDOR (`catalogarFoto`, migracion 034)
+// con las fotos que el equipo ya sube. Durante meses esta pantalla decia lo
+// contrario y dejaba el interruptor gris: REVOLUCION 267 se quedo sin
+// catalogo, sin comprobantes y sin tira de dias por nada. Lo que de verdad no
+// hay en una PC es vigilancia de fallas, y eso es lo que tiene que decir.
 pantalla({
-  nombre: 'creativos · apagado en una PC',
+  nombre: 'creativos · apagado en una PC: lo cataloga el servidor',
   pintar: async (idioma) => {
     const C = await creativos()
     forzar(esNull, { config: { ...CFG, vigilar: false }, fotos_hoy: 0, creativos: [] })
@@ -978,11 +983,11 @@ pantalla({
   },
   espanol: [
     'Apagado',
-    'Este equipo no sabe vigilar su pantalla todavía: los celulares necesitan la app 0.15.0 o posterior, y el agente de PC no lo tiene.',
+    'En esta PC el catálogo lo arma el servidor con las fotos que el equipo ya sube: no gasta ni una foto de más, y por eso este interruptor sí se puede encender. Lo que no hay aquí es vigilancia de fallas —esa corre dentro del equipo— ni la cuenta de cuántas veces salió cada anuncio.',
   ],
   ingles: [
     'Off',
-    'This device cannot monitor its screen yet: phones need app 0.15.0 or later, and the PC agent does not have it.',
+    'On this PC the catalog is built by the server from the photos the device already uploads: it costs no extra photos, which is why this switch can be turned on. What is missing here is fault monitoring —that runs inside the device— and the count of how many times each ad appeared.',
   ],
 })
 pantalla({

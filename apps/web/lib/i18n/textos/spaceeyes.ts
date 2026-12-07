@@ -405,9 +405,11 @@ export const ES_SPACEEYES = {
   'spaceeyes.creativos.continuo': 'Vigilando en continuo',
   'spaceeyes.creativos.vigilar': 'Vigilar la pantalla',
   'spaceeyes.creativos.no-sabe':
-    'Este equipo no sabe vigilar su pantalla todavía: los celulares necesitan la app 0.15.0 o posterior, y el agente de PC no lo tiene.',
+    'Este equipo no sabe vigilar su pantalla todavía: los celulares necesitan la app 0.15.0 o posterior, y la Raspberry la 0.7.0.',
+  'spaceeyes.creativos.por-el-servidor':
+    'En esta PC el catálogo lo arma el servidor con las fotos que el equipo ya sube: no gasta ni una foto de más, y por eso este interruptor sí se puede encender. Lo que no hay aquí es vigilancia de fallas —esa corre dentro del equipo— ni la cuenta de cuántas veces salió cada anuncio.',
   'spaceeyes.creativos.sin-marcar':
-    'Falta marcar la pantalla (en «Pantalla y fallas»): sin eso el equipo no reconoce creativos, porque el fondo los confunde entre sí.',
+    'Falta marcar la pantalla (en «Pantalla y fallas»): sin eso no se reconoce ningún creativo, porque el fondo los confunde entre sí.',
   'spaceeyes.creativos.aprendiendo': 'Aprendiendo el loop hasta {fin}: en este plazo no toma fotos.',
   'spaceeyes.creativos.fotos-hoy': 'Fotos hoy',
   'spaceeyes.creativos.catalogo': 'En el catálogo',
@@ -1756,9 +1758,11 @@ export const EN_SPACEEYES: Record<ClaveSpaceEyes, string> = {
   'spaceeyes.creativos.continuo': 'Monitoring continuously',
   'spaceeyes.creativos.vigilar': 'Monitor the screen',
   'spaceeyes.creativos.no-sabe':
-    'This device cannot monitor its screen yet: phones need app 0.15.0 or later, and the PC agent does not have it.',
+    'This device cannot monitor its screen yet: phones need app 0.15.0 or later, and the Raspberry 0.7.0.',
+  'spaceeyes.creativos.por-el-servidor':
+    'On this PC the catalog is built by the server from the photos the device already uploads: it costs no extra photos, which is why this switch can be turned on. What is missing here is fault monitoring —that runs inside the device— and the count of how many times each ad appeared.',
   'spaceeyes.creativos.sin-marcar':
-    'The screen still has to be marked (in “Screen and faults”): without that the device cannot recognize creatives, because the background mixes them up.',
+    'The screen still has to be marked (in “Screen and faults”): without that no creative can be recognized, because the background mixes them up.',
   'spaceeyes.creativos.aprendiendo': 'Learning the loop until {fin}: it takes no photos during this time.',
   'spaceeyes.creativos.fotos-hoy': 'Photos today',
   'spaceeyes.creativos.catalogo': 'In the catalog',
@@ -3126,9 +3130,11 @@ export const IT_SPACEEYES: Record<ClaveSpaceEyes, string> = {
   'spaceeyes.creativos.continuo': 'Monitoraggio continuo',
   'spaceeyes.creativos.vigilar': 'Monitora lo schermo',
   'spaceeyes.creativos.no-sabe':
-    'Questo dispositivo non sa ancora monitorare il suo schermo: i telefoni hanno bisogno dell’app 0.15.0 o successiva, e l’agente per PC non ha questa funzione.',
+    'Questo dispositivo non sa ancora monitorare il suo schermo: i telefoni hanno bisogno dell’app 0.15.0 o successiva, e il Raspberry della 0.7.0.',
+  'spaceeyes.creativos.por-el-servidor':
+    'Su questo PC il catalogo lo costruisce il server con le foto che il dispositivo già carica: non costa nessuna foto in più, ed è per questo che l’interruttore si può accendere. Qui manca il monitoraggio dei guasti —quello gira dentro il dispositivo— e il conteggio di quante volte è uscito ogni annuncio.',
   'spaceeyes.creativos.sin-marcar':
-    'Manca da segnare lo schermo (in «Schermo e guasti»): senza questo il dispositivo non riconosce le creatività, perché lo sfondo le confonde tra loro.',
+    'Manca da segnare lo schermo (in «Schermo e guasti»): senza questo non si riconosce nessuna creatività, perché lo sfondo le confonde tra loro.',
   'spaceeyes.creativos.aprendiendo': 'Apprendimento del loop fino a {fin}: in questo periodo non scatta foto.',
   'spaceeyes.creativos.fotos-hoy': 'Foto oggi',
   'spaceeyes.creativos.catalogo': 'Nel catalogo',
@@ -4491,9 +4497,11 @@ export const PT_SPACEEYES: Record<ClaveSpaceEyes, string> = {
   'spaceeyes.creativos.continuo': 'Monitorando sem parar',
   'spaceeyes.creativos.vigilar': 'Monitorar a tela',
   'spaceeyes.creativos.no-sabe':
-    'Este dispositivo ainda não sabe monitorar a tela: os celulares precisam do app 0.15.0 ou posterior, e o agente de PC não tem esse recurso.',
+    'Este dispositivo ainda não sabe monitorar a tela: os celulares precisam do app 0.15.0 ou posterior, e a Raspberry da 0.7.0.',
+  'spaceeyes.creativos.por-el-servidor':
+    'Neste PC o catálogo é montado pelo servidor com as fotos que o dispositivo já envia: não gasta nenhuma foto a mais, e por isso esta chave pode ser ligada. O que não há aqui é monitoramento de falhas —esse roda dentro do dispositivo— nem a contagem de quantas vezes cada anúncio apareceu.',
   'spaceeyes.creativos.sin-marcar':
-    'Falta marcar a tela (em “Tela e falhas”): sem isso o dispositivo não reconhece criativos, porque o fundo os confunde entre si.',
+    'Falta marcar a tela (em “Tela e falhas”): sem isso nenhum criativo é reconhecido, porque o fundo os confunde entre si.',
   'spaceeyes.creativos.aprendiendo': 'Aprendendo o loop até {fin}: nesse prazo não tira fotos.',
   'spaceeyes.creativos.fotos-hoy': 'Fotos hoje',
   'spaceeyes.creativos.catalogo': 'No catálogo',

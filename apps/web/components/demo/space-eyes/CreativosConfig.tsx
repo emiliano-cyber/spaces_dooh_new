@@ -8,6 +8,7 @@ import { Button } from '@/components/demo/ui/Button'
 import { ConfirmDialog } from '@/components/demo/ui/ConfirmDialog'
 import { seApi, fotoSE, ErrorSE, textoDeError } from '@/lib/data/space-eyes-se'
 import { contarSinFoto, textoSinFoto } from '@/lib/space-eyes-sin-foto'
+import { catalogaCreativos, catalogaElServidor } from '@/lib/space-eyes-vigilancia'
 import { fechaHora, gigas, hace } from './piezas'
 import { useIdioma } from '@/lib/i18n/contexto'
 import { traducir, type ClaveTexto } from '@/lib/i18n/diccionario'
@@ -142,19 +143,6 @@ const FRECUENCIA: { v: number; t: ClaveTexto }[] = [
   { v: 360, t: 'spaceeyes.frecuencia.360' },
   { v: 720, t: 'spaceeyes.frecuencia.720' },
 ]
-
-// La APK desde la 0.15.0 y la Raspberry saben vigilar; el agente de PC no.
-function sabeVigilar(version: string | null | undefined): boolean {
-  const v = String(version || '')
-  if (/^pi-agent/i.test(v)) return true
-  if (/^pc-agent/i.test(v)) return false
-  const [a, b] = v.split('.').map(Number)
-  return a > 0 || (a === 0 && b >= 15)
-}
-// Solo la APK usa la pantalla marcada; la Raspberry mira la foto entera.
-function usaPantalla(version: string | null | undefined): boolean {
-  return sabeVigilar(version) && !/^pi-agent/i.test(String(version || ''))
-}
 
 // Los datos del chip en el mes contra el tope de 4 GB. Las fotos son lo de
 // menos: casi todo se va en la vista en vivo.
@@ -327,7 +315,10 @@ export function CreativosConfig({
   }
 
   const cfg = datos.config
-  const sabe = sabeVigilar(version)
+  // Quien puede tener catalogo: el equipo que lo reconoce solo, y tambien
+  // la PC, donde lo arma el servidor (`catalogarFoto`, migracion 034).
+  const sabe = catalogaCreativos(version)
+  const porElServidor = catalogaElServidor(version)
   const vigilar = !!cfg?.vigilar
   // Los que tienen foto son los hallazgos; los demás son el loop que se
   // aprendió (o huellas sin foto por el tope diario).
@@ -381,7 +372,12 @@ export function CreativosConfig({
             {t('spaceeyes.creativos.no-sabe')}
           </Aviso>
         )}
-        {usaPantalla(version) && !marcada && (
+        {porElServidor && (
+          <Aviso tono="info">
+            {t('spaceeyes.creativos.por-el-servidor')}
+          </Aviso>
+        )}
+        {sabe && !marcada && (
           <Aviso tono="alerta">
             {t('spaceeyes.creativos.sin-marcar')}
           </Aviso>

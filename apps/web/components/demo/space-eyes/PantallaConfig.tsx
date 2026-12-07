@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn'
 import { Button } from '@/components/demo/ui/Button'
 import { ConfirmDialog } from '@/components/demo/ui/ConfirmDialog'
 import { seApi, fotoSE, ErrorSE, textoDeError } from '@/lib/data/space-eyes-se'
+import { vigilaFallas } from '@/lib/space-eyes-vigilancia'
 import {
   HORA,
   celdaEn,
@@ -128,17 +129,6 @@ const FRECUENCIA: { v: number; t: ClaveTexto }[] = [
 const CAMPO =
   'h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:bg-surface-2 disabled:text-muted'
 
-// Usan la pantalla marcada y buscan fallas la APK 0.15.0+ y la Raspberry
-// 0.7.0+ (pi-agent/vision). El agente de PC todavía no.
-function usaPantalla(version: string | null | undefined): boolean {
-  const v = String(version || '')
-  if (/^pc-agent/i.test(v)) return false
-  const pi = /^pi-agent/i.test(v)
-  const [a, b] = v.replace(/^pi-agent[^\d]*/i, '').split('.').map(Number)
-  if (pi) return a > 0 || (a === 0 && b >= 7)
-  return a > 0 || (a === 0 && b >= 15)
-}
-
 function mensaje(e: unknown, idioma: Idioma): string {
   if (e instanceof ErrorSE && e.status === 403) return traducir(idioma, 'spaceeyes.comun.sin-permiso-cambiar')
   return textoDeError(e, idioma) ?? String(e)
@@ -204,7 +194,7 @@ export function PantallaConfig({
     }
   }, [equipoId, idioma])
 
-  const sabe = usaPantalla(version)
+  const sabe = vigilaFallas(version)
   const pantalla = datos?.pantalla ?? null
   const salud = datos?.salud ?? null
   const ultimo = datos?.ultimo ?? null
