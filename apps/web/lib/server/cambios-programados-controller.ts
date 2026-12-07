@@ -97,7 +97,7 @@ export async function programarCambioCtrl(
   if (plan === 'sin-aprobados') {
     throw new AppError('Después del cambio la campaña se quedaría sin creativos aprobados', 400)
   }
-  return crearCambioProgramado({
+  const fila = await crearCambioProgramado({
     campanaId,
     ejecutarEn: cuando,
     eliminar,
@@ -105,6 +105,8 @@ export async function programarCambioCtrl(
     creadoPor: quien.id,
     creadoPorNombre: quien.nombre,
   })
+  // El nombre va para la bitácora: con solo el id, Actividad mostraba un uuid.
+  return { ...fila, campanaNombre: camp.nombre }
 }
 
 export async function cambiosProgramadosCtrl(campanaId: string) {
@@ -114,8 +116,9 @@ export async function cambiosProgramadosCtrl(campanaId: string) {
 
 export async function cancelarCambioCtrl(campanaId: string, cambioId: string, quien: string) {
   if (!z.string().uuid().safeParse(cambioId).success) throw new AppError('No encontrado', 404)
-  if (!(await campanaParaProgramar(campanaId))) throw new AppError('Campaña no encontrada', 404)
+  const camp = await campanaParaProgramar(campanaId)
+  if (!camp) throw new AppError('Campaña no encontrada', 404)
   const r = await cancelarCambioProgramado(campanaId, cambioId, quien)
   if (!r) throw new AppError('Ese cambio ya no está pendiente', 409)
-  return r
+  return { ...r, campanaNombre: camp.nombre }
 }

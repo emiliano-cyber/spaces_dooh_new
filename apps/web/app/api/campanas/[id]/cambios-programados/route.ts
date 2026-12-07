@@ -30,7 +30,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   try {
     exigirQuienPrograma(g.usuario.rol)
     const c = await programarCambioCtrl(params.id, await req.json().catch(() => ({})), g.usuario)
-    await registrarAccion(g.usuario, 'Programó un cambio de creativo', params.id)
+    await registrarAccion(g.usuario, 'Programó un cambio de creativo', c.campanaNombre)
     return NextResponse.json(c, { status: 201 })
   } catch (e) {
     return respuestaError(e)

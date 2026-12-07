@@ -81,6 +81,25 @@ export function revisarHoraProgramada(
 }
 
 /**
+ * La misma regla, en la pantalla y con la hora del campo `datetime-local` tal
+ * cual (hora del navegador, sin zona). Vacío = todavía no hay nada que decir.
+ *
+ * Existe por un fallo visto en el navegador el 07/12: la pantalla subía el
+ * creativo nuevo y DESPUÉS el servidor rechazaba la hora, y el creativo se
+ * quedaba pendiente sin cambio que lo aprobara. El servidor sigue mandando;
+ * esto solo evita subir nada con una hora que de todos modos va a rechazar.
+ */
+export function revisarHoraLocal(
+  horaCampo: string,
+  ahora: Date,
+  campana: { fechaInicio: string; fechaFin: string },
+  zona: string,
+): ProblemaHora | null {
+  if (!horaCampo) return null
+  return revisarHoraProgramada(new Date(horaCampo), ahora, campana, zona)
+}
+
+/**
  * Los que tocan en esta vuelta: PENDIENTES con la hora ya cumplida, el más
  * viejo primero. Uno por campaña: dos cambios de la misma campaña en la misma
  * vuelta se pisarían (los dos republican); el segundo va en la siguiente.

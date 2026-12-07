@@ -21,7 +21,7 @@ import { EVENTO_CAMBIO_PROGRAMADO } from './ActualizarCampana'
 const TONO: Record<CambioProgramadoApi['estado'], string> = {
   PENDIENTE: 'text-info',
   HECHO: 'text-success',
-  FALLIDO: 'text-danger',
+  FALLIDO: 'text-error',
   CANCELADO: 'text-muted',
   DESCARTADO: 'text-warning',
 }
@@ -56,8 +56,13 @@ export function CambiosProgramadosCampana({ campanaId }: { campanaId: string }) 
   const lista = [...pendientes.sort((a, b) => a.ejecutarEn.localeCompare(b.ejecutarEn)), ...resueltos]
   if (!lista.length) return null
 
+  // Un creativo que nunca se publicó se BORRA al quitarlo (no queda ni su
+  // nombre): en vez de un «—» suelto, se dice qué pasó con él (07/12, visto
+  // en el navegador).
   const nombres = (ids: string[]) =>
-    ids.map((id) => creatividades?.find((cr) => cr.id === id)?.nombre ?? '—').join(', ') || '—'
+    ids
+      .map((id) => creatividades?.find((cr) => cr.id === id)?.nombre ?? t('campanas.programados.retirado'))
+      .join(', ') || '—'
 
   async function cancelar(id: string) {
     setOcupado(id)

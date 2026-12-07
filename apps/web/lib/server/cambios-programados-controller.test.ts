@@ -87,6 +87,16 @@ describe('programarCambioCtrl', () => {
   })
 })
 
+// 07/12, visto en el navegador: la bitácora decía «Programó un cambio de
+// creativo 9364a668-…» porque la ruta solo tenía el id. El controlador ya leyó
+// la campaña: devuelve su nombre para que la ruta lo apunte.
+describe('el nombre de la campaña, para la bitácora', () => {
+  it('al programar', async () => {
+    const r = await programar({ ejecutarEn: MANANA_9, eliminar: [V], aprobar: [N] })
+    expect(r).toMatchObject({ id: 'cp-1', campanaNombre: 'Danone' })
+  })
+})
+
 describe('cancelarCambioCtrl', () => {
   it('un id que no es uuid → 404 sin consultar', async () => {
     await expect(cancelarCambioCtrl('cam-1', 'no-uuid', 'Ana')).rejects.toMatchObject({ status: 404 })
