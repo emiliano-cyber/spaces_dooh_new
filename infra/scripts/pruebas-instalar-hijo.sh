@@ -496,8 +496,7 @@ escrito_casa /etc/space-os/app.env '^SPACE_OS_EDICION=eyes$'
 escrito_casa /etc/space-os/app.env '^SPACE_EYE_KEY=se_[0-9a-f]{12}_[A-Za-z0-9_-]{40,}$'
 escrito_casa /etc/space-os/eyes.env '^INSTANCIA_OWNER=p$'
 escrito_casa /etc/space-os/instancia.env '^LICENCIA_DEL_PADRE="1"$'
-if grep -qE -- "certbot .*-d $DOM .*-d eyes\.$DOM" "$SALIDA"; then bien
-else mal "--solo-eyes no pide eyes.$DOM en el certificado"; fi
+if grep -qF -- "eyes.$DOM" "$SALIDA"; then mal "--solo-eyes pide eyes.$DOM: los equipos deben entrar por $DOM"; else bien; fi
 limpiar
 
 escenario 'EYES · --con-eyes NO recorta la app: SPACE OS completo con su Space Eye'
