@@ -75,6 +75,7 @@ tenga que estar ahí.
 | Quien lo programó, releído hoy: activo y Dueño/Administrador | Aprobar a nombre de quien ya no puede |
 | El creativo nuevo ya no existe → FALLIDO **sin quitar el viejo** | Dejar la pantalla vacía |
 | DOOHmain falla → PENDIENTE; al 3.er intento FALLIDO | Rendirse a la primera, o reintentar para siempre |
+| La pantalla revisa la hora con la misma regla (`revisarHoraLocal`) **antes de subir nada** | Subir el creativo nuevo y que luego el servidor rechace la hora: quedaba pendiente y sin cambio (visto en el navegador el 07/12) |
 
 - **Avisos** (decisión del dueño):
   - **DESCARTADO o FALLIDO**: aviso en la campana y correo a quien lo programó

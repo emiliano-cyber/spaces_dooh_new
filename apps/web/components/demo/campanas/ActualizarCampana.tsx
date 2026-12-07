@@ -19,6 +19,7 @@ import {
   programarCambioApi,
 } from '@/lib/data/estado-api'
 import { formatFechaHora } from '@/lib/data/client'
+import { revisarHoraLocal } from '@/lib/cambio-programado'
 import { imagenAHtml, IMAGEN_CREATIVO_MAX_MB } from '@/lib/creativo-html'
 import { resumirPublicacion, type ResumenPublicacion } from '@/lib/doohmain-resultado'
 import {
@@ -114,6 +115,14 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
     eliminar.size > 0 || [...aprobarExistentes].some((id) => !eliminar.has(id)) || nuevos.some((n) => n.aprobar)
   const problemaAHora = aHora && !problema && !hayCambioAHora ? 'sin-cambios' : null
   const faltaHora = aHora && !hora
+  // La misma regla que el servidor, ANTES de subir nada (07/12, visto en el
+  // navegador: subía el creativo y luego el servidor rechazaba la hora). El
+  // día se cuenta en la zona del navegador; el servidor vuelve a mirar con la
+  // del negocio, que es la que manda.
+  const zonaNavegador = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const problemaHora = aHora
+    ? revisarHoraLocal(hora, new Date(), { fechaInicio: c.fechaInicio, fechaFin: c.fechaFin }, zonaNavegador)
+    : null
 
   function reiniciar() {
     setEliminar(new Set())
@@ -201,6 +210,12 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
       toast.error(t('campanas.programar.falta-hora'))
       return
     }
+    // Se vuelve a mirar al pulsar: el reloj corre desde que se eligió la hora.
+    const tarde = c && revisarHoraLocal(hora, new Date(), { fechaInicio: c.fechaInicio, fechaFin: c.fechaFin }, zonaNavegador)
+    if (tarde) {
+      toast.error(t(`campanas.programar.hora-problema.${tarde}`))
+      return
+    }
     setBusy(true)
     const aprobar = [...aprobarExistentes].filter((id) => !eliminar.has(id))
     try {
@@ -279,7 +294,7 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
                   {t('comun.cancelar')}
                 </Button>
                 {aHora ? (
-                  <Button size="sm" disabled={busy || !!problema || !!problemaAHora || faltaHora} onClick={programar}>
+                  <Button size="sm" disabled={busy || !!problema || !!problemaAHora || faltaHora || !!problemaHora} onClick={programar}>
                     <Clock className="h-3.5 w-3.5" />
                     {busy ? t('campanas.programar.programando') : t('campanas.programar.confirmar')}
                   </Button>
@@ -501,6 +516,11 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
                   />
                 )}
               </div>
+              {cuando === 'hora' && problemaHora && (
+                <p className="m-0 text-[12px] text-error" role="alert">
+                  {t(`campanas.programar.hora-problema.${problemaHora}`)}
+                </p>
+              )}
               {cuando === 'hora' && <p className="text-[12px] text-muted">{t('campanas.programar.ayuda')}</p>}
             </section>
           )}

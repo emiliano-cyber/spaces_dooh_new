@@ -17,7 +17,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string; 
   try {
     exigirQuienPrograma(g.usuario.rol)
     const c = await cancelarCambioCtrl(params.id, params.cambioId, g.usuario.nombre)
-    await registrarAccion(g.usuario, 'Canceló un cambio de creativo programado', params.id)
+    await registrarAccion(g.usuario, 'Canceló un cambio de creativo programado', c.campanaNombre)
     return NextResponse.json(c)
   } catch (e) {
     return respuestaError(e)

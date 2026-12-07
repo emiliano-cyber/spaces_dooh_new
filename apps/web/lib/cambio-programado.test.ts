@@ -8,6 +8,7 @@ import {
   MARGEN_MINIMO_MS,
   MAX_INTENTOS,
   LIMITE_TARDE_MS,
+  revisarHoraLocal,
   type CambioProgramado,
 } from './cambio-programado'
 
@@ -130,5 +131,35 @@ describe('estadoTrasIntento', () => {
   it('mal → sigue PENDIENTE hasta agotar los intentos, luego FALLIDO', () => {
     expect(estadoTrasIntento(false, 0)).toBe('PENDIENTE')
     expect(estadoTrasIntento(false, MAX_INTENTOS - 1)).toBe('FALLIDO')
+  })
+})
+
+// 07/12, probado en el navegador: la pantalla subía el creativo nuevo ANTES
+// de que el servidor rechazara la hora, y lo dejaba pendiente y huérfano. La
+// misma regla tiene que correr en la pantalla, con la hora del campo tal cual.
+describe('revisarHoraLocal (la hora del campo, antes de subir nada)', () => {
+  // El campo `datetime-local` da la hora del NAVEGADOR sin zona: se arma igual
+  // aquí, desde una fecha local, para que la prueba no dependa del huso.
+  const ahora = new Date(2026, 11, 7, 12, 0)
+  const campo = (min: number) => {
+    const d = new Date(ahora.getTime() + min * 60_000)
+    const p = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+  }
+  const campana = { fechaInicio: '2026-12-01', fechaFin: '2026-12-20' }
+  const zona = Intl.DateTimeFormat().resolvedOptions().timeZone
+  it('sin hora todavía → nada que decir (el botón ya está apagado)', () => {
+    expect(revisarHoraLocal('', ahora, campana, zona)).toBeNull()
+  })
+  it('a 5 minutos → muy-pronto; a 11 → bien', () => {
+    expect(revisarHoraLocal(campo(5), ahora, campana, zona)).toBe('muy-pronto')
+    expect(revisarHoraLocal(campo(11), ahora, campana, zona)).toBeNull()
+  })
+  it('pasada, o después del fin de la campaña', () => {
+    expect(revisarHoraLocal(campo(-60), ahora, campana, zona)).toBe('pasada')
+    expect(revisarHoraLocal(campo(14 * 24 * 60), ahora, campana, zona)).toBe('despues-del-fin')
+  })
+  it('basura en el campo → invalida', () => {
+    expect(revisarHoraLocal('mañana', ahora, campana, zona)).toBe('invalida')
   })
 })
