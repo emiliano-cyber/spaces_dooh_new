@@ -1,0 +1,37 @@
+-- migrations/037_campanas_automaticas.sql
+-- Cada creativo detectado tiene su campana, y con ella su foto de CADA dia.
+--
+-- LO QUE PIDIO EL CLIENTE (7-dic-2026)
+-- ------------------------------------
+-- Los anuncios de programatica -Danone, en el caso que lo disparo- no tienen
+-- campana en SPACE OS: salen a horas distintas segun los compre la plataforma.
+-- El sistema los detectaba y se quedaba con la foto del HALLAZGO. El cliente
+-- pide minimo una foto por dia de cada uno, guardada, como comprobante.
+--
+-- POR QUE UNA CAMPANA Y NO OTRA FOTO PEDIDA
+-- -----------------------------------------
+-- La foto del dia ya existia (033): el servidor la pide cuando el equipo
+-- reporta que vio el anuncio. Medido en g500 el 6-dic: AUTOPISTA y PATRIOTISMO
+-- gastaron sus 6 refotos y NINGUNA quedo como foto de un creativo. La orden sale
+-- al terminar la vuelta y viaja; cuando el telefono dispara, el loop ya cambio.
+--
+-- Una campana, en cambio, la reconoce EL EQUIPO y dispara en el mismo vistazo
+-- en que la ve (Monitor.kt / monitor.py, `subirCampana`): una prueba por campana
+-- al dia, sin orden de por medio. Ese camino ya esta en la calle desde las
+-- campanas de SPACE OS (024), asi que no hace falta publicar APK.
+--
+-- LA REFERENCIA es la pantalla de la foto del hallazgo, enderezada y en color:
+-- la misma camara, el mismo angulo. Para el equipo es mas facil de reconocer que
+-- el arte limpio de una campana vendida.
+--
+-- Las campanas automaticas viven en `campaigns` con origen 'auto' y
+-- origen_id 'creativo:<device_creatives.id>'. La sincronizacion de SPACE OS
+-- solo apaga lo de su origen, asi que no las toca.
+--
+--   devices.creative_campanas_auto  1 = cada creativo de este equipo tiene su
+--                                   campana (lo de fabrica); 0 = solo el
+--                                   hallazgo, como antes. Cada prueba del dia
+--                                   son datos moviles: hay que poder apagarlo.
+ALTER TABLE devices
+  ADD COLUMN creative_campanas_auto TINYINT(1) NOT NULL DEFAULT 1
+    COMMENT 'Campana automatica por creativo detectado, para la foto de cada dia';

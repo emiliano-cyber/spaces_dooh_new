@@ -24,7 +24,9 @@
     "prueba:enderezar": "tsx scripts/prueba-enderezar.ts",
     "creativos:al-dia": "tsx scripts/poner-al-dia-creativos.ts",
     "prueba:huerfanas": "tsx scripts/prueba-huerfanas.ts",
-    "script:create-admin": "tsx scripts/create-admin.ts"
+    "script:create-admin": "tsx scripts/create-admin.ts",
+    "prueba:campanas-auto": "tsx scripts/prueba-campanas-auto.ts",
+    "prueba:campanas-auto-bd": "tsx scripts/prueba-campanas-auto-bd.ts"
   },
   "dependencies": {
     "express": "^4.19.2",
