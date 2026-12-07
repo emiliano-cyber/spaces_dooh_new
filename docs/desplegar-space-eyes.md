@@ -5,11 +5,18 @@ Escrito el 18-nov-2026 contra la rama `fix/space-eyes-fotos-rapidas`, punta
 despliegue de g500 está comprobado el 2-nov-2026 subiendo la 0.16.24-local, y
 lo marco donde toca.
 
-**Al día el 1-dic-2026.** Lo que entró después del 18-nov son tres cosas, las
-tres **sin migración**: los avisos falsos de pantalla apagada (§3 quinquies),
-el día del sitio (§3 sexies) y el panel de operación reordenado (§3 septies).
-La del día del sitio toca también `apps/web`, así que esta vez los dos
-despliegues van juntos de verdad.
+**Al día el 7-dic-2026.** Lo que entró después del 18-nov son cuatro cosas,
+las cuatro **sin migración**: los avisos falsos de pantalla apagada (§3
+quinquies), el día del sitio (§3 sexies), el panel de operación reordenado (§3
+septies) y quién puede vigilar qué (§3 septies, al final). Las dos últimas
+tocan también `apps/web`, así que esta vez los dos despliegues van juntos de
+verdad.
+
+**Lo que ya está arriba en g500** (comprobado en el sitio el 7-dic): el menú
+reordenado, el día del sitio y los avisos falsos. Lo único que falta desplegar
+de esta rama es **quién puede vigilar qué**, y es justo lo que se ve mal: en
+REVOLUCION 267 la ficha sigue diciendo que el equipo no sabe vigilar su
+pantalla.
 
 ## Lo primero, porque decide todo lo demás
 
@@ -459,6 +466,42 @@ Lleva 17 casos de prueba con las versiones que hay en la flota, y el guardián
 los corre (`bash infra/revisar.sh`, comprobación 7). Este portero se equivocó
 dos veces y las dos **en silencio**: el interruptor salía gris y nadie sabía que
 el equipo sí sabía.
+
+#### Y lo mismo en SPACE OS, que es donde se ve
+
+Esto hay que decirlo porque cuesta una tarde: **el aviso que se ve en g500 no
+sale del panel de Space Eye, sale de `apps/web`.** La misma regla vivía copiada
+en los dos sitios, y además dos veces dentro de `apps/web` —una en
+`CreativosConfig`, otra en `PantallaConfig`—. Las copias se separaron: la de
+fallas ya sabía lo de la Raspberry 0.7.0, la de creativos no.
+
+Ahora la regla está una sola vez, en `apps/web/lib/space-eyes-vigilancia.ts`,
+con sus pruebas al lado (`vitest run lib/space-eyes-vigilancia.test.ts`), y las
+dos tarjetas preguntan ahí. **Esta parte va en el despliegue de SPACE OS**, no
+en la imagen de Space Eye: si solo se reconstruye la imagen, la ficha sigue
+diciendo lo mismo.
+
+Un tercer supuesto viejo que cayó de paso: el aviso de «falta marcar la
+pantalla» ahora sale **también en la Raspberry**. El comentario que la excluía
+—«mira la foto entera», de la migración 018— se quedó atrás:
+`pi-agent/vision/enderezador.py` endereza con las cuatro esquinas para los
+creativos desde la 0.7. Sin esquinas no se reconoce nada, ni en el equipo ni en
+el servidor.
+
+#### Y después de desplegar: hay que encender el interruptor
+
+Arreglar el candado **no enciende nada**. Medido en g500 el 7-dic:
+
+| | `creative_watch` |
+|---|---|
+| Los cuatro celulares (0.16.7) | encendido |
+| Las seis Raspberry (0.7.6 a 0.7.11) | **apagado, las seis** |
+| REVOLUCION 267 (pc-agent 1.6.0) | **apagado** |
+
+Lo de Revolución era el candado. Lo de las Raspberry no: ahí el interruptor se
+podía encender y nunca se encendió. En Revolución la pantalla **ya está
+marcada** (cuatro esquinas), así que en cuanto se encienda empieza a catalogar
+con las fotos que ya sube.
 
 ## 5 · Comprobar que quedó
 
