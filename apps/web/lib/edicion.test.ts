@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { INICIO_EYES, edicionDeInstancia, inicioEnEdicion, navDeEdicion, rutaPermitida } from './edicion'
+import { INICIO_EYES, areasEnEdicion, edicionDeInstancia, inicioEnEdicion, modulosDePermiso, muestraEnEdicion, navDeEdicion, nombreDeModuloEnEdicion, rutaPermitida } from './edicion'
 import { NAV } from '@/components/demo/shell/nav'
+import { areasDeModulo } from './modulos'
 
 const licencia = (extra: object = {}) =>
   JSON.stringify({ instancia: 'ojos', dominio: 'ojos.mx', vence: '2027-01-01', aviso_dias: 30, gracia_dias: 15, ...extra })
@@ -87,5 +88,33 @@ describe('inicioEnEdicion', () => {
     const destino = inicioEnEdicion('eyes', '/operaciones', false)
     expect(rutaPermitida('eyes', destino)).toBe(true)
     expect(NAV.some((n) => n.href === destino)).toBe(false)
+  })
+})
+
+describe('Administracion en solo Space Eyes', () => {
+  const MODULOS = ['dashboard', 'comercial', 'inventario', 'finanzas', 'administracion'].map((key) => ({ key, label: key }))
+
+  it('completa: la matriz, las areas y todas las piezas, sin tocar', () => {
+    expect(modulosDePermiso('completa', MODULOS)).toEqual(MODULOS)
+    expect(areasEnEdicion('completa', areasDeModulo('inventario'))).toEqual(areasDeModulo('inventario'))
+    expect(nombreDeModuloEnEdicion('completa', 'inventario')).toBeNull()
+    for (const p of ['organizaciones', 'config-negocio', 'candado'] as const) expect(muestraEnEdicion('completa', p)).toBe(true)
+  })
+
+  it('eyes: la matriz deja la fila que controla Space Eyes y Administracion', () => {
+    expect(modulosDePermiso('eyes', MODULOS).map((m) => m.key)).toEqual(['inventario', 'administracion'])
+    expect(nombreDeModuloEnEdicion('eyes', 'inventario')).toBe('Space Eyes')
+    expect(nombreDeModuloEnEdicion('eyes', 'administracion')).toBeNull()
+  })
+
+  // Si Space Eyes dejara de colgar de `inventario`, la fila que se ensena
+  // dejaria de controlar las camaras: esta prueba lo atrapa.
+  it('la fila que se llama Space Eyes es la que de verdad lo controla', () => {
+    expect(areasDeModulo('inventario').some((a) => a.clave === 'space-eyes')).toBe(true)
+    expect(areasEnEdicion('eyes', areasDeModulo('inventario')).map((a) => a.clave)).toEqual(['space-eyes'])
+  })
+
+  it('eyes: sin CRMs, sin configuracion del negocio y sin el boton del candado', () => {
+    for (const p of ['organizaciones', 'config-negocio', 'candado'] as const) expect(muestraEnEdicion('eyes', p)).toBe(false)
   })
 })

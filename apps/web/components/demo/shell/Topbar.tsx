@@ -9,6 +9,8 @@ import { rolLabel } from './nav'
 import { useSesionCtx } from './SesionContext'
 import { useMenuMovil } from './MenuMovilContext'
 import { DesbloqueoCambios } from './DesbloqueoCambios'
+import { useEdicion } from './EdicionContext'
+import { muestraEnEdicion } from '@/lib/edicion'
 import { useNotificaciones } from '@/lib/data/client'
 import { marcarNotificacionLeidaApi, archivarTodasNotificacionesApi, borrarNotificacionApi } from '@/lib/data/estado-api'
 import { ItemNotificacion } from './ItemNotificacion'
@@ -18,6 +20,7 @@ import { interpolarNodos } from '@/lib/i18n/nodos'
 
 export function Topbar() {
   const router = useRouter()
+  const candadoVisible = muestraEnEdicion(useEdicion(), 'candado')
   const { t, idioma } = useIdioma()
   const { abierto, alternar } = useMenuMovil()
   const { sesion } = useSesionCtx()
@@ -60,8 +63,9 @@ export function Topbar() {
 
       <div className="flex items-center gap-2">
         {/* Candado de cambios sensibles (solo si el Dueño activó el control y a
-            este rol le aplica; el Dueño no lo ve nunca). */}
-        <DesbloqueoCambios />
+            este rol le aplica; el Dueño no lo ve nunca). En la edicion de solo
+            Space Eyes no se pinta (`lib/edicion.ts`). */}
+        {candadoVisible && <DesbloqueoCambios />}
 
         {/* Centro de notificaciones */}
         <DropdownMenu.Root>
