@@ -10,7 +10,7 @@ archivos: []
 > Falta todo lo de persona: D8, ensayo contra DEMO, tarjeta 32. Detalle en [[2026-12-07]].
 
 > [!success] 2026-12-07 · **DOOHmain pausa lo que termina** (`fix/doohmain-pausa-al-terminar`), y se arregla el typecheck de `main` · zona tomada: ninguna
-> Falta verlo contra DOOHmain real (`adv_004`). Revisada también la rama de Space Eye de Carlos: no se fusiona. Detalle en [[2026-12-07]].
+> Probado contra DOOHmain real (`adv_004`, 5/5). Rama de Space Eye de Carlos corregida en `se-auto`, sin empujar. **v0.12.19 lista**: notas en `novedades.json`, rama `integra/v0-12-19` y guía `docs/evidencias/33-publicar-v0.12.19.md` (la corre una persona). Detalle en [[2026-12-07]].
 
 > [!success] 2026-12-04 · **Manual de instalación de una empresa nueva (PDF) y agente `revisor`** (`docs/manual-instalacion-empresa`) · zona tomada: ninguna
 > Detalle en [[2026-12-04]].
