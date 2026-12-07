@@ -1,5 +1,23 @@
 [
   {
+    "version": "v0.12.19",
+    "fecha": "2026-12-07",
+    "items": [
+      {
+        "tipo": "CORREGIDO",
+        "texto": "Campañas en DOOHmain: cuando una campaña termina, su anuncio se pone en pausa en DOOHmain sin intervención y queda anotado en la bitácora. Antes se seguía proyectando después de la fecha de fin. Si la campaña se extiende, vuelve a salir con la nueva fecha.",
+        "en": "Campaigns in DOOHmain: when a campaign ends, its ad is paused in DOOHmain automatically and the pause is recorded in the activity log. Before, it kept playing after the end date. If the campaign is extended, it comes back with the new date.",
+        "it": "Campagne su DOOHmain: quando una campagna finisce, il suo annuncio viene messo in pausa su DOOHmain automaticamente e la pausa resta registrata nel registro attività. Prima continuava a essere proiettato dopo la data di fine. Se la campagna viene prolungata, torna in onda con la nuova data."
+      },
+      {
+        "tipo": "AJUSTADO",
+        "texto": "Campañas: en la ficha, un anuncio que terminó pero sigue activo en DOOHmain lo dice así y tiene el botón Pausar. Antes decía solo «Terminó» y la única salida era borrar el creativo.",
+        "en": "Campaigns: in the campaign view, an ad that has ended but is still active in DOOHmain now says so and has a Pause button. Before, it only said “Ended” and the only way out was to delete the creative.",
+        "it": "Campagne: nella scheda, un annuncio concluso ma ancora attivo su DOOHmain ora lo indica e ha il pulsante «Metti in pausa». Prima diceva solo «Conclusa» e l’unica soluzione era eliminare la creatività."
+      }
+    ]
+  },
+  {
     "version": "v0.12.18",
     "fecha": "2026-12-02",
     "items": [
