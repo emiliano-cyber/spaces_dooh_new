@@ -70,6 +70,33 @@ export const SIN_TRADUCIR: readonly string[] = []
 // 115 mensajes de `new AppError('...')` + 27 del embudo, del mapa de
 // Postgres, de zod y de las constantes compartidas.
 export const CATALOGO_ERRORES: Record<string, string> = {
+  // Cambio de creativo programado (07/12) · lib/server/cambios-programados-controller.ts
+  'Solo se programa un cambio en una campaña con la publicación aprobada':
+    'A change can only be scheduled on a campaign with an approved publication',
+  'El cambio programado es para campañas digitales':
+    'Scheduled changes are for digital campaigns',
+  'Algún creativo no es de esta campaña':
+    'A creative does not belong to this campaign',
+  'Solo se aprueban a la hora creativos pendientes':
+    'Only pending creatives can be approved at the scheduled time',
+  'El cambio programado no cambia nada':
+    'The scheduled change does not change anything',
+  'Después del cambio la campaña se quedaría sin creativos aprobados':
+    'After the change the campaign would have no approved creatives',
+  'Ese cambio ya no está pendiente':
+    'That change is no longer pending',
+  'La hora del cambio no es válida':
+    'The time of the change is not valid',
+  'La hora del cambio ya pasó':
+    'The time of the change has already passed',
+  'Programa el cambio al menos 10 minutos después de ahora. Para cambiarlo ya, usa «Actualizar campaña»':
+    'Schedule the change at least 10 minutes from now. To change it right away, use “Update campaign”',
+  'La hora del cambio es antes de que empiece la campaña':
+    'The time of the change is before the campaign starts',
+  'La hora del cambio es después de que termina la campaña':
+    'The time of the change is after the campaign ends',
+  'Solo el Dueño o un Administrador programan un cambio de creativo':
+    'Only the Owner or an Administrator can schedule a creative change',
   // ADR 0049 (03/11) · el idioma de los DOCUMENTOS se elige al crear la instancia y no se cambia.
   // P3 del portugues (05/11): el mensaje nombra ahora `pt`.
   'El idioma de los documentos debe ser es, en, it o pt':
@@ -982,6 +1009,33 @@ export const FALTA_FIRMA_EN: Record<string, string> = {
 // tambien dice la interfaz (validacion, calculadora, ubicacion) se dice igual
 // que su clave del diccionario: lo vigila `textos/costura.test.ts`.
 export const CATALOGO_ERRORES_IT: Partial<Record<string, string>> = {
+  // Cambio de creativo programado (07/12) · lib/server/cambios-programados-controller.ts
+  'Solo se programa un cambio en una campaña con la publicación aprobada':
+    'Si programma una modifica solo in una campagna con la pubblicazione approvata',
+  'El cambio programado es para campañas digitales':
+    'La modifica programmata è per le campagne digitali',
+  'Algún creativo no es de esta campaña':
+    'Una creatività non appartiene a questa campagna',
+  'Solo se aprueban a la hora creativos pendientes':
+    'All’orario si approvano solo creatività in sospeso',
+  'El cambio programado no cambia nada':
+    'La modifica programmata non cambia nulla',
+  'Después del cambio la campaña se quedaría sin creativos aprobados':
+    'Dopo la modifica la campagna resterebbe senza creatività approvate',
+  'Ese cambio ya no está pendiente':
+    'Quella modifica non è più in sospeso',
+  'La hora del cambio no es válida':
+    'L’orario della modifica non è valido',
+  'La hora del cambio ya pasó':
+    'L’orario della modifica è già passato',
+  'Programa el cambio al menos 10 minutos después de ahora. Para cambiarlo ya, usa «Actualizar campaña»':
+    'Programma la modifica almeno 10 minuti dopo adesso. Per cambiarla subito, usa «Aggiorna campagna»',
+  'La hora del cambio es antes de que empiece la campaña':
+    'L’orario della modifica è prima dell’inizio della campagna',
+  'La hora del cambio es después de que termina la campaña':
+    'L’orario della modifica è dopo la fine della campagna',
+  'Solo el Dueño o un Administrador programan un cambio de creativo':
+    'Solo il Titolare o un Amministratore programmano una modifica di creatività',
   // ADR 0049 · B67, al integrar con el italiano (2026-11-04).
   'El idioma de los documentos debe ser es, en, it o pt':
     'La lingua dei documenti deve essere es, en, it o pt',
@@ -1670,6 +1724,33 @@ export const FALTA_FIRMA_IT: Partial<Record<string, string>> = {
 // que su clave del diccionario. Brasil, «voce», comillas curvas “ ” y el
 // glosario de `vault/03-Frontend/portugues-olas.md` (§2 bis).
 export const CATALOGO_ERRORES_PT: Partial<Record<string, string>> = {
+  // Cambio de creativo programado (07/12) · lib/server/cambios-programados-controller.ts
+  'Solo se programa un cambio en una campaña con la publicación aprobada':
+    'Só se agenda uma troca em uma campanha com a publicação aprovada',
+  'El cambio programado es para campañas digitales':
+    'A troca agendada é para campanhas digitais',
+  'Algún creativo no es de esta campaña':
+    'Algum criativo não é desta campanha',
+  'Solo se aprueban a la hora creativos pendientes':
+    'No horário só se aprovam criativos pendentes',
+  'El cambio programado no cambia nada':
+    'A troca agendada não muda nada',
+  'Después del cambio la campaña se quedaría sin creativos aprobados':
+    'Depois da troca a campanha ficaria sem criativos aprovados',
+  'Ese cambio ya no está pendiente':
+    'Essa troca não está mais pendente',
+  'La hora del cambio no es válida':
+    'O horário da troca não é válido',
+  'La hora del cambio ya pasó':
+    'O horário da troca já passou',
+  'Programa el cambio al menos 10 minutos después de ahora. Para cambiarlo ya, usa «Actualizar campaña»':
+    'Agende a troca pelo menos 10 minutos depois de agora. Para trocar já, use “Atualizar campanha”',
+  'La hora del cambio es antes de que empiece la campaña':
+    'O horário da troca é antes de a campanha começar',
+  'La hora del cambio es después de que termina la campaña':
+    'O horário da troca é depois de a campanha terminar',
+  'Solo el Dueño o un Administrador programan un cambio de creativo':
+    'Somente o Titular ou um Administrador agendam uma troca de criativo',
   // P3 (05/11) cambio el espanol para nombrar `pt`; al integrar con el L5 la
   // clave vieja dejo de existir.
   'El idioma de los documentos debe ser es, en, it o pt': 'O idioma dos documentos deve ser es, en, it ou pt',

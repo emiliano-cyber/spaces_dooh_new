@@ -29,8 +29,15 @@ import type { PlanActualizacion } from './actualizar-campana'
 export const MARGEN_MINIMO_MS = 10 * 60_000
 /** Si DOOHmain no contesta a la hora, se reintenta en las vueltas siguientes. */
 export const MAX_INTENTOS = 3
+/**
+ * Decisión del dueño (07/12): si a la hora el servidor estaba apagado o
+ * reiniciando y el cambio va MÁS de una hora tarde, no se hace — se descarta
+ * y se avisa. Un creativo que entra horas después de lo pactado puede ser
+ * peor que no cambiarlo.
+ */
+export const LIMITE_TARDE_MS = 60 * 60_000
 
-export type EstadoCambio = 'PENDIENTE' | 'HECHO' | 'FALLIDO' | 'CANCELADO'
+export type EstadoCambio = 'PENDIENTE' | 'HECHO' | 'FALLIDO' | 'CANCELADO' | 'DESCARTADO'
 
 export interface CambioProgramado {
   id: string
@@ -78,10 +85,11 @@ export function revisarHoraProgramada(
  * viejo primero. Uno por campaña: dos cambios de la misma campaña en la misma
  * vuelta se pisarían (los dos republican); el segundo va en la siguiente.
  */
-export function cambiosParaEjecutar(lista: CambioProgramado[], ahora: Date): CambioProgramado[] {
+export function cambiosParaEjecutar<T extends CambioProgramado>(lista: T[], ahora: Date): T[] {
   const vistas = new Set<string>()
+  const t = ahora.getTime()
   return lista
-    .filter((c) => c.estado === 'PENDIENTE' && Date.parse(c.ejecutarEn) <= ahora.getTime())
+    .filter((c) => c.estado === 'PENDIENTE' && Date.parse(c.ejecutarEn) <= t && !vaTarde(c, t))
     .sort((a, b) => Date.parse(a.ejecutarEn) - Date.parse(b.ejecutarEn))
     .filter((c) => {
       if (vistas.has(c.campanaId)) return false
@@ -112,4 +120,14 @@ export function planAlEjecutar(
 export function estadoTrasIntento(ok: boolean, intentosPrevios: number): EstadoCambio {
   if (ok) return 'HECHO'
   return intentosPrevios + 1 >= MAX_INTENTOS ? 'FALLIDO' : 'PENDIENTE'
+}
+
+function vaTarde(c: CambioProgramado, ahora: number): boolean {
+  return ahora - Date.parse(c.ejecutarEn) > LIMITE_TARDE_MS
+}
+
+/** Los PENDIENTES que van más de una hora tarde: se descartan sin correr. */
+export function cambiosADescartar<T extends CambioProgramado>(lista: T[], ahora: Date): T[] {
+  const t = ahora.getTime()
+  return lista.filter((c) => c.estado === 'PENDIENTE' && vaTarde(c, t))
 }

@@ -94,6 +94,12 @@ export const ES_NOTIFICACIONES = {
   'notificaciones.arte.atrasado': 'Cambio de arte atrasado',
   'notificaciones.arte.atrasado.detalle': '{campana}: tocaba cambiar el arte el {fecha}',
 
+  'notificaciones.programado.hecho': 'Cambio de creativo programado hecho',
+  'notificaciones.programado.hecho.detalle': '{campana}: el creativo nuevo ya está al aire',
+  'notificaciones.programado.fallido': 'Cambio de creativo programado NO hecho',
+  'notificaciones.programado.fallido.detalle': '{campana}: sigue al aire el creativo anterior; revisa la ficha de la campaña',
+  'notificaciones.programado.descartado': 'Cambio de creativo programado descartado',
+  'notificaciones.programado.descartado.detalle': '{campana}: el servidor no estaba disponible a la hora y pasó más de una hora',
   // ── Contratos de arrendamiento (`lib/recordatorios-contratos.ts`) ──
   'notificaciones.contrato.sin-capturar': 'Contrato sin capturar: {contrato}',
   'notificaciones.contrato.sin-capturar.detalle':
@@ -171,6 +177,12 @@ export const EN_NOTIFICACIONES: Record<keyof typeof ES_NOTIFICACIONES, string> =
   'notificaciones.arte.atrasado': 'Overdue artwork change',
   'notificaciones.arte.atrasado.detalle': '{campana}: the artwork was due to change on {fecha}',
 
+  'notificaciones.programado.hecho': 'Scheduled creative change done',
+  'notificaciones.programado.hecho.detalle': '{campana}: the new creative is now on air',
+  'notificaciones.programado.fallido': 'Scheduled creative change NOT done',
+  'notificaciones.programado.fallido.detalle': '{campana}: the previous creative is still on air; check the campaign',
+  'notificaciones.programado.descartado': 'Scheduled creative change discarded',
+  'notificaciones.programado.descartado.detalle': '{campana}: the server was unavailable at the scheduled time and more than an hour passed',
   'notificaciones.contrato.sin-capturar': 'Contract not entered: {contrato}',
   'notificaciones.contrato.sin-capturar.detalle':
     'It is missing the landlord, the rent amount, the payment frequency or the end date. ' +
@@ -256,6 +268,12 @@ export const IT_NOTIFICACIONES: Record<keyof typeof ES_NOTIFICACIONES, string> =
   'notificaciones.arte.atrasado': 'Cambio di grafica in ritardo',
   'notificaciones.arte.atrasado.detalle': '{campana}: cambio di grafica scaduto · {fecha}',
 
+  'notificaciones.programado.hecho': 'Modifica di creatività programmata eseguita',
+  'notificaciones.programado.hecho.detalle': '{campana}: la nuova creatività è in onda',
+  'notificaciones.programado.fallido': 'Modifica di creatività programmata NON eseguita',
+  'notificaciones.programado.fallido.detalle': '{campana}: resta in onda la creatività precedente; controlla la scheda della campagna',
+  'notificaciones.programado.descartado': 'Modifica di creatività programmata scartata',
+  'notificaciones.programado.descartado.detalle': '{campana}: il server non era disponibile all’orario previsto ed è passata più di un’ora',
   'notificaciones.contrato.sin-capturar': 'Contratto non inserito: {contrato}',
   'notificaciones.contrato.sin-capturar.detalle':
     'Mancano il locatore, l’importo dell’affitto, la periodicità o la data di fine. ' +
@@ -335,6 +353,12 @@ export const PT_NOTIFICACIONES: Record<keyof typeof ES_NOTIFICACIONES, string> =
   'notificaciones.arte.atrasado': 'Troca de arte atrasada',
   'notificaciones.arte.atrasado.detalle': '{campana}: troca de arte atrasada · {fecha}',
   'notificaciones.contrato.sin-capturar': 'Contrato sem cadastro: {contrato}',
+  'notificaciones.programado.hecho': 'Troca de criativo agendada feita',
+  'notificaciones.programado.hecho.detalle': '{campana}: o criativo novo já está no ar',
+  'notificaciones.programado.fallido': 'Troca de criativo agendada NÃO feita',
+  'notificaciones.programado.fallido.detalle': '{campana}: o criativo anterior continua no ar; confira a ficha da campanha',
+  'notificaciones.programado.descartado': 'Troca de criativo agendada descartada',
+  'notificaciones.programado.descartado.detalle': '{campana}: o servidor não estava disponível no horário e passou mais de uma hora',
   'notificaciones.contrato.sin-capturar.detalle':
     'Faltam o locador, o valor do aluguel, a periodicidade ou a data de término. Enquanto continuar assim, ele não conta como custo, não gera calendário de pagamentos e o ponto não pode ser reservado.',
   'notificaciones.contrato.vencido': 'Contrato vencido: {contrato}',

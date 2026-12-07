@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server'
 import { exigir } from '@/lib/server/auth'
-import { reintentarPublicacionCtrl } from '@/lib/server/campanas-controller'
 import { respuestaError } from '@/lib/server/errores'
-import { registrarAccion } from '@/lib/server/acciones-repo'
-import { doohmainHabilitado, publicarCampanaEnDoohmain } from '@/lib/server/doohmain'
-import { textoAccionPublicacion } from '@/lib/doohmain-resultado'
+import { republicarCampanaComo } from '@/lib/server/creativos-acciones'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -18,17 +15,7 @@ export async function POST(_req: Request, { params }: { params: { id: string } }
   const g = await exigir('comercial', 'crear')
   if (!g.ok) return NextResponse.json({ error: g.error }, { status: g.status })
   try {
-    const c = await reintentarPublicacionCtrl(params.id)
-    let doohmain: Awaited<ReturnType<typeof publicarCampanaEnDoohmain>> | { error: string } | undefined
-    if (doohmainHabilitado()) {
-      try {
-        doohmain = await publicarCampanaEnDoohmain(params.id)
-        await registrarAccion(g.usuario, textoAccionPublicacion(doohmain, 'reintento'), c.nombre)
-      } catch (e) {
-        doohmain = { error: e instanceof Error ? e.message : 'Fallo al publicar en DOOHmain' }
-      }
-    }
-    return NextResponse.json({ ...c, doohmain })
+    return NextResponse.json(await republicarCampanaComo(g.usuario, params.id))
   } catch (e) {
     return respuestaError(e)
   }

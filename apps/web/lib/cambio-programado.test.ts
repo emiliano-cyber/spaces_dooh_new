@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest'
 import {
   revisarHoraProgramada,
   cambiosParaEjecutar,
+  cambiosADescartar,
   planAlEjecutar,
   estadoTrasIntento,
   MARGEN_MINIMO_MS,
   MAX_INTENTOS,
+  LIMITE_TARDE_MS,
   type CambioProgramado,
 } from './cambio-programado'
 
@@ -82,6 +84,24 @@ describe('cambiosParaEjecutar', () => {
       cambio('x1', '2026-12-07T17:00:00Z', 'PENDIENTE', 'c-x'),
     ]
     expect(cambiosParaEjecutar(lista, AHORA).map((c) => c.id)).toEqual(['x1'])
+  })
+})
+
+describe('cambiosParaEjecutar · más de 1 h tarde (decisión del dueño, 07/12)', () => {
+  it('lo que va más de una hora tarde NO se ejecuta: se descarta', () => {
+    const tarde = cambio('tarde', new Date(AHORA.getTime() - LIMITE_TARDE_MS - 60_000).toISOString())
+    const aTiempo = cambio('a-tiempo', new Date(AHORA.getTime() - LIMITE_TARDE_MS + 60_000).toISOString())
+    expect(cambiosParaEjecutar([tarde, aTiempo], AHORA).map((c) => c.id)).toEqual(['a-tiempo'])
+    expect(cambiosADescartar([tarde, aTiempo], AHORA).map((c) => c.id)).toEqual(['tarde'])
+  })
+
+  it('el límite es una hora', () => {
+    expect(LIMITE_TARDE_MS).toBe(60 * 60_000)
+  })
+
+  it('solo se descartan PENDIENTES', () => {
+    const hecho = cambio('hecho', '2026-12-07T10:00:00Z', 'HECHO')
+    expect(cambiosADescartar([hecho], AHORA)).toEqual([])
   })
 })
 

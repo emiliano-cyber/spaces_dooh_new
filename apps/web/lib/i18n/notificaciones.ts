@@ -87,6 +87,10 @@ const AVISOS: Aviso[] = [
   { titulo: f('notificaciones.arte.proximo'), detalles: [f('notificaciones.arte.proximo.detalle')] },
   { titulo: f('notificaciones.arte.hoy'), detalles: [f('notificaciones.arte.hoy.detalle')] },
   { titulo: f('notificaciones.arte.atrasado'), detalles: [f('notificaciones.arte.atrasado.detalle')] },
+  // Cambio de creativo programado (07/12) · `lib/server/cambios-programados.ts`.
+  { titulo: f('notificaciones.programado.hecho'), detalles: [f('notificaciones.programado.hecho.detalle')] },
+  { titulo: f('notificaciones.programado.fallido'), detalles: [f('notificaciones.programado.fallido.detalle')] },
+  { titulo: f('notificaciones.programado.descartado'), detalles: [f('notificaciones.programado.descartado.detalle')] },
   { titulo: f('notificaciones.contrato.sin-capturar'), detalles: [f('notificaciones.contrato.sin-capturar.detalle')] },
   { titulo: f('notificaciones.contrato.vencido'), detalles: [plural('notificaciones.contrato.vencido.detalle')] },
   { titulo: f('notificaciones.contrato.vence-hoy'), detalles: [f('notificaciones.contrato.por-vencer.detalle')] },

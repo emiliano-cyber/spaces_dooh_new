@@ -1346,7 +1346,7 @@ propuesta, con las lógicas que ya están dentro». La regla es la de
 
 ## Cambiar el arte en campañas largas (CAMBIO-ARTE, 01/12)
 
-> [!note] 07/12 · el cambio a una hora, en estudio: [[cambio-de-creativo-programado]]
+> [!note] 07/12 · el cambio de creativo a una hora (Actualizar → «A una hora»): [[cambio-de-creativo-programado]]
 
 Pedido del dueño: «hay que ver el tema para actualizar los creativos para
 cambiarlos en campañas que duren bastante tiempo». Antes de esto: se podía

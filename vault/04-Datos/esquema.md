@@ -649,6 +649,14 @@ erDiagram
 > `cambios_arte_incluidos` / `cambio_arte_adicional` (texto, no genera
 > cargos). Ver [[02-Backend/comercial-propuestas-campanas]].
 
+> [!note] Cambio de creativo programado (2026-12-07, `20261207_cambios_creativo_programados.sql`, ROJO R3 aprobado por el dueño)
+> `cambios_creativo_programados`: qué creativos se quitan (`eliminar uuid[]`) y
+> cuáles se aprueban (`aprobar uuid[]`) en una campaña a una hora
+> (`ejecutar_en`), con `estado` (PENDIENTE, HECHO, FALLIDO, CANCELADO,
+> DESCARTADO), `intentos`, quién (`creado_por`, `creado_por_nombre`) y
+> `resultado`. Los arreglos van sin FK a propósito. RLS fail-closed + FORCE. Ver
+> [[02-Backend/cambio-de-creativo-programado]].
+
 > [!note] Encuadre por valla (2026-12-01, `20261201_impresion_encuadre_vallas.sql`, ROJO R3 aprobado por el dueño para local; servidores pendiente)
 > `ordenes_impresion.encuadre_vallas` jsonb (default `'{}'`): por pieza de
 > impresión, el encuadre de la imagen sobre el tramo y el ajuste fino de cada

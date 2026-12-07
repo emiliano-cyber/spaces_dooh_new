@@ -244,7 +244,10 @@ describe('el esquema base no trae la organización de nadie', () => {
     //   · 81 el 2026-12-02: `20261128_sitio_excepciones.sql` anade
     //     `sitio_excepciones` (SITIO-EXCEPCIONES). Escrita el 26/11 en una
     //     rama aparte y fusionada el 02/12; subido en la misma integracion.
-    expect(trasMigrar.tablas).toBe(81)
+    //   · 82 el 2026-12-07: `20261207_cambios_creativo_programados.sql` anade
+    //     `cambios_creativo_programados` (el cambio de creativo a una hora).
+    //     Esta vez la cazo la e2e local con Postgres portatil, antes del commit.
+    expect(trasMigrar.tablas).toBe(82)
     // Lo que de verdad importa: ni las migraciones resucitan al owner.
     expect(trasMigrar.tenants).toBe(0)
   })

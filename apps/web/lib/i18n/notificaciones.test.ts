@@ -340,6 +340,8 @@ describe('notificaciones · las plantillas son los literales del servidor', () =
       // son `notificaciones.arte.*` (lib/i18n/notificaciones.ts); faltaba
       // declararlo aqui y esta lista quedo en rojo en `main` 41d8d2ac.
       'lib/server/cambios-arte-repo.ts',
+      // Cambio de creativo programado (07/12): plantillas `notificaciones.programado.*`.
+      'lib/server/cambios-programados.ts',
       'lib/server/envio-cliente-publico-repo.ts',
       'lib/server/finanzas-repo.ts',
       'lib/server/ot-repo.ts',

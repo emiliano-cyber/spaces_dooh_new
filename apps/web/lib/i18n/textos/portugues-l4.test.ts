@@ -40,6 +40,9 @@ const AMBITOS: ReadonlyArray<readonly [string, Dic, Dic, DicP]> = [
 
 // Iguales al espanol o al ingles A PROPOSITO: se escriben asi en portugues.
 export const COGNADOS_PT_L4 = new Set<string>([
+  // Cambio de creativo programado (07/12): iguales en los dos idiomas, como `comun.cancelar`.
+  'campanas.programados.cancelar',                     // "Cancelar"
+  'campanas.programados.estado.cancelado',             // "Cancelado"
   // CAMBIO-ARTE (01/12): iguales en los dos idiomas, y así los dicen ya Comercial y Arrendadores.
   'campanas.cambios-arte.nota',
   'campanas.cambios-arte.programado',

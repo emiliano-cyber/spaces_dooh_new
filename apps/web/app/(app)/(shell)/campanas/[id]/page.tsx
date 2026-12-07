@@ -23,6 +23,7 @@ import { PlaylogsPanel } from '@/components/demo/campanas/PlaylogsPanel'
 import { AgregarCreativo } from '@/components/demo/campanas/AgregarCreativo'
 import { EnviosClienteCampana } from '@/components/demo/campanas/EnviosClienteCampana'
 import { ActualizarCampana } from '@/components/demo/campanas/ActualizarCampana'
+import { CambiosProgramadosCampana } from '@/components/demo/campanas/CambiosProgramadosCampana'
 import { FranjaProgramadaCampana } from '@/components/demo/campanas/FranjaProgramadaCampana'
 import { ImagenesPorValla } from '@/components/vallas/ImagenesPorValla'
 import { BonificacionesDeCampana } from '@/components/demo/propuestas/LigaBonificacion'
@@ -237,6 +238,8 @@ export default function CampanaDetallePage({ params }: { params: { id: string } 
           ) : (
             <p className="text-[13px] text-muted">{t('campanas.ficha.creativos.vacio')}</p>
           )}
+          {/* 07/12 · los cambios de creativo programados (Actualizar → «A una hora»). */}
+          <CambiosProgramadosCampana campanaId={id} />
           <AgregarCreativo campanaId={id} />
         </div>
       </section>
