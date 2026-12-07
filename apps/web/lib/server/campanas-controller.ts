@@ -14,6 +14,8 @@ import {
   ValidacionError,
 } from './campanas-repo'
 import { marcarOCRecibida } from './impresion-repo'
+import { sincronizarExtensionEnDoohmain } from './doohmain-terminadas'
+import { tenantActual } from './tenant'
 
 // ============================================================================
 //  lib/server/campanas-controller.ts — Acciones de campaña (confirmar, enviar a
@@ -99,6 +101,11 @@ export async function extenderCampanaCtrl(
   const { contratoUrl } = validar(contratoExtensionSchema, { contratoUrl: crudo })
   const c = await extenderCampana(id, d.fechaFin, contratoUrl, usuario)
   if (!c) throw new AppError('Campaña no encontrada', 404)
+  // 07/12 · la fecha nueva a DOOHmain, y de vuelta al aire lo que se pausó al
+  // terminar. Aparte de la respuesta y sin lanzar: la extensión ya quedó
+  // escrita y un DOOHmain caído no debe deshacerla. La empresa se resuelve
+  // aquí, dentro de la petición.
+  void sincronizarExtensionEnDoohmain(id, d.fechaFin, { tenant: await tenantActual() })
   return c
 }
 

@@ -45,8 +45,11 @@ export function decidirActualizacion({
   digestInstalado,
   digestDisponible,
   aprobadoDigest,
-  hayContenedor,
-  hayOrganizacion,
+  // `= undefined` a proposito: sin ello `tsc` (que revisa este .mjs desde
+  // apps/web) los da por obligatorios y el typecheck de CI falla en las
+  // pruebas que no los pasan. Ausente = «no se sabe», igual que antes.
+  hayContenedor = /** @type {boolean | undefined} */ (undefined),
+  hayOrganizacion = /** @type {boolean | undefined} */ (undefined),
 }) {
   if (!digestDisponible) return { actualizar: false, motivo: 'sin-disponible' }
   if (digestDisponible === digestInstalado) return { actualizar: false, motivo: 'sin-cambios' }

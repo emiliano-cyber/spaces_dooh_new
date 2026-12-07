@@ -5,6 +5,16 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-07 · DOOHmain: una campaña que termina deja de proyectarse
+
+- **Lo que pasaba:** una campaña terminó en SPACE OS y su anuncio **se siguió proyectando**. DOOHmain no apaga nada al llegar la fecha de fin, y SPACE OS solo le avisaba al publicar, nunca al terminar.
+- **Ahora, al terminar una campaña, su arte se pone en pausa en DOOHmain solo.** Pasa al entrar cualquiera con acceso a Comercial (como mucho cada 15 minutos) y queda anotado en la bitácora: «Creativo pausado en DOOHmain al terminar su campaña». Es **pausa**, no borrado: tiene vuelta. Decisión de Emiliano.
+- **Al extender una campaña,** la fecha nueva llega a DOOHmain en el momento, y lo que se había pausado por terminar vuelve al aire. Una pausa puesta a mano en una campaña vigente se respeta.
+- En la ficha, el aviso ya no dice «Terminó» a secas sino **«Terminó, sigue activa en DOOHmain»**, y ahora sí tiene el botón **Pausar**. Antes la única salida era borrar el creativo.
+- Lo que no hace: si nadie entra a SPACE OS, la pausa espera a la primera visita.
+
+---
+
 ## 2026-12-04 · Instalar SPACE OS para una empresa nueva ya funciona de principio a fin (también en el servidor del cliente)
 
 - **El instalador que corre la empresa en su propio servidor ya termina.** Antes se paraba siempre: pedía una versión de Ubuntu cuya base de datos es demasiado vieja para el sistema. Ahora pide **Ubuntu 24.04** y comprueba la base antes de tocar nada.

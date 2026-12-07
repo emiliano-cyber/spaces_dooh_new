@@ -9,6 +9,9 @@ archivos: []
 > [!success] 2026-12-07 · **Licencias listas en código para vender** (`fix/licencias-venta`): firmar por `/dev/tty` y H3–H8 de la revisión del camino B · zona tomada: ninguna (R6/R7 con el permiso del 04/12, sin servidores)
 > Falta todo lo de persona: D8, ensayo contra DEMO, tarjeta 32. Detalle en [[2026-12-07]].
 
+> [!success] 2026-12-07 · **DOOHmain pausa lo que termina** (`fix/doohmain-pausa-al-terminar`), y se arregla el typecheck de `main` · zona tomada: ninguna
+> Falta verlo contra DOOHmain real (`adv_004`). Revisada también la rama de Space Eye de Carlos: no se fusiona. Detalle en [[2026-12-07]].
+
 > [!success] 2026-12-04 · **Manual de instalación de una empresa nueva (PDF) y agente `revisor`** (`docs/manual-instalacion-empresa`) · zona tomada: ninguna
 > Detalle en [[2026-12-04]].
 

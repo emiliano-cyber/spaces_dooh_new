@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: verificado
-actualizado: 2026-10-29
+actualizado: 2026-12-07
 tags: [backend, integraciones, terceros, cron]
 archivos:
   - apps/web/lib/server/doohmain.ts
@@ -11,6 +11,7 @@ archivos:
   - apps/web/components/demo/campanas/ValidacionPanel.tsx
   - apps/web/lib/doohmain-aviso.ts
   - apps/web/lib/doohmain-estado.ts
+  - apps/web/lib/server/doohmain-terminadas.ts
   - apps/web/lib/server/playlogs-repo.ts
   - apps/web/app/api/campanas/[id]/doohmain-estado/route.ts
   - apps/web/app/api/creatividades/[id]/doohmain/route.ts
@@ -275,6 +276,23 @@ hemos visto una respuesta con datos, así que no se interpreta nada todavía»*.
 >   `eliminada`, y un auth que no viene en `{ campaigns: [] }` es `no_encontrada`
 >   (DOOHmain responde `[]` para un auth que no tiene) — distinto de `null`, que es
 >   «no contestó». Los botones salen de `accionesDoohmain()`.
+> - **Al terminar se PAUSA (07/12).** En producción una campaña terminó y su arte se
+>   siguió proyectando: el `status` no sigue a las fechas (arriba) y la pantalla
+>   **tampoco**. SPACE OS solo hablaba con DOOHmain al publicar. Ahora
+>   `pausarTerminadasEnDoohmain()` (`lib/server/doohmain-terminadas.ts`) corre al
+>   cargar el shell (`/api/estado`, quien ve Comercial), aparte de la respuesta, con
+>   respiro de 15 min por empresa: lee los creativos publicados de campañas con
+>   `fecha_fin` < hoy (México), pregunta `get_campaigns` y pausa solo los que DOOHmain
+>   confirma `active` (`creativosAPausar`). Manda la fecha de SPACE OS, no la de
+>   DOOHmain. Anota en `acciones` a nombre de «Sistema». Pausa y no `finished` por
+>   decisión del dueño: tiene vuelta.
+> - **Al extender**, `extenderCampanaCtrl` llama a `sincronizarExtensionEnDoohmain()`:
+>   `update-campaign` con `end_date` nuevo y, si estaba en pausa con su fin ya pasado
+>   (la pausó el barrido) y la extensión llega a hoy, `status=active`
+>   (`camposAlExtender`). Una pausa de campaña vigente la puso una persona y se respeta.
+>   Antes la fecha nueva solo llegaba si alguien volvía a publicar.
+> - `vencida` se enseña «Terminó, sigue activa en DOOHmain» y **ofrece Pausar**: antes
+>   no ofrecía nada y la única salida era borrar el creativo.
 > - **Probado contra DOOHmain real el 29/10** (pantalla de pruebas, base local):
 >   publicar, pausar (`status` pasa a `pause` en DOOHmain), reanudar (`active`),
 >   `get_stats` y `get_metrics` (responden `{ stats: [] }` y `{ metrics: [] }` sin

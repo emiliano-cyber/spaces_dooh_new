@@ -29,7 +29,9 @@ export const ETIQUETA_ESTADO_REMOTO: Record<EstadoRemoto, string> = {
   pause: 'En pausa',
   finished: 'Finalizada',
   pending: 'Pendiente',
-  vencida: 'Terminó',
+  // 07/12 · no «Terminó» a secas: DOOHmain la sigue reproduciendo hasta que
+  // alguien la pausa (lo hace solo `pausarTerminadasEnDoohmain`).
+  vencida: 'Terminó, sigue activa en DOOHmain',
   programada: 'Programada',
   eliminada: 'Eliminada en DOOHmain',
   no_encontrada: 'No está en DOOHmain',
@@ -90,6 +92,10 @@ export function accionesDoohmain(estado: EstadoRemoto | null): Array<'pausar' | 
   switch (estado) {
     case 'active':
     case 'programada':
+    // 07/12 · «Terminó» es un `active` fuera de fechas, y DOOHmain NO deja de
+    // reproducirlo por eso: se vio en producción. Quitarle el botón dejaba
+    // como única salida borrar el creativo.
+    case 'vencida':
       return ['pausar']
     case 'pause':
       return ['reanudar']
@@ -97,10 +103,57 @@ export function accionesDoohmain(estado: EstadoRemoto | null): Array<'pausar' | 
     case null:
       return ['pausar', 'reanudar']
     default:
-      // finished, vencida, eliminada, no_encontrada: reanudar no la vuelve al
+      // finished, eliminada, no_encontrada: reanudar no la vuelve al
       // aire (o no hay nada que reanudar), y ofrecerlo sería prometerlo.
       return []
   }
+}
+
+// ─── Al terminar y al extender (07/12) ─────────────────────────────────────
+//
+// En producción una campaña terminó en SPACE OS y su arte siguió en pantalla.
+// Dos cosas juntas: DOOHmain no apaga nada al pasar el `end_date` (medido el
+// 29/10) y SPACE OS solo le hablaba al publicar. Decisión del dueño: al
+// terminar se PAUSA —tiene vuelta—, y al extender se reanuda.
+
+export interface PublicadoConFin {
+  creativoId: string
+  auth: string
+  /** La fecha de fin de la campaña EN SPACE OS (YYYY-MM-DD). */
+  fechaFin: string
+}
+
+/**
+ * Los creativos cuya campaña ya terminó en SPACE OS y que DOOHmain sigue
+ * teniendo `active`. Manda la fecha de SPACE OS, no la de DOOHmain: si una
+ * extensión o un cambio no llegó allá, la de allá es la equivocada. Solo un
+ * `active` confirmado: lo pausado, finalizado, borrado o que no se pudo leer
+ * no se toca (no se manda nada a ciegas).
+ */
+export function creativosAPausar(publicados: PublicadoConFin[], payload: unknown, hoy: string): string[] {
+  return publicados
+    .filter((p) => p.fechaFin < hoy && estadoDeCampanaRemota(payload, p.auth).estado === 'active')
+    .map((p) => p.creativoId)
+}
+
+/**
+ * Qué mandarle a DOOHmain (`update_campaign`) de un creativo al extender su
+ * campaña hasta `nuevaFechaFin`. La fecha siempre; y `active` solo si estaba
+ * en pausa CON su fin ya pasado —o sea, la pausó el barrido al terminar— y la
+ * extensión llega a hoy o más lejos. Una pausa de una campaña vigente la puso
+ * una persona y se respeta. `null` = no hay nada que tocar allá.
+ */
+export function camposAlExtender(
+  payload: unknown,
+  auth: string,
+  nuevaFechaFin: string,
+  hoy: string,
+): Record<string, string> | null {
+  const r = estadoDeCampanaRemota(payload, auth)
+  if (r.estado === 'finished' || r.estado === 'eliminada' || r.estado === 'no_encontrada') return null
+  const campos: Record<string, string> = { end_date: nuevaFechaFin }
+  if (r.estado === 'pause' && r.fin && r.fin < hoy && nuevaFechaFin >= hoy) campos.status = 'active'
+  return campos
 }
 
 /** Hoy en México, YYYY-MM-DD: las fechas de DOOHmain son de calendario local. */
