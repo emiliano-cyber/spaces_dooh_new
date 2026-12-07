@@ -38,6 +38,9 @@ const campanasRepo = {
 }
 vi.mock('./campanas-repo', () => campanasRepo)
 vi.mock('./impresion-repo', () => ({ marcarOCRecibida: vi.fn(async () => null) }))
+const sincronizarExtensionEnDoohmain = vi.fn(async () => {})
+vi.mock('./doohmain-terminadas', () => ({ sincronizarExtensionEnDoohmain }))
+vi.mock('./tenant', () => ({ tenantActual: vi.fn(async () => 't-1') }))
 
 const { extenderCampanaCtrl } = await import('./campanas-controller')
 
@@ -63,6 +66,18 @@ describe('control · extender con una fecha de verdad sigue funcionando', () => 
     const r = await extender({ fechaFin: '2026-12-31', contratoUrl: PDF })
     expect(r.ok, r.mensaje).toBe(true)
     expect(campanasRepo.extenderCampana).toHaveBeenCalledWith('cmp-1', '2026-12-31', PDF, USUARIO)
+  })
+
+  // 07/12 · sin esto la fecha nueva no llegaba a DOOHmain, y lo pausado al
+  // terminar no volvía al aire.
+  it('la fecha nueva va a DOOHmain con la empresa de la sesión', async () => {
+    await extender({ fechaFin: '2026-12-31', contratoUrl: PDF })
+    expect(sincronizarExtensionEnDoohmain).toHaveBeenCalledWith('cmp-1', '2026-12-31', { tenant: 't-1' })
+  })
+
+  it('una extensión rechazada no le manda nada a DOOHmain', async () => {
+    await extender({ fechaFin: 'mañana', contratoUrl: PDF })
+    expect(sincronizarExtensionEnDoohmain).not.toHaveBeenCalled()
   })
 })
 

@@ -320,6 +320,21 @@ export async function cambiarEstadoEnDoohmain(
 }
 
 /**
+ * Cambia campos de una campaña remota ya publicada (`update_campaign`), por su
+ * `auth`: hoy, la fecha de fin y el status al extender (07/12,
+ * `doohmain-terminadas.ts`). Nunca lanza.
+ */
+export async function actualizarCampanaEnDoohmain(
+  auth: string,
+  campos: Record<string, string>,
+): Promise<{ ok: boolean; error?: string; category?: string }> {
+  if (!doohmainHabilitado()) return { ok: false, error: 'La integración con DOOHmain está apagada' }
+  const cli = ['-m', 'doohmain_sdk', 'update-campaign', '--auth', auth]
+  for (const [k, v] of Object.entries(campos)) cli.push('--field', `${k}=${v}`)
+  return ejecutarSdk(cli)
+}
+
+/**
  * ¿Este creativo llegó a publicarse en DOOHmain? El SDK registra una campaña
  * remota por creativo (`doohmain_remote_campaigns.version` = id del creativo).
  * v0.12.3: el reemplazo solo exige retirar el anterior si de verdad estaba
