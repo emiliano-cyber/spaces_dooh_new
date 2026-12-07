@@ -11,7 +11,7 @@ La entrada más reciente va arriba.
 - **Ahora, al terminar una campaña, su arte se pone en pausa en DOOHmain solo.** Pasa al entrar cualquiera con acceso a Comercial (como mucho cada 15 minutos) y queda anotado en la bitácora: «Creativo pausado en DOOHmain al terminar su campaña». Es **pausa**, no borrado: tiene vuelta. Decisión de Emiliano.
 - **Al extender una campaña,** la fecha nueva llega a DOOHmain en el momento, y lo que se había pausado por terminar vuelve al aire. Una pausa puesta a mano en una campaña vigente se respeta.
 - En la ficha, el aviso ya no dice «Terminó» a secas sino **«Terminó, sigue activa en DOOHmain»**, y ahora sí tiene el botón **Pausar**. Antes la única salida era borrar el creativo.
-- Lo que no hace: si nadie entra a SPACE OS, la pausa espera a la primera visita.
+- **Y no hace falta que nadie entre:** el servidor revisa solo cada 16 minutos (y un minuto después de arrancar). Entrar a SPACE OS lo adelanta, nada más.
 
 ---
 

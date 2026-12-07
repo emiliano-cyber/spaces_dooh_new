@@ -12,6 +12,8 @@ archivos:
   - apps/web/lib/doohmain-aviso.ts
   - apps/web/lib/doohmain-estado.ts
   - apps/web/lib/server/doohmain-terminadas.ts
+  - apps/web/lib/server/barrido-doohmain.ts
+  - apps/web/instrumentation.ts
   - apps/web/lib/server/playlogs-repo.ts
   - apps/web/app/api/campanas/[id]/doohmain-estado/route.ts
   - apps/web/app/api/creatividades/[id]/doohmain/route.ts
@@ -286,6 +288,15 @@ hemos visto una respuesta con datos, así que no se interpreta nada todavía»*.
 >   confirma `active` (`creativosAPausar`). Manda la fecha de SPACE OS, no la de
 >   DOOHmain. Anota en `acciones` a nombre de «Sistema». Pausa y no `finished` por
 >   decisión del dueño: tiene vuelta.
+>   **Y también sin que nadie entre** (07/12, `lib/server/barrido-doohmain.ts`):
+>   `instrumentation.ts` arranca dentro del proceso del servidor un barrido que corre
+>   al minuto de arrancar y luego cada 16 min, por TODAS las empresas de la
+>   instancia (`tenants` con `qRaw`; lo demás con tenant explícito). 16 y no 15 para
+>   no tropezar con el respiro por empresa. Con la integración apagada no toca la
+>   base. En Next 14 exige `experimental.instrumentationHook` en `next.config.mjs`
+>   —sin la bandera el archivo se ignora en silencio— y el `import()` dentro de un
+>   `if (process.env.NEXT_RUNTIME === 'nodejs')` literal: con un `return` temprano
+>   el build de edge se rompe con «Can't resolve 'fs'» desde `pg`.
 > - **Al extender**, `extenderCampanaCtrl` llama a `sincronizarExtensionEnDoohmain()`:
 >   `update-campaign` con `end_date` nuevo y, si estaba en pausa con su fin ya pasado
 >   (la pausó el barrido) y la extensión llega a hoy, `status=active`

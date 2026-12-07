@@ -111,8 +111,9 @@ En g500 → **Administración → Actualizaciones**: aprueba. Se instala sola en
     where c.fecha_fin < current_date order by c.fecha_fin desc limit 20;"
    ```
 
-2. Entra a SPACE OS de g500 con un usuario que vea **Comercial**. Esa carga
-   dispara la revisión.
+2. La revisión corre sola un minuto después de que arranca la versión nueva,
+   y luego cada 16 minutos. Para adelantarla, entra a SPACE OS de g500 con un
+   usuario que vea **Comercial**.
 3. Espera un minuto y mira la bitácora:
 
    ```bash
