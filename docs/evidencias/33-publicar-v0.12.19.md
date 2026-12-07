@@ -1,4 +1,4 @@
-# 33 · Publicar v0.12.19 (la pausa en DOOHmain al terminar), para correr a mano
+# 33 · Publicar v0.12.19 (pausa en DOOHmain al terminar y cambio de creativo a una hora), para correr a mano
 
 Escrita el 2026-12-07. **La corre una persona**: Claude no empuja, no
 etiqueta y no entra a los servidores. Copia cada bloque tal cual. Si un paso no
@@ -12,13 +12,23 @@ da lo que dice, **para** y pega la salida.
   - La ficha dice «Terminó, sigue activa en DOOHmain» y tiene el botón Pausar.
 
   Se probó contra DOOHmain real (`adv_004`) el 07/12: 5 de 5.
+  - **Cambiar el creativo a una hora**: «Actualizar campaña» → «¿Cuándo?» →
+    «A una hora». A esa hora se hace solo, sin nadie conectado. Lo programan
+    el Dueño y el Administrador. Más de 1 h tarde se descarta, y si falla se
+    avisa a quien lo programó y al Dueño.
+
+    Probado en Chrome el 07/12 con DOOHmain apagado (detalle en el diario del
+    07/12). **No se probó publicando en DOOHmain real**: el paso que publica es
+    el mismo de «Actualizar campaña ahora», que sí se usa en g500.
 - **Lo que no se ve en la aplicación (scripts y herramientas):**
   - El instalador en el servidor del cliente (camino B, ADR 0054).
   - `firmar-licencia` pide la frase de paso por la terminal.
   - Los arreglos H3–H8 de `update.sh` y del alta.
   - Nada de esto entra a la imagen: viven en el PADRE o en el servidor de cada
     instancia.
-- **Sin migraciones nuevas** (siguen 149). No hay que mirar la base antes.
+- **Una migración nueva** (van 150): `20261207_cambios_creativo_programados.sql`.
+  - Crea una tabla nueva, con su RLS. No toca ninguna tabla que ya exista.
+  - La aplica `update.sh` solo al instalar.
 - **No se copia el `update.sh` nuevo a g500 ni a la DEMO en esta guía.** El que
   tienen sirve para instalar la versión. Si algún día se copia, antes hay que
   medir `digest_instalado` (Anexo C del manual de instalación).
@@ -37,6 +47,7 @@ Si no, no pasa nada: la v0.12.19 la incluye. Solo apúntalo para el §6.
 
 ```
 cd C:\Users\siste\OneDrive\Desktop\spaces\spaces\spaces_dooh_new\.claude\worktrees\network-vallas
+git status --short | Select-String -NotMatch desktop.ini
 git log --oneline -1 integra/v0-12-19
 git push origin integra/v0-12-19
 ```
@@ -46,6 +57,10 @@ verde**.
 - En rojo: **para** y pega el error.
 - Ya se midió aquí que el typecheck pasa: se arregló hoy, llevaba roto desde
   el 04/12.
+- La rama ya trae la fusión del PR #125, así que el PR no tiene conflictos
+  con `main`.
+- Lo que se midió aquí sobre esta misma rama, antes de empujarla, está en
+  `docs/evidencias/33-verificacion-local.md`.
 
 Fusiona el PR con **merge commit** (no squash).
 
@@ -54,7 +69,7 @@ Fusiona el PR con **merge commit** (no squash).
 ```
 git fetch origin main
 git log --oneline -1 origin/main
-git tag -a v0.12.19 origin/main -m "v0.12.19: pausa en DOOHmain al terminar la campana"
+git tag -a v0.12.19 origin/main -m "v0.12.19: pausa en DOOHmain al terminar y cambio de creativo a una hora"
 git push origin v0.12.19
 ```
 
@@ -129,6 +144,32 @@ En g500 → **Administración → Actualizaciones**: aprueba. Se instala sola en
 5. Abre una de esas campañas en SPACE OS: el bloque de DOOHmain dice «En
    pausa».
 
+## 7.b · Comprobar en g500 el cambio de creativo a una hora
+
+1. La migración entró:
+
+   ```bash
+   echo ok; sudo -u postgres psql -d spaces -c "select count(*) from cambios_creativo_programados;"
+   ```
+
+   Tiene que dar `0`, no un error de «no existe».
+2. En SPACE OS de g500, con el Dueño, abre una campaña digital con la
+   publicación aprobada → **Actualizar campaña**. Tiene que salir **¿Cuándo?**
+   con «Ahora» y «A una hora».
+   - **No programes nada en una campaña real de un cliente.** Para verlo
+     andar de punta a punta, usa una campaña de prueba en DOOHmain (como la
+     de `adv_004`) a 15 minutos, y bórrala al terminar.
+3. A la hora, la bitácora:
+
+   ```bash
+   echo ok; sudo -u postgres psql -d spaces -c "
+   select estado, ejecutar_en, resultado from cambios_creativo_programados
+    order by creado_en desc limit 5;"
+   ```
+
+   `HECHO` es lo bueno. `PENDIENTE` con «(intento 1 de 3)» quiere decir que
+   DOOHmain no contestó: lo reintenta solo cada minuto.
+
 ## 8 · Vigilar y volver atrás
 
 - Vigila 1 hora.
@@ -138,16 +179,37 @@ En g500 → **Administración → Actualizaciones**: aprueba. Se instala sola en
   - se pausa algo que **no** terminó (una campaña con fecha de fin de hoy o
     posterior).
 
-  Para volver: el `crane copy` del §5 a `v0.12.18` y apruébala en g500. Sin
-  migraciones, la base no se toca.
+  Para volver: el `crane copy` del §5 a `v0.12.18` y apruébala en g500.
+  - La tabla nueva **se queda** en la base. No estorba: la v0.12.18 no la
+    conoce ni la lee.
+  - **No la borres a mano.** Al volver a la v0.12.19, el registro de
+    migraciones ya la da por aplicada.
+  - Un cambio programado que quedara pendiente **no se ejecuta** en la
+    v0.12.18: avisa a quien lo programó para que lo haga a mano.
 - **Lo que no deshace la vuelta atrás:** lo que ya se pausó en DOOHmain sigue
   en pausa. Se reanuda desde la ficha (Reanudar) o en el panel de DOOHmain.
+
+## 8.b · La rama de Space Eye de Carlos (aparte, no entra en esta versión)
+
+`space-eye/campanas-automaticas` va 2 commits por delante de su rama en
+GitHub (los arreglos del 07/12: `d5f908d9` y `f3118dca`). Se sube aparte:
+
+```
+git push origin space-eye/campanas-automaticas
+```
+
+- Cuando se abra su PR a `main` **después** de fusionar esta versión, GitHub
+  marcará un conflicto en `docs/Registro_Cambios.md`: las dos ramas agregan
+  entradas arriba. **Se conservan las dos**. No hay otro archivo en conflicto
+  (medido con `git merge-tree` el 07/12).
+- Cómo se instala está en `docs/desplegar-campanas-automaticas-space-eye.md`.
 
 ## 9 · Al terminar
 
 Pásame:
 - la hora de instalación en g500;
-- la salida del §7.1 y del §7.3.
+- la salida del §7.1 y del §7.3;
+- la del §7.b.1 (y la del §7.b.3, si programaste un cambio de prueba).
 
 Con eso cierro el diario y el tablero.
 

@@ -4,6 +4,12 @@
     "fecha": "2026-12-07",
     "items": [
       {
+        "tipo": "NUEVO",
+        "texto": "Campañas: el creativo se puede cambiar a una hora futura, por ejemplo mañana a las 9:00. En la ficha, «Actualizar campaña» → «¿Cuándo?» → «A una hora»: los creativos nuevos se suben ya, quedan pendientes y a esa hora se quita lo marcado y se aprueba y publica lo nuevo, sin que nadie tenga que estar conectado. Lo programan el Dueño y el Administrador; la ficha muestra los cambios pendientes con «Cancelar». Si a la hora el servidor no está disponible y pasa más de una hora, el cambio se descarta; si falla, se avisa a quien lo programó y al Dueño.",
+        "en": "Campaigns: the creative can be changed at a future time, for example tomorrow at 9:00. In the campaign view, “Update campaign” → “When?” → “At a set time”: new creatives are uploaded now and stay pending, and at that time what you marked is removed and the new ones are approved and published, with no one needing to be signed in. The Owner and the Administrator schedule it; the campaign view lists pending changes with “Cancel”. If the server is unavailable at that time and more than an hour passes, the change is discarded; if it fails, whoever scheduled it and the Owner are notified.",
+        "it": "Campagne: la creatività si può cambiare a un orario futuro, per esempio domani alle 9:00. Nella scheda, «Aggiorna campagna» → «Quando?» → «A un orario»: le nuove creatività vengono caricate subito e restano in attesa, e a quell’ora si toglie ciò che hai segnato e si approvano e pubblicano le nuove, senza che nessuno debba essere connesso. La programmano il Titolare e l’Amministratore; la scheda mostra le modifiche in sospeso con «Annulla». Se a quell’ora il server non è disponibile e passa più di un’ora, la modifica viene scartata; se non riesce, si avvisa chi l’ha programmata e il Titolare."
+      },
+      {
         "tipo": "CORREGIDO",
         "texto": "Campañas en DOOHmain: cuando una campaña termina, su anuncio se pone en pausa en DOOHmain sin intervención y queda anotado en la bitácora. Antes se seguía proyectando después de la fecha de fin. Si la campaña se extiende, vuelve a salir con la nueva fecha.",
         "en": "Campaigns in DOOHmain: when a campaign ends, its ad is paused in DOOHmain automatically and the pause is recorded in the activity log. Before, it kept playing after the end date. If the campaign is extended, it comes back with the new date.",

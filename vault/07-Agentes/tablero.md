@@ -10,7 +10,7 @@ archivos: []
 > Falta todo lo de persona: D8, ensayo contra DEMO, tarjeta 32. Detalle en [[2026-12-07]].
 
 > [!important] 2026-12-07 · **Cambio de creativo programado** (`feat/cambio-programado-rojo`) · ROJO R2/R3 aprobado por el dueño · zona tomada: ninguna al cerrar
-> Actualizar campaña → «¿Cuándo?» A una hora. Barrido cada minuto desde `instrumentation.ts`, empresa explícita con `contexto-fondo.ts`, tabla `cambios_creativo_programados`. Va para la versión SIGUIENTE a la v0.12.19 (lleva migración). Detalle en [[2026-12-07]] y [[cambio-de-creativo-programado]].
+> Actualizar campaña → «¿Cuándo?» A una hora. Barrido cada minuto desde `instrumentation.ts`, empresa explícita con `contexto-fondo.ts`, tabla `cambios_creativo_programados`. Entra en la **v0.12.19** (decidido al prepararla el 07/12: no se había subido, y así es una sola publicación). Lleva la migración `20261207_cambios_creativo_programados.sql`, que `update.sh` aplica sola. Probado en Chrome. Detalle en [[2026-12-07]] y [[cambio-de-creativo-programado]].
 
 > [!success] 2026-12-07 · **DOOHmain pausa lo que termina** (`fix/doohmain-pausa-al-terminar`), y se arregla el typecheck de `main` · zona tomada: ninguna
 > Probado contra DOOHmain real (`adv_004`, 5/5). Rama de Space Eye de Carlos corregida en `se-auto`, sin empujar. **v0.12.19 lista**: notas en `novedades.json`, rama `integra/v0-12-19` y guía `docs/evidencias/33-publicar-v0.12.19.md` (la corre una persona). Detalle en [[2026-12-07]].
