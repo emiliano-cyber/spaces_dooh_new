@@ -870,14 +870,27 @@ fi
 #
 # Que la zona exista se pregunta a la maquina, no a la del operador: es la
 # base de zonas de ESA la que va a usar `timedatectl`.
+#
+# Y solo si se pidio o si la maquina es nueva (H5, revision 04/12). Volver a
+# correr el alta contra una maquina que YA es instancia, sin `--zona-horaria`,
+# le ponia la de por omision en silencio, y con ella cambiaba la hora real del
+# update y del respaldo. «Ya es instancia» = existe su `instancia.env`. En
+# simulacion no se pregunta nada: se dice que se aplicaria.
 paso "Zona horaria ($ZONA_HORARIA)"
-if ! remoto "test -f '/usr/share/zoneinfo/$ZONA_HORARIA'"; then
-  echo "provision: la maquina no conoce la zona '$ZONA_HORARIA' (no esta en /usr/share/zoneinfo)." >&2
-  echo "           Se listan con: ssh root@$HOST timedatectl list-timezones" >&2
-  exit "$EX_REMOTO"
+APLICAR_ZONA=1
+if [[ "$ZONA_DADA" -eq 0 && "$CONFIRMAR" -eq 1 ]] && remoto "test -f '/etc/space-os/instancia.env'"; then
+  APLICAR_ZONA=0
+  echo "  esta maquina ya es una instancia y no se pidio --zona-horaria: se deja la zona que tiene"
 fi
-remoto "timedatectl set-timezone '$ZONA_HORARIA'"
-remoto "systemctl restart cron"
+if [[ "$APLICAR_ZONA" -eq 1 ]]; then
+  if ! remoto "test -f '/usr/share/zoneinfo/$ZONA_HORARIA'"; then
+    echo "provision: la maquina no conoce la zona '$ZONA_HORARIA' (no esta en /usr/share/zoneinfo)." >&2
+    echo "           Se listan con: ssh root@$HOST timedatectl list-timezones" >&2
+    exit "$EX_REMOTO"
+  fi
+  remoto "timedatectl set-timezone '$ZONA_HORARIA'"
+  remoto "systemctl restart cron"
+fi
 
 # ─── 2 · Base de datos: DOS roles ───────────────────────────────────────────
 paso "Base de datos"
