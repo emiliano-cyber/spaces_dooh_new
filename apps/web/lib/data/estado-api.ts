@@ -1525,3 +1525,31 @@ export async function marcarCambioArteApi(campanaId: string, cambioId: string, h
 export async function borrarCambioArteApi(campanaId: string, cambioId: string): Promise<void> {
   await jsonO(await fetch(`${API}/campanas/${campanaId}/cambios-arte/${cambioId}/`, { method: 'DELETE' }), 'No se pudo quitar el cambio de arte')
 }
+
+// ─── Cambio de creativo programado (07/12) ───────────────────────────────────
+export type CambioProgramadoApi = import('@/lib/server/cambios-programados-repo').CambioProgramadoFila
+
+export async function cambiosProgramadosApi(campanaId: string): Promise<CambioProgramadoApi[]> {
+  return jsonO(await fetch(`${API}/campanas/${campanaId}/cambios-programados/`), 'No se pudieron leer los cambios programados')
+}
+
+export async function programarCambioApi(
+  campanaId: string,
+  input: { ejecutarEn: string; eliminar: string[]; aprobar: string[] },
+): Promise<CambioProgramadoApi> {
+  return jsonO(
+    await fetch(`${API}/campanas/${campanaId}/cambios-programados/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+    'No se pudo programar el cambio',
+  )
+}
+
+export async function cancelarCambioProgramadoApi(campanaId: string, cambioId: string): Promise<void> {
+  await jsonO(
+    await fetch(`${API}/campanas/${campanaId}/cambios-programados/${cambioId}/`, { method: 'DELETE' }),
+    'No se pudo cancelar el cambio',
+  )
+}

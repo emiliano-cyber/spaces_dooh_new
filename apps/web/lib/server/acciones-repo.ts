@@ -8,8 +8,12 @@ import type { UsuarioSesion } from './auth'
 //  registrarAccion no lanza si falla (la acción principal ya ocurrió).
 // ============================================================================
 
+// Basta con quién: la sesión entera (`UsuarioSesion`) o, en el trabajo de
+// fondo, la persona que lo programó (07/12).
+export type AutorAccion = Pick<UsuarioSesion, 'id' | 'nombre'> | null
+
 export async function registrarAccion(
-  usuario: UsuarioSesion | null,
+  usuario: AutorAccion,
   accion: string,
   entidad: string,
 ): Promise<void> {

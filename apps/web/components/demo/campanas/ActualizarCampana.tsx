@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { RefreshCw, Upload, Code2, X, Trash2, Check, AlertTriangle } from 'lucide-react'
+import { RefreshCw, Upload, Code2, X, Trash2, Check, AlertTriangle, Clock } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/demo/ui/Button'
 import { Modal } from '@/components/demo/ui/Modal'
@@ -16,7 +16,9 @@ import {
   validarCreatividadApi,
   reintentarPublicacionApi,
   refrescarEstado,
+  programarCambioApi,
 } from '@/lib/data/estado-api'
+import { formatFechaHora } from '@/lib/data/client'
 import { imagenAHtml, IMAGEN_CREATIVO_MAX_MB } from '@/lib/creativo-html'
 import { resumirPublicacion, type ResumenPublicacion } from '@/lib/doohmain-resultado'
 import {
@@ -27,7 +29,7 @@ import {
   type PasoActualizacion,
 } from '@/lib/actualizar-campana'
 import type { ClaveTexto } from '@/lib/i18n/diccionario'
-import { useTexto } from '@/lib/i18n/contexto'
+import { useIdioma } from '@/lib/i18n/contexto'
 import { AvisoPantalla, Miniatura, ResultadoDoohmain } from './ValidacionPanel'
 import { CLAVE_CREATIVIDAD } from './etiquetas'
 
@@ -43,7 +45,16 @@ import { CLAVE_CREATIVIDAD } from './etiquetas'
 //  Solo para campañas digitales con la publicación APROBADA: es lo único que
 //  se «actualiza». Una que aún no sale al aire sigue su camino de siempre
 //  (enviar al dominio → aprobar), que es donde se decide salir al aire.
+//
+//  07/12 · «¿Cuándo?»: Ahora, o a una hora (mañana a las 9, en tres horas).
+//  A una hora, los nuevos se SUBEN ya y quedan pendientes, y se guarda el
+//  plan (`programarCambioApi`); a la hora lo corre el servidor
+//  (`lib/server/cambios-programados.ts`). Solo Dueño o Administrador, que son
+//  los que aprueban aquí: programar es aprobar a una hora.
 // ============================================================================
+
+/** Avisa a la lista de la ficha que hay un cambio programado nuevo. */
+export const EVENTO_CAMBIO_PROGRAMADO = 'spaceos:cambio-programado'
 
 type Nuevo = CreativoNuevo & { clave: number }
 
@@ -62,7 +73,7 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
   // Los demás actualizan igual: lo que suben queda pendiente, como hoy.
   const { sesion } = useSesionCtx()
   const puedeAprobar = puedeAprobarEnCampana(sesion?.usuario?.rol)
-  const t = useTexto()
+  const { t, idioma } = useIdioma()
   const fileRef = useRef<HTMLInputElement>(null)
   const [abierto, setAbierto] = useState(false)
   const [eliminar, setEliminar] = useState<Set<string>>(new Set())
@@ -74,6 +85,9 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
   const [busy, setBusy] = useState(false)
   const [resultado, setResultado] = useState<ResultadoActualizacion | null>(null)
   const [publicacion, setPublicacion] = useState<ResumenPublicacion | null>(null)
+  const [cuando, setCuando] = useState<'ahora' | 'hora'>('ahora')
+  // `datetime-local`: la hora del navegador de quien programa.
+  const [hora, setHora] = useState('')
   const sigClave = useRef(0)
 
   if (!c || !puede) return null
@@ -93,6 +107,13 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
     plan,
   )
   const terminado = resultado?.ok === true
+  const aHora = puedeAprobar && cuando === 'hora'
+  // A una hora, lo que cuenta es lo que se QUITA y lo que se APRUEBA a esa
+  // hora: un nuevo sin la palomita solo se sube pendiente, no cambia nada.
+  const hayCambioAHora =
+    eliminar.size > 0 || [...aprobarExistentes].some((id) => !eliminar.has(id)) || nuevos.some((n) => n.aprobar)
+  const problemaAHora = aHora && !problema && !hayCambioAHora ? 'sin-cambios' : null
+  const faltaHora = aHora && !hora
 
   function reiniciar() {
     setEliminar(new Set())
@@ -103,6 +124,8 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
     setCodigoNombre('')
     setResultado(null)
     setPublicacion(null)
+    setCuando('ahora')
+    setHora('')
   }
 
   function alternar(set: Set<string>, id: string, fijar: (s: Set<string>) => void) {
@@ -172,6 +195,49 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
     setBusy(false)
   }
 
+  async function programar() {
+    if (problema || problemaAHora) return
+    if (!hora) {
+      toast.error(t('campanas.programar.falta-hora'))
+      return
+    }
+    setBusy(true)
+    const aprobar = [...aprobarExistentes].filter((id) => !eliminar.has(id))
+    try {
+      // Los nuevos se suben YA, pendientes: a la hora solo se aprueban.
+      for (const n of nuevos) {
+        const { id } = await crearCreatividadApi(
+          { campanaId, nombre: n.nombre, codigo: n.codigo, formato: 'text/html' },
+          { refrescar: false },
+        )
+        if (n.aprobar) aprobar.push(id)
+      }
+    } catch (e) {
+      await refrescarEstado().catch(() => {})
+      toast.error(e instanceof Error ? e.message : t('campanas.actualizar.no-terminado'))
+      setBusy(false)
+      return
+    }
+    try {
+      const c = await programarCambioApi(campanaId, {
+        ejecutarEn: new Date(hora).toISOString(),
+        eliminar: [...eliminar],
+        aprobar,
+      })
+      toast.success(t('campanas.programar.listo', { fecha: formatFechaHora(c.ejecutarEn, idioma) }))
+      window.dispatchEvent(new Event(EVENTO_CAMBIO_PROGRAMADO))
+      setAbierto(false)
+    } catch (e) {
+      const error = e instanceof Error ? e.message : ''
+      toast.error(nuevos.length ? t('campanas.programar.subidos-sin-programar', { error }) : error)
+      // Los nuevos ya subidos no se pierden: se quitan de la lista para no
+      // subirlos dos veces si se vuelve a intentar.
+      if (nuevos.length) setNuevos([])
+    }
+    await refrescarEstado().catch(() => {})
+    setBusy(false)
+  }
+
   return (
     <>
       <Button
@@ -194,9 +260,13 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
         size="lg"
         footer={
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {problema && !terminado && (
+            {(problema || problemaAHora) && !terminado && (
               <span className="mr-auto text-[12px] text-muted">
-                {t(problema === 'sin-cambios' ? 'campanas.actualizar.sin-cambios' : 'campanas.actualizar.sin-aprobados')}
+                {t(
+                  (problema ?? problemaAHora) === 'sin-cambios'
+                    ? 'campanas.actualizar.sin-cambios'
+                    : 'campanas.actualizar.sin-aprobados',
+                )}
               </span>
             )}
             {terminado ? (
@@ -208,10 +278,17 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
                 <Button size="sm" variant="secondary" disabled={busy} onClick={() => setAbierto(false)}>
                   {t('comun.cancelar')}
                 </Button>
-                <Button size="sm" disabled={busy || !!problema} onClick={actualizar}>
-                  <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
-                  {busy ? t('campanas.actualizar.actualizando') : t('campanas.actualizar.confirmar')}
-                </Button>
+                {aHora ? (
+                  <Button size="sm" disabled={busy || !!problema || !!problemaAHora || faltaHora} onClick={programar}>
+                    <Clock className="h-3.5 w-3.5" />
+                    {busy ? t('campanas.programar.programando') : t('campanas.programar.confirmar')}
+                  </Button>
+                ) : (
+                  <Button size="sm" disabled={busy || !!problema} onClick={actualizar}>
+                    <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
+                    {busy ? t('campanas.actualizar.actualizando') : t('campanas.actualizar.confirmar')}
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -388,7 +465,47 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
             )}
           </section>
 
-          {!terminado && <AvisoPantalla />}
+          {/* 07/12 · ¿Cuándo? Solo quien aprueba: programar es aprobar a una hora. */}
+          {puedeAprobar && !terminado && (
+            <section className="space-y-2">
+              <h3 className="m-0 text-[13px] font-semibold text-ink">{t('campanas.programar.cuando')}</h3>
+              <div className="flex flex-wrap items-center gap-3 text-[12px] text-ink" role="radiogroup">
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name={`cuando-${campanaId}`}
+                    disabled={busy}
+                    checked={cuando === 'ahora'}
+                    onChange={() => setCuando('ahora')}
+                  />
+                  {t('campanas.programar.ahora')}
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name={`cuando-${campanaId}`}
+                    disabled={busy}
+                    checked={cuando === 'hora'}
+                    onChange={() => setCuando('hora')}
+                  />
+                  {t('campanas.programar.a-una-hora')}
+                </label>
+                {cuando === 'hora' && (
+                  <input
+                    type="datetime-local"
+                    value={hora}
+                    disabled={busy}
+                    onChange={(e) => setHora(e.target.value)}
+                    aria-label={t('campanas.programar.hora')}
+                    className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  />
+                )}
+              </div>
+              {cuando === 'hora' && <p className="text-[12px] text-muted">{t('campanas.programar.ayuda')}</p>}
+            </section>
+          )}
+
+          {!terminado && !aHora && <AvisoPantalla />}
 
           {/* Qué pasó: lo hecho, y dónde se paró si algo falló */}
           {resultado && !resultado.ok && resultado.fallo && (

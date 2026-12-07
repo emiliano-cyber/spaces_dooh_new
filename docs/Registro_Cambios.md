@@ -5,6 +5,18 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-07 · Cambiar el creativo de una campaña a una hora
+
+- **Lo que se pidió:** poder dejar listo el cambio de creativo para mañana o para dentro de unas horas, sin tener que estar ahí a esa hora.
+- **Ahora, en la ficha de la campaña → Actualizar campaña, hay un «¿Cuándo?»:** Ahora (como siempre) o **A una hora**, con fecha y hora. Los creativos nuevos se suben en ese momento y esperan; a la hora elegida el sistema quita los que marcaste, aprueba los nuevos y los manda a DOOHmain.
+- **Lo programan el Dueño y los Administradores**, que son quienes aprueban creativos en la ficha.
+- **En la ficha, «Cambios de creativo programados»** muestra lo que está pendiente, con un botón **Cancelar**, y los últimos que ya pasaron con lo que ocurrió.
+- **Si algo sale mal**, no se queda a medias sin avisar:
+  - si a esa hora el servidor no estaba y pasa más de una hora, el cambio **se descarta**;
+  - si DOOHmain no contesta, se intenta 3 veces;
+  - en los dos casos sigue al aire el creativo anterior, y llega un aviso a quien lo programó y a los Dueños.
+- Es para campañas digitales con la publicación ya aprobada. Decisiones de Emiliano.
+
 ## 2026-12-07 · DOOHmain: una campaña que termina deja de proyectarse
 
 - **Lo que pasaba:** una campaña terminó en SPACE OS y su anuncio **se siguió proyectando**. DOOHmain no apaga nada al llegar la fecha de fin, y SPACE OS solo le avisaba al publicar, nunca al terminar.

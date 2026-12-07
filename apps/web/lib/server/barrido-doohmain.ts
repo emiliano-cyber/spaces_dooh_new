@@ -17,14 +17,22 @@
 //    el respiro sin cumplir y se saltara a la empresa.
 //  - Una empresa que falla no frena a las demás, y nada de esto lanza: corre
 //    suelto, sin nadie que reciba el error.
+//
+//  Y desde el 07/12, en el mismo arranque, los CAMBIOS DE CREATIVO PROGRAMADOS
+//  (`cambios-programados.ts`): cada minuto, para que un cambio de «mañana a
+//  las 9» llegue a las 9 y no a las 9:15. Corren aunque DOOHmain esté apagado
+//  (el cambio en SPACE OS vale igual) y nunca dos vueltas a la vez: si una
+//  tarda más de un minuto (DOOHmain lento), la siguiente se la salta.
 // ============================================================================
 
 import { qRaw } from './db'
 import { doohmainHabilitado } from './doohmain'
 import { pausarTerminadasEnDoohmain } from './doohmain-terminadas'
+import { correrCambiosProgramados } from './cambios-programados'
 
 export const PRIMERA_MS = 60_000
 export const CADA_MS = 16 * 60_000
+export const CAMBIOS_CADA_MS = 60_000
 
 /** Pasa por cada empresa y devuelve cuántos creativos se pausaron. */
 export async function barrerTerminadasEnTodas(): Promise<number> {
@@ -62,6 +70,17 @@ export function iniciarBarridoDoohmain(): Parar {
   if (ya) return ya
 
   let intervalo: ReturnType<typeof setInterval> | undefined
+  let corriendo = false
+  const cambios = setInterval(() => {
+    if (corriendo) return
+    corriendo = true
+    void correrCambiosProgramados()
+      .catch(() => undefined)
+      .finally(() => {
+        corriendo = false
+      })
+  }, CAMBIOS_CADA_MS)
+  cambios.unref?.()
   const primero = setTimeout(() => {
     void barrerTerminadasEnTodas()
     intervalo = setInterval(() => void barrerTerminadasEnTodas(), CADA_MS)
@@ -71,6 +90,7 @@ export function iniciarBarridoDoohmain(): Parar {
 
   const parar: Parar = () => {
     clearTimeout(primero)
+    clearInterval(cambios)
     if (intervalo) clearInterval(intervalo)
     g[CLAVE] = undefined
   }

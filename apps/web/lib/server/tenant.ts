@@ -6,6 +6,7 @@ import { cookies } from 'next/headers'
 // Solo leen `tenants`, que NO tiene RLS. `usuarios` SÍ es fail-closed: ver la cabecera.
 import { qRaw as q, qRaw1 as q1 } from './db'
 import { usuarioActual } from './auth'
+import { contextoFondo } from './contexto-fondo'
 import { MONEDA_POR_OMISION, type Moneda } from '@/lib/i18n/dinero'
 import { monedaDeLaInstancia } from './moneda-instancia'
 import { IDIOMA_POR_OMISION, type Idioma } from '@/lib/i18n/idiomas'
@@ -39,6 +40,11 @@ export const tenantActual = cache(async (): Promise<string | null> => {
   // importe. Va cacheada por proceso (`moneda-instancia.ts`): una consulta la
   // primera vez, ninguna despues.
   await monedaDeLaInstancia()
+  // 07/12 · R2 · el trabajo SIN petición (cambio de creativo programado) trae
+  // su empresa en `conEmpresa` (`contexto-fondo.ts`). Va ANTES que la sesión (y después de la moneda, que vale para los dos):
+  // ahí no hay cookies ni usuario, y sin esto `q()` daría cero filas sin error.
+  const fondo = contextoFondo()
+  if (fondo) return fondo.tenant
   const u = await usuarioActual()
   if (!u) return null
   const override = cookies().get(TENANT_COOKIE)?.value
@@ -54,6 +60,8 @@ export const tenantActual = cache(async (): Promise<string | null> => {
 // propuestas (que lo escribe un trigger) sepa quién fue. Sale de la sesión: es
 // la misma lectura que `tenantActual`, y `cache` hace que cueste una vez.
 export const autorActual = cache(async (): Promise<{ id: string; nombre: string } | null> => {
+  const fondo = contextoFondo()
+  if (fondo) return fondo.autor
   const u = await usuarioActual()
   return u ? { id: u.id, nombre: u.nombre } : null
 })

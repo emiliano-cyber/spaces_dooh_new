@@ -14,11 +14,17 @@ vi.mock('./db', () => ({ qRaw }))
 const pausar = vi.fn(async (_o: { tenant?: string }) => ({ revisados: 1, pausados: 1 }))
 vi.mock('./doohmain-terminadas', () => ({ pausarTerminadasEnDoohmain: pausar }))
 
-const { barrerTerminadasEnTodas, iniciarBarridoDoohmain, CADA_MS, PRIMERA_MS } = await import('./barrido-doohmain')
+const correrCambios = vi.fn(async () => undefined)
+vi.mock('./cambios-programados', () => ({ correrCambiosProgramados: correrCambios }))
+
+const { barrerTerminadasEnTodas, iniciarBarridoDoohmain, CADA_MS, PRIMERA_MS, CAMBIOS_CADA_MS } = await import(
+  './barrido-doohmain'
+)
 
 beforeEach(() => {
   qRaw.mockClear()
   pausar.mockClear()
+  correrCambios.mockReset().mockResolvedValue(undefined)
   process.env.DOOHMAIN_PUBLISH_ENABLED = '1'
 })
 
@@ -74,5 +80,42 @@ describe('iniciarBarridoDoohmain', () => {
 
   it('el intervalo deja holgura sobre el respiro de 15 min de cada empresa', () => {
     expect(CADA_MS).toBeGreaterThan(15 * 60_000)
+  })
+})
+
+describe('cambios de creativo programados (07/12)', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('corren cada minuto, desde el primer minuto', async () => {
+    const parar = iniciarBarridoDoohmain()
+    expect(CAMBIOS_CADA_MS).toBe(60_000)
+    await vi.advanceTimersByTimeAsync(CAMBIOS_CADA_MS)
+    expect(correrCambios).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(CAMBIOS_CADA_MS * 2)
+    expect(correrCambios).toHaveBeenCalledTimes(3)
+    parar()
+    await vi.advanceTimersByTimeAsync(CAMBIOS_CADA_MS * 3)
+    expect(correrCambios).toHaveBeenCalledTimes(3)
+  })
+
+  it('también con DOOHmain apagado: el cambio en SPACE OS vale igual', async () => {
+    process.env.DOOHMAIN_PUBLISH_ENABLED = '0'
+    const parar = iniciarBarridoDoohmain()
+    await vi.advanceTimersByTimeAsync(CAMBIOS_CADA_MS)
+    expect(correrCambios).toHaveBeenCalledTimes(1)
+    parar()
+  })
+
+  it('una vuelta lenta no se encima con la siguiente', async () => {
+    let soltar: () => void = () => undefined
+    correrCambios.mockImplementationOnce(() => new Promise<undefined>((r) => (soltar = () => r(undefined))))
+    const parar = iniciarBarridoDoohmain()
+    await vi.advanceTimersByTimeAsync(CAMBIOS_CADA_MS * 3)
+    expect(correrCambios).toHaveBeenCalledTimes(1)
+    soltar()
+    await vi.advanceTimersByTimeAsync(CAMBIOS_CADA_MS)
+    expect(correrCambios).toHaveBeenCalledTimes(2)
+    parar()
   })
 })
