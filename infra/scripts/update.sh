@@ -2055,10 +2055,17 @@ leer_estado_y_decision() {
   # dueno llamo «la primera instalacion procede sola» (04/12). Hasta esa fecha
   # una instancia nueva en modo `aprobacion` esperaba una aprobacion que nadie
   # podia dar, porque la aplicacion para darla no estaba levantada.
+  #
+  # Y «no hay» tiene que ser medido (H3, revision 04/12): `ID_ACTUAL` sale de
+  # un `docker inspect … || true`, y vacio puede ser tambien «Docker no
+  # contesto». Leer eso como 0 era la mitad de «primera instalacion» en una
+  # instancia que podia estar sirviendo. Vacio = no se sabe, y
+  # `decidirActualizacion` no procede.
   if [ -n "$ID_ACTUAL" ]; then
     export SPACE_OS_HAY_CONTENEDOR=1
   else
-    export SPACE_OS_HAY_CONTENEDOR=0
+    SPACE_OS_HAY_CONTENEDOR="$(contenedor_en_host "$CONTENEDOR")"
+    export SPACE_OS_HAY_CONTENEDOR
   fi
   salida="$(guion_estado | docker run --rm --interactive \
     --network "$RED_MIGRACION" --env DATABASE_URL \
@@ -2084,6 +2091,16 @@ leer_estado_y_decision() {
 id_de_imagen()   { docker image inspect --format '{{.Id}}' "$1" 2>/dev/null || true; }
 digest_de_imagen(){ docker image inspect --format '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$1" 2>/dev/null || true; }
 id_del_contenedor(){ docker inspect --format '{{.Image}}' "$1" 2>/dev/null || true; }
+# Si existe un contenedor con ESE nombre exacto: imprime 1 o 0, o NADA si no
+# se pudo preguntar. `docker inspect` sale 1 tanto si el contenedor no existe
+# como si Docker no contesta; `docker ps -a` sale 0 con la lista vacia en el
+# primer caso y != 0 en el segundo. Esa diferencia es la de «no hay» frente a
+# «no se sabe» (H3, revision del 04/12).
+contenedor_en_host() {
+  local ids
+  ids="$(docker ps -a --filter "name=^/$1\$" --format '{{.ID}}' 2>/dev/null)" || return 0
+  if [ -n "$ids" ]; then printf '1'; else printf '0'; fi
+}
 version_de_imagen() {
   docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$1" 2>/dev/null \
     | sed -n 's/^SPACE_OS_VERSION=//p' | head -n1
@@ -2136,6 +2153,16 @@ salud() {
 #     porque es el que leyo al crearse --, y se dice con codigo 4.
 if [ "$RECREAR" = 1 ]; then
   ANTERIOR_RECREAR="${CONTENEDOR}-anterior"
+  # H7 (revision 04/12): un `-anterior` que ya esta aqui no es basura. Tras un
+  # update que acabo en 5 (vuelta atras a medias) o en 7, puede ser JUSTO el
+  # contenedor bueno, y el mensaje de ese update manda a renombrarlo a mano.
+  # Mas abajo hay un `docker rm -f` sobre ese nombre: se para ANTES. Si Docker
+  # no contesta, tampoco se sigue -- el `stop` de mas abajo fallaria igual.
+  case "$(contenedor_en_host "$ANTERIOR_RECREAR")" in
+    0) ;;
+    1) salir "$EX_CONFIG" "ERROR update --recrear: existe $ANTERIOR_RECREAR. Lo deja un update que no termino bien (codigo 5 o 7) y puede ser el contenedor BUENO. --recrear lo borraria. Mira cual sirve (docker ps -a; docker logs $ANTERIOR_RECREAR) y sigue el mensaje de aquel update; cuando $ANTERIOR_RECREAR ya no haga falta, borralo (docker rm $ANTERIOR_RECREAR) y repite. Nada se toco." ;;
+    *) salir "$EX_CONFIG" "ERROR update --recrear: Docker no contesta (docker ps -a fallo). Nada se toco." ;;
+  esac
   if [ -n "$ID_ACTUAL" ]; then
     IMAGEN_RECREAR="$ID_ACTUAL"
   else
@@ -2145,7 +2172,7 @@ if [ "$RECREAR" = 1 ]; then
     # nada que recrear. Lo cazo E166 en la primera corrida en verde.
     IMAGEN_RECREAR="$(sed -n 's/^id=//p' "$DIR_ESTADO/version-actual" 2>/dev/null | head -n1 || true)"
     if [ -z "$IMAGEN_RECREAR" ] || [ -z "$(id_de_imagen "$IMAGEN_RECREAR")" ]; then
-      salir "$EX_CONFIG" "ERROR update --recrear: no hay contenedor $CONTENEDOR ni una imagen anotada en $DIR_ESTADO/version-actual que exista en este host. No hay nada que recrear: corre update.sh sin banderas. Nada se toco."
+      salir "$EX_CONFIG" "ERROR update --recrear: no hay contenedor $CONTENEDOR ni una imagen anotada en $DIR_ESTADO/version-actual que exista en este host. No hay nada que recrear. Si esta maquina es nueva, corre update.sh sin banderas. Si es una restauracion o mudanza (la base viene de otro host y ya trae una version anotada), update.sh sin banderas NO levanta nada: sigue la guia docs/evidencias/30-mudar-g500-a-droplet-limpio-20261104.md. Nada se toco."
     fi
   fi
   if [ "$DRY_RUN" = 1 ]; then
