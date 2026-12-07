@@ -141,6 +141,12 @@ const nextConfig = {
     // vez que alguien sube un PDF. Medido el 2026-09-29 en las e2e contra el
     // servidor construido; lo caza `lib/test/energia-recibos-pdf.e2e.test.ts`.
     serverComponentsExternalPackages: ['pdfjs-dist'],
+
+    // `instrumentation.ts` (07/12): arranca, dentro del propio proceso, el
+    // barrido que pausa en DOOHmain lo que ya terminó aunque nadie entre a
+    // SPACE OS. En Next 14 el archivo se IGNORA sin esta bandera, sin avisar:
+    // lo fija `lib/server/barrido-doohmain-arranque.test.ts`.
+    instrumentationHook: true,
   },
   basePath: '/spaces-dooh',
   trailingSlash: true,
