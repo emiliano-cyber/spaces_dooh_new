@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-07
+actualizado: 2026-12-08
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!important] 2026-12-08 · **v0.12.19 empujada** (`integra/v0-12-19` = `3019edf3` en GitHub) · zona tomada: ninguna
+> Guía 33: hecho el §2 (push). Faltan PR + `ci.yml` + merge commit, etiqueta (§3), DEMO, `estable` y g500 (§4–§7.b), y la rama de Carlos (§8.b). Los corre una persona. Detalle en [[2026-12-08]].
 
 > [!success] 2026-12-07 · **Licencias listas en código para vender** (`fix/licencias-venta`): firmar por `/dev/tty` y H3–H8 de la revisión del camino B · zona tomada: ninguna (R6/R7 con el permiso del 04/12, sin servidores)
 > Falta todo lo de persona: D8, ensayo contra DEMO, tarjeta 32. Detalle en [[2026-12-07]].

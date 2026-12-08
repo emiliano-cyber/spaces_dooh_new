@@ -4,6 +4,9 @@ Escrita el 2026-12-07. **La corre una persona**: Claude no empuja, no
 etiqueta y no entra a los servidores. Copia cada bloque tal cual. Si un paso no
 da lo que dice, **para** y pega la salida.
 
+> **Avance:** §2 `git push` hecho el 2026-12-08 (`origin/integra/v0-12-19` = `3019edf3`).
+> Sigue: el PR del §2 y el §3.
+
 ## 0 · Qué sale
 
 - **Lo que se ve en la aplicación:**
