@@ -1,5 +1,17 @@
 [
   {
+    "version": "v0.12.20",
+    "fecha": "2026-12-08",
+    "items": [
+      {
+        "tipo": "NUEVO",
+        "texto": "Vallas ya está disponible: en Comercial → Vallas cada sitio tiene su plano, con cada valla en su lugar y su marca. En la propuesta se puede vender el sitio entero, un grupo o vallas sueltas, por mes o por catorcena, y el cliente ve el plano de sus vallas en la liga que le mandas.",
+        "en": "Poster panels is now available: in Sales → Poster panels each site has its layout, with every panel in place and its brand. In a proposal you can sell the whole site, a group or single panels, by month or by two-week period, and the client sees the layout of their panels in the link you send.",
+        "it": "I poster sono ora disponibili: in Vendite → Poster ogni sito ha la sua pianta, con ogni poster al suo posto e il suo marchio. Nella proposta si può vendere il sito intero, un gruppo o poster singoli, al mese o per periodo di due settimane, e il cliente vede la pianta dei suoi poster nel link che gli invii."
+      }
+    ]
+  },
+  {
     "version": "v0.12.19",
     "fecha": "2026-12-07",
     "items": [

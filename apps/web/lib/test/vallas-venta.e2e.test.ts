@@ -43,6 +43,9 @@ beforeAll(async () => {
     [org.sitioId],
   )
   sitio2 = s.rows[0].id
+  // Desde el 08/12 las vallas vienen ENCENDIDAS por omisión: para probar el
+  // rechazo con la función apagada hay que apagarla a propósito, con `0`.
+  process.env.VALLAS = '0'
   await arrancarServidor()
   dueno = new Cliente()
   await dueno.entrar(org.usuarioEmail, PASSWORD_DEMO)
@@ -52,6 +55,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pararServidor()
+  delete process.env.VALLAS
   await cerrarPool()
 })
 
@@ -202,7 +206,7 @@ describe('aislamiento', () => {
   })
 })
 
-describe('con la función apagada (sin VALLAS=1)', () => {
+describe('con la función apagada (VALLAS=0)', () => {
   it('NEGATIVO · una propuesta que vende por valla es 400 y no nace', async () => {
     const a = await alta(dueno, valla('F-1', { tarifaMensual: 1000 }))
     const r = await dueno.pedir('/api/propuestas/', {

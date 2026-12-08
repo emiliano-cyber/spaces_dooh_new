@@ -40,22 +40,26 @@ export function recuperarActivo(): boolean {
   return process.env['NEXT_PUBLIC_RECUPERAR_PASSWORD'] !== '0'
 }
 
-// Vallas y sus planos (pedido del dueño, 26/11): «júntalos en main, pero estos
-// planos que aún no tenemos contemplados guárdalos de tal forma que aún no sea
-// usable por los usuarios actuales». El código viaja en la imagen, pero sin
-// `VALLAS=1` en el `.env` de la instancia NADIE lo ve: ni el menú, ni /vallas,
-// ni «Dibujar plano» en la propuesta, ni el plano en la liga del cliente.
+// Vallas y sus planos: el menú, /vallas, «Dibujar plano» y la venta por valla
+// en la propuesta, y el plano en la liga del cliente.
 //
-// FAIL-CLOSED como `AUTOREGISTRO` y por la misma razón: la instancia con el
-// `.env` corto tiene que quedarse SIN vallas, que es lo que se pidió para las de
-// hoy. Sin NEXT_PUBLIC_ para que se decida al arrancar y no al compilar; el
-// cliente la recibe del layout del shell (`FuncionesContext`).
+// Del 26/11 al 08/12 fue FAIL-CLOSED (solo `VALLAS=1` encendía), por el pedido
+// del dueño: «júntalos en main, pero […] guárdalos de tal forma que aún no sea
+// usable por los usuarios actuales». El 08/12 decidió lo contrario: «fusiona
+// las vallas para que se muestre ya en la siguiente actualización».
 //
-// Las rutas `/api/vallas/**` NO se apagan: siguen pidiendo sesión y permiso de
-// inventario, y apagarlas tocaría los archivos que la venta por valla está
-// cambiando en otra rama. Sin pantalla que las llame, nadie las usa.
+// Ahora es FAIL-OPEN, como `recuperarActivo()`: las instancias de hoy (DEMO y
+// g500) se instalaron antes del 26/11 y su `app.env` NO trae la línea, así que
+// con el criterio viejo se habrían quedado sin vallas aunque actualizaran.
+// Solo `VALLAS=0` las apaga, para la instancia que no las quiera. OJO: una
+// instalada desde `app.env.example` entre el 26/11 y el 08/12 trae `VALLAS=0`
+// escrito, y esa sigue apagada hasta que alguien quite la línea.
+//
+// Sin NEXT_PUBLIC_ para que se decida al arrancar y no al compilar; el cliente
+// la recibe del layout del shell (`FuncionesContext`). Las rutas
+// `/api/vallas/**` nunca se apagaron: piden sesión y permiso de inventario.
 export function vallasActivas(): boolean {
-  return process.env.VALLAS === '1'
+  return process.env.VALLAS !== '0'
 }
 
 // ────────────────────────────────────────────────────────────────────────────
