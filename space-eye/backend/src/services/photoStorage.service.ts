@@ -19,6 +19,11 @@ const s3 = new S3Client({
 // Directorio raiz para fotos en modo local (servido por Express en /storage).
 const STORAGE_ROOT = path.resolve(process.cwd(), env.STORAGE_DIR);
 
+/** Carpeta donde viven las fotos en modo local (para medir el disco). */
+export function carpetaDeFotos(): string | null {
+  return env.STORAGE_DRIVER === 'local' ? STORAGE_ROOT : null;
+}
+
 // Guarda un objeto y devuelve la ruta/URL que se almacenara en la BD y usara el frontend.
 async function putObject(key: string, body: Buffer, contentType: string): Promise<string> {
   if (env.STORAGE_DRIVER === 'local') {
