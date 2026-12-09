@@ -224,6 +224,7 @@ const FILAS = [
   ['actividad.pidio-foto', 'Pidió una foto a Space Eyes', 'Requested a photo from Space Eyes', 'Ha richiesto una foto a Space Eyes', 'Pediu uma foto ao Space Eyes'],
   ['actividad.cambio-encuadre', 'Cambió el encuadre de un equipo de Space Eyes', 'Changed the framing of a Space Eyes device', 'Ha cambiato l’inquadratura di un dispositivo Space Eyes', 'Alterou o enquadramento de um equipamento Space Eyes'],
   ['actividad.cambio-llave-correo', 'Cambió la llave de correo de los avisos de Space Eyes', 'Changed the email key for Space Eyes alerts', 'Ha cambiato la chiave email degli avvisi di Space Eyes', 'Alterou a chave de e-mail dos avisos do Space Eyes'],
+  ['actividad.libero-espacio-fotos', 'Liberó espacio de fotos de Space Eyes', 'Freed up Space Eyes photo storage', 'Ha liberato spazio delle foto di Space Eyes', 'Liberou espaço de fotos do Space Eyes'],
   ['actividad.reinicio-equipo', 'Reinició un equipo de Space Eyes', 'Restarted a Space Eyes device', 'Ha riavviato un dispositivo Space Eyes', 'Reiniciou um equipamento Space Eyes'],
   ['actividad.reinicio-app', 'Reinició la app de un equipo de Space Eyes', 'Restarted the app on a Space Eyes device', 'Ha riavviato l’app di un dispositivo Space Eyes', 'Reiniciou o app de um equipamento Space Eyes'],
   ['actividad.actualizo-app', 'Actualizó la app de un equipo de Space Eyes', 'Updated the app on a Space Eyes device', 'Ha aggiornato l’app di un dispositivo Space Eyes', 'Atualizou o app de um equipamento Space Eyes'],

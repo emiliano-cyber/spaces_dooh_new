@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   LayoutDashboard,
+  HardDrive,
   Map,
   GitBranch,
   Building2,
@@ -227,6 +228,9 @@ export const NAV: NavItem[] = [
   // Venta entra, pero solo a Verificacion: la pantalla reparte sus pestanas
   // por rol. Dejarla fuera del menu le quitaria una pantalla que si tenia.
   { key: 'space-eyes-ajustes', label: 'Ajustes', href: '/space-eyes/ajustes', icon: SlidersHorizontal, roles: [...MANDO, ...VENTA], grupo: 'ojos' },
+  // Cuanto espacio queda para las fotos y el respaldo de cada mes (9-dic-2026).
+  // Solo mando: descargar respaldos y liberar espacio es de quien administra.
+  { key: 'space-eyes-almacenamiento', label: 'Almacenamiento', href: '/space-eyes/almacenamiento', icon: HardDrive, roles: [...MANDO], grupo: 'ojos' },
 
   // ─── Vender ──────────────────────────────────────────────────────────────
   // En el orden en que se hace: a quién le vendes, qué le enseñas, si está

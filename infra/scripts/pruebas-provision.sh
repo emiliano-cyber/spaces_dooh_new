@@ -360,6 +360,22 @@ hubo_regex 'root@[^ ]+ /opt/space-os/update-eyes.sh$'
 no_hubo "eyes.$DOM"
 limpiar
 
+escenario 'EYES · --solo-eyes: la app recortada a Space Eyes, con su Space Eye; --con-eyes no recorta'
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t CANAL=beta -- \
+  --host "$IP" --dominio "$DOM" --instancia p --solo-eyes --confirmar
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^SPACE_OS_EDICION=eyes$'
+escrito_casa /etc/space-os/eyes.env '^INSTANCIA_OWNER=p$'
+hubo_regex 'root@[^ ]+ /opt/space-os/update-eyes.sh$'
+limpiar
+preparar
+correr REGISTRY=registro.ejemplo/x REGISTRY_TOKEN=t CANAL=beta -- \
+  --host "$IP" --dominio "$DOM" --instancia p --con-eyes --confirmar
+codigo_es 0
+escrito_casa /etc/space-os/app.env '^SPACE_OS_EDICION=$'
+limpiar
+
 escenario 'EYES · --emitir-certificado --con-eyes pide el certificado con UN solo nombre'
 preparar
 correr -u REGISTRY -u REGISTRY_TOKEN CERTBOT_EMAIL=x@ejemplo.com -- \

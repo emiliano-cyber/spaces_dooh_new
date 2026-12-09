@@ -1145,7 +1145,11 @@ export function paginaAltas(solicitudes, usuario, csrf, zonas = {}) {
   <label>Nombre de la instancia<input name="instancia" required placeholder="pixeled"></label>
   <label>Dominio${sufijo ? ' <span class="sub">(en blanco = ' + escapar(sufijo) + ')</span>' : ''}<input name="dominio"${sufijo ? '' : ' required'} placeholder="${escapar(ejemploDominio)}"></label>
   <label>Correo del Dueño (su cuenta de Google)<input name="email" type="email" required></label>
-  <label><input type="checkbox" name="con_eyes" value="si" checked> Con Space Eyes (cámaras) <span class="sub">— servidor de 2 GB; los equipos entran por el mismo dominio, sin otro registro</span></label>
+  <label>Qué contrató<select name="con_eyes">
+    <option value="si" selected>SPACE OS con Space Eyes (cámaras)</option>
+    <option value="solo">Solo Space Eyes (la app recortada a las cámaras)</option>
+    <option value="no">SPACE OS sin Space Eyes</option>
+  </select> <span class="sub">— con Space Eyes: servidor de 2 GB; los equipos entran por el mismo dominio, sin otro registro</span></label>
   <button type="submit">Dar de alta</button>
 </form>
 

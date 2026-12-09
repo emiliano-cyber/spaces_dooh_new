@@ -150,3 +150,36 @@ describe('firmar y verificar', () => {
     expect(verificar(json, Buffer.alloc(0), publicKey)).toBe(false)
   })
 })
+
+// Edicion solo Space Eyes (24-nov-2026): la empresa que contrato solo las
+// camaras. Mismo producto, recortado; la licencia es la que lo dice.
+describe('construirLicencia · edicion', () => {
+  it('sin edicion queda byte a byte como las de antes (SPACE OS completo)', () => {
+    expect(construirLicencia(datos)).not.toContain('edicion')
+  })
+
+  it('edicion eyes enciende space-eyes sola y va al final', () => {
+    const json = construirLicencia({ ...datos, edicion: 'eyes' })
+    const l = JSON.parse(json)
+    expect(l.edicion).toBe('eyes')
+    expect(l.modulos).toEqual(['space-eyes'])
+    expect(Object.keys(l).at(-1)).toBe('edicion')
+  })
+
+  it('edicion eyes con los modulos apagados es un error, no una app vacia', () => {
+    expect(() => construirLicencia({ ...datos, edicion: 'eyes', modulos: [] })).toThrow(/space-eyes/)
+  })
+
+  it('una edicion que no existe se rechaza', () => {
+    expect(() => construirLicencia({ ...datos, edicion: 'completa' })).toThrow(/edicion/)
+  })
+
+  it('la firma cubre la edicion: quitarla a mano invalida la licencia', () => {
+    const { privateKey, publicKey } = par()
+    const json = construirLicencia({ ...datos, edicion: 'eyes' })
+    const firma = firmar(json, privateKey)
+    expect(verificar(json, firma, publicKey)).toBe(true)
+    const sinEdicion = JSON.stringify({ ...JSON.parse(json), edicion: undefined }, null, 2) + '\n'
+    expect(verificar(sinEdicion, firma, publicKey)).toBe(false)
+  })
+})
