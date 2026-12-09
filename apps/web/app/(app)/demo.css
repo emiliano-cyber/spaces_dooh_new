@@ -298,6 +298,11 @@
   font-family: Georgia, "Times New Roman", serif; font-size: 11pt; line-height: 1.7;
   text-align: justify; hyphens: auto;
 }
+/* Vista móvil (09/12): con 2.5 cm de margen, en un celular de 360 px el texto
+   quedaba en una columna de 139 px. Solo en pantalla: la impresión sigue en carta. */
+@media screen and (max-width: 640px) {
+  .demo-root .doc-hoja { padding: 1.25rem; text-align: left; }
+}
 /* Membrete: el logo de la empresa, encima del título. Es papelería, no texto del
    contrato (no entra en el hash de la firma). Se acota para que un PNG grande no
    se coma la primera página. */

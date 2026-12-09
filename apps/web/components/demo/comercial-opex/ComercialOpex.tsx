@@ -1200,7 +1200,7 @@ export function ComercialOpex({ hoyIso }: { hoyIso: string }) {
       )}
 
       {/* El resumen como `KPICard`, con las mismas cuentas de `resumen()`. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {espacios === null ? (
           <>
             <KPICardSkeleton />

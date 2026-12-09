@@ -128,7 +128,7 @@ export default function DisponibilidadPage() {
           frase gris y es justo la pregunta de la pantalla. Mismas cifras que
           `resumenPrimer`: aquí no se recalcula nada. */}
       {(!disp || resumenPrimer) && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
           {!resumenPrimer ? (
             <>
               <KPICardSkeleton />
@@ -278,7 +278,7 @@ export default function DisponibilidadPage() {
           <table className="w-full border-collapse text-[12px]">
             <thead>
               <tr className="border-b border-border">
-                <th className="sticky left-0 z-10 min-w-[220px] bg-surface px-3 py-2 text-left font-medium text-muted">
+                <th className="sticky left-0 z-10 min-w-[8.5rem] max-w-[9rem] bg-surface px-3 py-2 text-left sm:min-w-[220px] sm:max-w-none font-medium text-muted">
                   {t('operaciones.disponibilidad.pantalla')}
                 </th>
                 {disp.periodos.map((p) => (
@@ -295,7 +295,7 @@ export default function DisponibilidadPage() {
             <tbody>
               {filas.map((f) => (
                 <tr key={f.sitioId} className="border-b border-border last:border-0">
-                  <td className="sticky left-0 z-10 bg-surface px-3 py-1.5">
+                  <td className="sticky left-0 z-10 max-w-[9rem] bg-surface px-3 py-1.5 sm:max-w-none">
                     <div className="truncate font-medium text-ink" title={f.nombre}>
                       {f.nombre}
                     </div>

@@ -47,7 +47,14 @@ export function useMenuCampanasPlegado(): MenuCampanas {
 
   useEffect(() => {
     try {
-      setPlegado(leerMenuPlegado(window.localStorage.getItem(CLAVE_MENU_CAMPANAS)))
+      const guardado = window.localStorage.getItem(CLAVE_MENU_CAMPANAS)
+      // Vista móvil (09/12): sin preferencia guardada, por debajo de `lg` la
+      // lista ocupaba la primera pantalla y la ficha abierta empezaba abajo.
+      setPlegado(
+        guardado == null
+          ? !window.matchMedia('(min-width: 1024px)').matches
+          : leerMenuPlegado(guardado),
+      )
     } catch {
       /* localStorage no disponible (modo privado, etc.): se queda desplegado */
     }

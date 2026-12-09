@@ -40,7 +40,7 @@ export function Modal({
         <Dialog.Content className={cn(
           // Tope de alto al 90% del viewport con cuerpo scrolleable: el modal nunca
           // se sale de la pantalla aunque el contenido sea largo (p. ej. el mapa).
-          'demo-root fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-full -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border border-border bg-surface data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+          'demo-root fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-full supports-[height:100dvh]:max-h-[90dvh] -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border border-border bg-surface data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
           SIZE_MAX[size],
         )}>
           <div className="flex shrink-0 items-start justify-between border-b border-border px-5 py-4">
@@ -56,7 +56,7 @@ export function Modal({
             <Dialog.Close
               aria-label={t('comun.cerrar')}
               title={t('comun.cerrar')}
-              className="flex h-8 w-8 items-center justify-center rounded text-muted hover:bg-surface-2"
+              className="-mr-2 -mt-1 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded text-muted hover:bg-surface-2 sm:mr-0 sm:mt-0 sm:h-8 sm:w-8"
             >
               <X className="h-4 w-4" />
             </Dialog.Close>

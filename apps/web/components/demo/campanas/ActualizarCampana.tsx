@@ -454,7 +454,7 @@ export function ActualizarCampana({ campanaId }: { campanaId: string }) {
                           aria-label={t('campanas.actualizar.quitar')}
                           disabled={busy || terminado}
                           onClick={() => setNuevos((xs) => xs.filter((x) => x.clave !== n.clave))}
-                          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted hover:bg-surface-2 disabled:opacity-50"
+                          className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded text-muted hover:bg-surface-2 disabled:opacity-50 sm:h-5 sm:w-5"
                         >
                           <X className="h-3 w-3" />
                         </button>

@@ -109,15 +109,15 @@ export function CardColapsable({
           </CardTitle>
           {abierto && subtitulo ? <div className="mt-0.5 text-[12px] text-muted">{subtitulo}</div> : null}
         </div>
-        {resumen ? <div className="ml-auto shrink-0">{resumen}</div> : null}
-        <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+        {resumen ? <div className="ml-auto min-w-0 max-w-full">{resumen}</div> : null}
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2" onClick={(e) => e.stopPropagation()}>
           {accion}
           <button
             type="button"
             aria-expanded={abierto}
             aria-label={t(abierto ? 'compartidos.plegar.minimizar' : 'compartidos.plegar.expandir', { titulo })}
             onClick={alternar}
-            className="rounded text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ChevronDown className={cn('h-4 w-4 transition-transform', abierto && 'rotate-180')} />
           </button>

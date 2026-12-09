@@ -136,7 +136,7 @@ function SidebarContent({
             // pone <Globo>; sin `title` para no encimar el nativo.
             className={cn(
               'relative flex items-center rounded text-[13px] leading-none transition-colors duration-150',
-              colapsado ? 'h-9 justify-center' : 'gap-2.5 px-2.5 py-1.5',
+              colapsado ? 'h-9 justify-center' : 'min-h-[44px] gap-2.5 px-2.5 py-1.5 lg:min-h-0',
               active
                 ? 'bg-accent-soft font-medium text-ink before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-0.5 before:rounded-full before:bg-accent'
                 : 'text-muted hover:bg-surface-2 hover:text-ink',
@@ -275,7 +275,7 @@ function SidebarContent({
                       className={cn(
                         // `bg-transparent`: sin él el navegador le pone a un
                         // <button> su gris de siempre (visto el 12/11).
-                        'group mt-1.5 flex w-full items-center gap-2 rounded bg-transparent px-2.5 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wider transition-colors duration-150 hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
+                        'group mt-1.5 flex min-h-[40px] w-full items-center gap-2 rounded bg-transparent px-2.5 py-1.5 text-left text-[12px] lg:min-h-0 lg:text-[10px] font-semibold uppercase tracking-wider transition-colors duration-150 hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
                         plegada && actual ? 'text-accent' : 'text-muted',
                       )}
                     >
@@ -372,7 +372,7 @@ export function Sidebar() {
           el primer render. */}
       <aside
         className={cn(
-          'hidden shrink-0 flex-col border-r border-border bg-surface md:flex',
+          'hidden shrink-0 flex-col border-r border-border bg-surface lg:flex',
           montado && 'transition-[width] duration-200',
           colapsado ? 'w-16' : 'w-60',
         )}
@@ -381,7 +381,7 @@ export function Sidebar() {
       </aside>
 
       {/* Móvil: drawer retráctil con backdrop */}
-      <div className={cn('md:hidden', abierto ? '' : 'pointer-events-none')} aria-hidden={!abierto}>
+      <div className={cn('lg:hidden', abierto ? '' : 'pointer-events-none')} aria-hidden={!abierto}>
         {/* Backdrop */}
         <div
           onClick={cerrar}
@@ -401,7 +401,7 @@ export function Sidebar() {
             type="button"
             onClick={cerrar}
             aria-label={t('shell.topbar.cerrar-menu')}
-            className="absolute right-2 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded text-muted hover:bg-surface-2"
+            className="absolute right-1 top-1 z-10 flex h-[44px] w-[44px] items-center justify-center rounded text-muted hover:bg-surface-2"
           >
             <X className="h-4 w-4" />
           </button>

@@ -129,14 +129,23 @@ describe('3 · el tamano no se come el relleno de la variante', () => {
   it('icon conserva px-0 y su ancho fijo', async () => {
     const c = await clasesDe({ variant: 'icon', size: 'md' })
     expect(c).toContain('px-0')
-    expect(c).toContain('w-9')
+    // 44 px en celular (blanco del dedo), 36 px desde `sm` (vista móvil, 09/12).
+    expect(c).toContain('w-[44px]')
+    expect(c).toContain('sm:w-9')
     expect(c).not.toContain('px-4')
   })
 
   it('los dos tamanos usan alto MINIMO, no alto fijo', async () => {
     // Un `h-10` recorta el boton cuando la etiqueta hace dos renglones.
-    expect(await clasesDe({ size: 'sm' })).toContain('min-h-8')
-    expect(await clasesDe({ size: 'md' })).toContain('min-h-10')
+    // En celular los dos miden al menos 44 px (vista móvil, 09/12); desde `sm`
+    // vuelven a su alto de escritorio. Ninguno lleva un `h-*` fijo.
+    for (const size of ['sm', 'md'] as const) {
+      const c = await clasesDe({ size })
+      expect(c).toContain('min-h-[44px]')
+      expect(c.some((x) => /^(sm:)?h-\d/.test(x))).toBe(false)
+    }
+    expect(await clasesDe({ size: 'sm' })).toContain('sm:min-h-8')
+    expect(await clasesDe({ size: 'md' })).toContain('sm:min-h-10')
   })
 })
 

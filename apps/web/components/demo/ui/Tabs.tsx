@@ -15,13 +15,13 @@ export function Tabs({
 }) {
   return (
     <RTabs.Root defaultValue={defaultValue}>
-      <RTabs.List className="flex gap-1 border-b border-border">
+      <RTabs.List className="flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
         {tabs.map((t) => (
           <RTabs.Trigger
             key={t.value}
             value={t.value}
             className={cn(
-              '-mb-px border-b-2 border-transparent px-3 py-2 text-[13px] font-medium text-muted transition-colors duration-150',
+              '-mb-px shrink-0 whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-[13px] font-medium text-muted transition-colors duration-150',
               'hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink',
             )}
           >

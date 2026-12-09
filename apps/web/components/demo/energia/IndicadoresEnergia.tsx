@@ -31,7 +31,7 @@ export function IndicadoresEnergia({
   const { t, idioma } = useIdioma()
   if (errorCarga) {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <KPICard label={t('energia.kpi.capturados')} value="—" sub={t('energia.kpi.no-cargar')} />
         <KPICard label={t('energia.kpi.faltan')} value="—" sub={t('energia.kpi.no-cargar')} />
         <KPICard label={t('energia.kpi.importe')} value="—" sub={t('energia.kpi.no-cargar')} />
@@ -41,7 +41,7 @@ export function IndicadoresEnergia({
   }
   if (cargando || !tablero) {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <KPICardSkeleton />
         <KPICardSkeleton />
         <KPICardSkeleton />
@@ -57,7 +57,7 @@ export function IndicadoresEnergia({
   const huerfanos = tablero.huerfanos.length
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
       <KPICard
         label={t('energia.kpi.capturados')}
         value={t('energia.kpi.de', { a: formatNumero(capturados, 0, idioma), b: formatNumero(tablero.esperados, 0, idioma) })}

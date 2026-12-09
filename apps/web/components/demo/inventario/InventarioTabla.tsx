@@ -578,8 +578,11 @@ export function InventarioTabla({
         <table className="w-full min-w-[920px] text-left text-[12px]">
           <thead>
             <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
+              {/* Vista móvil (09/12): la tabla mide 920 px; en un celular la
+                  casilla y el nombre se quedan fijos a la izquierda para saber
+                  de qué pantalla es cada fila al desplazarla de lado. */}
               {puedeEditar && (
-                <th className="w-8 px-3 py-2">
+                <th className="sticky left-0 z-[1] w-10 min-w-[2.5rem] max-w-[2.5rem] bg-surface px-2 py-2 sm:static sm:w-8 sm:min-w-0 sm:max-w-none sm:px-3">
                   <input
                     type="checkbox"
                     checked={todosSel}
@@ -589,7 +592,7 @@ export function InventarioTabla({
                   />
                 </th>
               )}
-              <th className="px-3 py-2 font-medium">{t('inventario.tabla.col.pantalla')}</th>
+              <th className={`sticky ${puedeEditar ? 'left-10' : 'left-0'} z-[1] bg-surface px-3 py-2 font-medium sm:static`}>{t('inventario.tabla.col.pantalla')}</th>
               <th className="px-3 py-2 font-medium">{t('inventario.tabla.col.tipo')}</th>
               <th className="px-3 py-2 font-medium">{t('inventario.tabla.col.ubicacion')}</th>
               <th className="px-3 py-2 font-medium">{t('inventario.tabla.col.medio')}</th>
@@ -628,7 +631,7 @@ export function InventarioTabla({
                 return (
                   <tr key={s.id} onClick={() => abrirFicha(s)} className={`cursor-pointer hover:bg-surface-2 ${sel.has(s.id) ? 'bg-accent-soft' : ''}`}>
                     {puedeEditar && (
-                      <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                      <td className="sticky left-0 z-[1] w-10 min-w-[2.5rem] max-w-[2.5rem] bg-surface px-2 py-2.5 sm:static sm:w-auto sm:min-w-0 sm:max-w-none sm:bg-transparent sm:px-3" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={sel.has(s.id)}
@@ -637,7 +640,7 @@ export function InventarioTabla({
                         />
                       </td>
                     )}
-                    <td className="px-3 py-2.5">
+                    <td className={`sticky ${puedeEditar ? 'left-10' : 'left-0'} z-[1] max-w-[10rem] bg-surface px-3 py-2.5 sm:static sm:max-w-none sm:bg-transparent`}>
                       <div className="flex items-center gap-1.5 font-medium text-ink">
                         <span className="truncate">{s.nombre}</span>
                         {s.computerVision && <Cpu className="h-3.5 w-3.5 shrink-0 text-info" />}

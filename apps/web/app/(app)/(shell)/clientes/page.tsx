@@ -167,7 +167,7 @@ export default function ClientesPage() {
                   <th className="px-4 py-2.5 text-right">{t('clientes.col.pipeline')}</th>
                   <th className="px-4 py-2.5 text-right">{t('clientes.col.en-curso')}</th>
                   <th className="px-4 py-2.5">{t('clientes.col.contacto')}</th>
-                  {(puedeEditar || puedeBorrar) && <th className="px-4 py-2.5" />}
+                  {(puedeEditar || puedeBorrar) && <th className="sticky right-0 bg-surface px-4 py-2.5 sm:static" />}
                 </tr>
               </thead>
               <tbody>
@@ -255,7 +255,7 @@ export default function ClientesPage() {
                       )}
                     </td>
                     {(puedeEditar || puedeBorrar) && (
-                      <td className="px-4 py-2.5 text-right">
+                      <td className="sticky right-0 bg-surface px-2 py-2.5 text-right sm:static sm:px-4">
                         <div className="inline-flex items-center gap-1.5">
                           {puedeEditar && (
                             <button
@@ -263,7 +263,7 @@ export default function ClientesPage() {
                               onClick={() => setEditar(c)}
                               aria-label={t('clientes.editar.nombre', { nombre: c.nombre })}
                               title={t('clientes.editar')}
-                              className="inline-flex items-center rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-ink hover:bg-surface-2"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-ink hover:bg-surface-2 sm:min-h-0 sm:min-w-0"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -274,7 +274,7 @@ export default function ClientesPage() {
                               onClick={() => setBorrar(c)}
                               aria-label={t('clientes.borrar.nombre', { nombre: c.nombre })}
                               title={t('clientes.borrar')}
-                              className="inline-flex items-center gap-1 rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-muted hover:border-error hover:text-error"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-muted sm:min-h-0 sm:min-w-0 hover:border-error hover:text-error"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

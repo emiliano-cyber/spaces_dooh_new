@@ -249,7 +249,7 @@ export default function ComercialPage() {
       </div>
 
       {/* Lo primero que necesita saber quien vende, sobre el recorte filtrado. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {!sitios ? (
           <>
             <KPICardSkeleton />
@@ -375,7 +375,7 @@ export default function ComercialPage() {
           id="comercial.inventario"
           titulo={t('comercial.pagina.inventario')}
           icono={<SlidersHorizontal className="h-3.5 w-3.5 text-muted" />}
-          className="flex max-h-[560px] flex-col overflow-hidden"
+          className="flex max-h-[min(560px,70vh)] flex-col overflow-hidden"
           headerClassName="border-b border-border px-3 py-2"
           contentClassName="flex min-h-0 flex-1 flex-col px-0 pb-0"
           resumen={<span className="text-[12px] text-muted">{conteo(filtrados.length, t('comercial.unidad.resultado'), t('comercial.unidad.resultados'))}</span>}
@@ -461,14 +461,20 @@ export default function ComercialPage() {
                       <button
                         type="button"
                         onClick={() => toggleSel(s.id)}
-                        className={cn(
-                          'flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border',
-                          sel ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong bg-surface',
-                        )}
-                        style={{ height: 18, width: 18 }}
+                        // Vista móvil (09/12): el cuadro de 18 px era todo el
+                        // blanco del dedo. El botón da 44 px y el margen
+                        // negativo conserva el hueco de 18 px en la fila.
+                        className="-m-[13px] flex h-[44px] w-[44px] shrink-0 items-center justify-center sm:m-0 sm:h-[18px] sm:w-[18px]"
                         aria-label={sel ? t('comercial.pagina.quitar-seleccion') : t('comercial.pagina.seleccionar')}
                       >
-                        {sel && <Check className="h-3 w-3" strokeWidth={3} />}
+                        <span
+                          className={cn(
+                            'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border',
+                            sel ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong bg-surface',
+                          )}
+                        >
+                          {sel && <Check className="h-3 w-3" strokeWidth={3} />}
+                        </span>
                       </button>
                     ) : (
                       <span className="h-[18px] w-[18px] shrink-0" />
@@ -592,7 +598,7 @@ export default function ComercialPage() {
 
         {/* Mapa */}
         <CardColapsable id="comercial.mapa" titulo={t('comercial.pagina.mapa')} className="overflow-hidden" contentClassName="px-0 pb-0">
-          <div className="h-[560px] w-full">
+          <div className="h-[min(560px,70vh)] min-h-[240px] w-full">
             {sitios ? (
               <MapView points={puntos} selectedId={activo} onSelect={abrirFicha} zoom={11} />
             ) : (

@@ -25,7 +25,7 @@ export function IndicadoresCampanas({
   const { t, idioma } = useIdioma()
   if (!campanas) {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <KPICardSkeleton />
         <KPICardSkeleton />
         <KPICardSkeleton />
@@ -48,7 +48,7 @@ export function IndicadoresCampanas({
   const contratado = conPresupuesto.reduce((s, { campana }) => s + (campana.presupuestoBruto ?? 0), 0)
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
       <KPICard
         label={t('campanas.kpi.activas')}
         value={formatNumero(activas.length)}

@@ -64,3 +64,14 @@ a {
   0%   { transform: translateX(-100%); }
   100% { transform: translateX(400%); }
 }
+
+/* Vista móvil (09/12): iOS hace zoom al enfocar un campo con letra < 16 px, y
+   la base de la app es de 14 px, así que pasaba en TODOS los formularios. Solo
+   en pantallas chicas; en escritorio los campos conservan su tamaño. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

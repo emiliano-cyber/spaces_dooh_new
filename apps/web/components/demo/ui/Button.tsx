@@ -42,13 +42,13 @@ const variants: Record<Variant, string> = {
   // Lo usa `ConfirmDialog`, que es donde se confirma algo irreversible.
   dangerFill: 'bg-error text-white border border-error hover:brightness-95',
   ghost: 'bg-transparent text-ink/80 border border-transparent px-2.5 hover:bg-surface-2 hover:text-ink',
-  icon: 'bg-transparent text-ink/80 border border-transparent w-9 px-0 hover:bg-accent-soft hover:text-accent-hover',
+  icon: 'bg-transparent text-ink/80 border border-transparent w-[44px] px-0 sm:w-9 hover:bg-accent-soft hover:text-accent-hover',
 }
 // Alto MINIMO, no alto fijo: con `h-10` una etiqueta que hace dos renglones se
 // sale del boton en vez de estirarlo.
 const sizes: Record<Size, string> = {
-  sm: 'min-h-8 px-3 text-[13px]',
-  md: 'min-h-10 px-4 text-sm font-semibold',
+  sm: 'min-h-[44px] px-3 text-[13px] sm:min-h-8',
+  md: 'min-h-[44px] px-4 text-sm font-semibold sm:min-h-10',
 }
 
 export interface ButtonProps

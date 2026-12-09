@@ -615,7 +615,7 @@ export default function PropuestaDetallePage({ params }: { params: { id: string 
               NO hay tarjeta de margen a propósito: la renta es la del contrato
               en su propia periodicidad, sin prorratear a las fechas de la
               propuesta, y restarla del neto daría una cifra nueva y engañosa. */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
             <KPICard
               label={t('propuestas.ficha.kpi.total')}
               value={formatMonto(p.total, idioma)}
