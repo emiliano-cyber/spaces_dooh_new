@@ -46,7 +46,13 @@ export function KPICard({
           ("$ 999,999,999.00") sin tocar el borde. */}
       <div
         className={cn(
-          'demo-num mt-2 whitespace-nowrap text-[length:clamp(1rem,9cqi,1.875rem)] font-semibold leading-none tracking-tight',
+          'demo-num mt-2 whitespace-nowrap font-semibold leading-none tracking-tight',
+          // Un número corto («12», «85%») no necesita bajar del piso de 20 px:
+          // a 14 px quedaba del tamaño de la etiqueta. Solo los largos (un
+          // importe) bajan a 14 px para caber en dos columnas de celular.
+          value.length <= 8
+            ? 'text-[length:clamp(1.25rem,9cqi,1.875rem)]'
+            : 'text-[length:clamp(1rem,9cqi,1.875rem)]',
           TONO_NUM[tono],
         )}
       >

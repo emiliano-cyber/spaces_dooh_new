@@ -408,7 +408,7 @@ export default function DashboardPage() {
             <CostoItem label={t('inicio.costo.total')} valor={formatMonto(pnl.totales.costoTotal, idioma)} fuerte />
             <CostoItem label={t('inicio.costo.impresion')} valor={formatMonto(m.costoImpresionMes, idioma)} />
             {!editando && (
-              <Link href={rutaReportesDelMes(hoy)} className="ml-auto text-accent hover:underline">
+              <Link href={rutaReportesDelMes(hoy)} className="ml-auto text-accent hover:underline inline-flex items-center min-h-[44px] fino:min-h-0">
                 {t('inicio.ver-por-pantalla')}
               </Link>
             )}
@@ -484,7 +484,7 @@ export default function DashboardPage() {
           className={cn(fila2.angosta, oculta('pipeline') && OCULTO_TARJETA)}
           accion={acc(
             'pipeline',
-            <Link href="/propuestas" className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline">
+            <Link href="/propuestas" className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline min-h-[44px] fino:min-h-0">
               {t('nav.propuestas')} <ArrowRight className="h-3.5 w-3.5" />
             </Link>,
           )}
@@ -531,7 +531,7 @@ export default function DashboardPage() {
           className={cn(oculta('conteo-diario') && OCULTO_TARJETA)}
           accion={acc(
             'conteo-diario',
-            <Link href="/propuestas" className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline">
+            <Link href="/propuestas" className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline min-h-[44px] fino:min-h-0">
               {t('nav.propuestas')} <ArrowRight className="h-3.5 w-3.5" />
             </Link>,
           )}
@@ -675,7 +675,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setTodosLosHuecos((v) => !v)}
-                  className="mt-2 text-[12px] font-medium text-info hover:underline"
+                  className="mt-2 text-[12px] font-medium text-info hover:underline inline-flex items-center min-h-[44px] fino:min-h-0"
                 >
                   {todosLosHuecos ? t('inicio.ver-menos') : t('inicio.ver-todos', { n: huecos.length })}
                 </button>
@@ -699,7 +699,7 @@ export default function DashboardPage() {
             className={cn(fila4.angosta, oculta('cobranza') && OCULTO_TARJETA)}
             accion={acc(
               'cobranza',
-              <Link href="/finanzas" className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline">
+              <Link href="/finanzas" className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline min-h-[44px] fino:min-h-0">
                 {t('nav.finanzas')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>,
             )}
@@ -765,7 +765,7 @@ export default function DashboardPage() {
             'mapa',
             <Link
               href="/comercial"
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline"
+              className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline min-h-[44px] fino:min-h-0"
             >
               {t('inicio.ver-comercial')} <ArrowRight className="h-3.5 w-3.5" />
             </Link>,
@@ -835,7 +835,7 @@ function BotonPersonalizar({ ocultas, onClick }: { ocultas: number; onClick: () 
       type="button"
       onClick={onClick}
       title={t('inicio.personalizar')}
-      className="relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded border border-border-strong bg-white px-2.5 text-[12px] font-medium text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="relative inline-flex shrink-0 items-center gap-1.5 rounded border border-border-strong bg-white px-2.5 text-[12px] font-medium text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent h-[44px] fino:h-8"
     >
       <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
       {t('inicio.personalizar')}
@@ -947,7 +947,7 @@ function Segmented({
           type="button"
           onClick={() => onChange(g.value)}
           className={cn(
-            'rounded px-2.5 py-1 text-[12px] font-medium transition-colors duration-150',
+            'rounded px-2.5 py-1 text-[12px] font-medium transition-colors duration-150 inline-flex items-center min-h-[44px] fino:min-h-0',
             value === g.value ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink',
           )}
         >

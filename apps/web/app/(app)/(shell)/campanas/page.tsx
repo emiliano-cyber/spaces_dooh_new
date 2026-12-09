@@ -369,7 +369,7 @@ export default function CampanasPage() {
                             onClick={sinNavegar(() => alternarMinimizada(c.id))}
                             aria-label={minimizada ? t('campanas.lista.mostrar-pipeline') : t('campanas.comun.minimizar')}
                             title={minimizada ? t('campanas.lista.mostrar-pipeline') : t('campanas.lista.minimizar.title')}
-                            className="flex h-[44px] w-[44px] items-center justify-center rounded text-muted hover:bg-surface-2 hover:text-ink sm:h-auto sm:w-auto sm:p-1"
+                            className="flex h-[44px] w-[44px] items-center justify-center rounded text-muted hover:bg-surface-2 hover:text-ink fino:h-auto fino:w-auto fino:p-1"
                           >
                             {minimizada ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
                           </button>
@@ -379,7 +379,7 @@ export default function CampanasPage() {
                           onClick={sinNavegar(() => alternarOculta(c.id))}
                           aria-label={t('campanas.lista.ocultar')}
                           title={t('campanas.lista.ocultar.title')}
-                          className="flex h-[44px] w-[44px] items-center justify-center rounded text-muted hover:bg-surface-2 hover:text-ink sm:h-auto sm:w-auto sm:p-1"
+                          className="flex h-[44px] w-[44px] items-center justify-center rounded text-muted hover:bg-surface-2 hover:text-ink fino:h-auto fino:w-auto fino:p-1"
                         >
                           <EyeOff className="h-4 w-4" />
                         </button>

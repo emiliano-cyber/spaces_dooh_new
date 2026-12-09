@@ -346,7 +346,7 @@ function SidebarContent({
               type="button"
               onClick={() => alternarTodas(plegables)}
               aria-label={hayDesplegadas(plegables) ? t('sidebar.plegar-todo') : t('sidebar.desplegar-todo')}
-              className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded bg-transparent text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+              className="mr-1 flex shrink-0 items-center justify-center rounded bg-transparent text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent h-[44px] w-[44px] lg:h-7 lg:w-7"
             >
               {hayDesplegadas(plegables) ? (
                 <ChevronsDownUp className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -401,7 +401,7 @@ export function Sidebar() {
             type="button"
             onClick={cerrar}
             aria-label={t('shell.topbar.cerrar-menu')}
-            className="absolute right-1 top-1 z-10 flex h-[44px] w-[44px] items-center justify-center rounded text-muted hover:bg-surface-2"
+            className="absolute right-1 top-1 z-10 flex h-[44px] w-[44px] items-center justify-center rounded border-0 bg-transparent text-muted hover:bg-surface-2"
           >
             <X className="h-4 w-4" />
           </button>

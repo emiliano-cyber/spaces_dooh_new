@@ -350,7 +350,7 @@ export default function ArrendadoresPage() {
           <button
             onClick={descargarVigentes}
             disabled={!contratos}
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-border-strong px-2.5 py-1.5 text-[12px] font-medium text-ink sm:min-h-0 hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-muted"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-border-strong px-2.5 py-1.5 text-[12px] font-medium text-ink fino:min-h-0 hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-muted"
             title={t('arrendadores.contratos.excel-title')}
           >
             <Download className="h-3.5 w-3.5" /> {t('arrendadores.contratos.excel')}
@@ -1102,7 +1102,7 @@ function PropietariosCard({
                                 onClick={() => setBaja({ id: a.id, nombre: a.nombre })}
                                 aria-label={t('arrendadores.baja.aria', { nombre: a.nombre })}
                                 title={t('arrendadores.baja.boton')}
-                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded border border-border-strong px-2 py-1 text-[12px] text-muted sm:min-h-0 sm:min-w-0 hover:border-error hover:text-error"
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded border border-border-strong px-2 py-1 text-[12px] text-muted fino:min-h-0 fino:min-w-0 hover:border-error hover:text-error"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>

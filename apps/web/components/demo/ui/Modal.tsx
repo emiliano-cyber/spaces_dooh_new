@@ -56,7 +56,7 @@ export function Modal({
             <Dialog.Close
               aria-label={t('comun.cerrar')}
               title={t('comun.cerrar')}
-              className="-mr-2 -mt-1 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded text-muted hover:bg-surface-2 sm:mr-0 sm:mt-0 sm:h-8 sm:w-8"
+              className="-mr-2 -mt-1 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded text-muted hover:bg-surface-2 fino:mr-0 fino:mt-0 fino:h-8 fino:w-8"
             >
               <X className="h-4 w-4" />
             </Dialog.Close>

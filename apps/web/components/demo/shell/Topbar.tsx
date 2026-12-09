@@ -45,7 +45,7 @@ export function Topbar() {
           onClick={alternar}
           aria-label={abierto ? t('shell.topbar.cerrar-menu') : t('shell.topbar.abrir-menu')}
           aria-expanded={abierto}
-          className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-9 sm:w-9 lg:hidden"
+          className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent fino:h-9 fino:w-9 lg:hidden"
         >
           <Menu className="h-4 w-4" strokeWidth={1.75} />
         </button>
@@ -69,7 +69,7 @@ export function Topbar() {
             <button
               type="button"
               aria-label={t('shell.topbar.notificaciones')}
-              className="relative inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded border border-border-strong bg-white sm:h-9 sm:w-9 text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="relative inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded border border-border-strong bg-white fino:h-9 fino:w-9 text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Bell className="h-4 w-4" strokeWidth={1.75} />
               {noLeidas > 0 && (
@@ -97,7 +97,7 @@ export function Topbar() {
                   <button
                     type="button"
                     onClick={() => { void archivarTodasNotificacionesApi() }}
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-3 py-2 text-[11px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:min-h-0 sm:px-2 sm:py-1"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-3 py-2 text-[11px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink fino:min-h-0 fino:px-2 fino:py-1"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> {t('shell.topbar.borrar-todas')}
                   </button>
@@ -131,7 +131,7 @@ export function Topbar() {
             <button
               type="button"
               aria-label={usuario?.nombre ?? t('shell.topbar.cuenta')}
-              className="inline-flex h-[44px] shrink-0 items-center gap-2 rounded border border-border-strong bg-white px-3 text-[13px] sm:h-9 font-medium text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex h-[44px] shrink-0 items-center gap-2 rounded border border-border-strong bg-white px-3 text-[13px] fino:h-9 font-medium text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <UserCircle2 className="h-4 w-4 text-muted" strokeWidth={1.75} />
               <span className="hidden max-w-[10rem] truncate sm:inline">{usuario?.nombre ?? t('shell.topbar.cuenta')}</span>

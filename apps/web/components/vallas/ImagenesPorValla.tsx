@@ -249,7 +249,7 @@ export function ImagenesPorValla({ campanaId }: { campanaId: string }) {
                         {u.tramo != null && puede && (
                           <button
                             type="button"
-                            className="inline-flex items-center gap-1 text-[11px] text-info hover:underline disabled:opacity-60"
+                            className="inline-flex items-center gap-1 text-[11px] text-info hover:underline disabled:opacity-60 min-h-[44px] fino:min-h-0"
                             disabled={guardando === `${r.reservaId}:${u.clave}`}
                             onClick={() =>
                               void juntarOSeparar(
@@ -294,7 +294,7 @@ export function ImagenesPorValla({ campanaId }: { campanaId: string }) {
                     {juntable && puede && sigPrimera && (
                       <button
                         type="button"
-                        className="mt-1 inline-flex items-center gap-1 text-[11px] text-info hover:underline disabled:opacity-60"
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] text-info hover:underline disabled:opacity-60 min-h-[44px] fino:min-h-0"
                         disabled={guardando === `${r.reservaId}:${u.clave}`}
                         onClick={() =>
                           void juntarOSeparar(

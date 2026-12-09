@@ -342,7 +342,7 @@ export default function LoginPage() {
                   función está habilitada en el servidor — ver arriba). */}
               {modo === 'login' && recuperarDisponible && (
                 <div className="text-center">
-                  <button type="button" onClick={() => cambiarModo('forgot')} className="inline-flex min-h-[44px] items-center px-1 text-[12px] text-muted sm:min-h-0 hover:text-info hover:underline">
+                  <button type="button" onClick={() => cambiarModo('forgot')} className="inline-flex min-h-[44px] items-center px-1 text-[12px] text-muted fino:min-h-0 hover:text-info hover:underline">
                     {t('login.olvidaste')}
                   </button>
                 </div>

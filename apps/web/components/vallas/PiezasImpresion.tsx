@@ -458,12 +458,12 @@ function Corte({
               const alto = 96 * (p.alto / corte.lienzo.alto)
               const ancho = alto * (r.ancho / r.alto)
               return (
-                <figure key={p.numero} className="m-0">
+                <figure key={p.numero} className="m-0 max-w-full">
                   <svg
                     viewBox={`0 0 ${r.ancho * K} ${r.alto * K}`}
                     width={ancho}
                     height={alto}
-                    className={`block rounded-sm border ${editando && sel === p.numero ? 'border-warning' : 'border-border'}`}
+                    className={`block h-auto max-w-full rounded-sm border ${editando && sel === p.numero ? 'border-warning' : 'border-border'}`}
                     role="img"
                     aria-label={p.numero}
                   >

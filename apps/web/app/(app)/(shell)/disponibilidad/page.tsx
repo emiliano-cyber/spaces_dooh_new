@@ -204,7 +204,7 @@ export default function DisponibilidadPage() {
               className={cn(
                 // Fondo y borde explícitos: con `preflight: false` el botón
                 // hereda el gris del navegador.
-                'rounded border-0 px-3 py-1.5 text-[13px] capitalize transition-colors duration-150',
+                'rounded border-0 px-3 py-1.5 text-[13px] capitalize transition-colors duration-150 min-h-[44px] fino:min-h-0',
                 gran === g ? 'bg-surface-2 font-medium text-ink' : 'bg-transparent text-muted hover:text-ink',
               )}
             >
@@ -241,7 +241,7 @@ export default function DisponibilidadPage() {
         {/* Con aspecto de chip, pero sigue siendo la misma casilla. */}
         <label
           className={cn(
-            'flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] transition-colors',
+            'flex cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] transition-colors h-[44px] fino:h-9',
             soloDisponibles
               ? 'border-accent bg-accent-soft text-ink'
               : 'border-border bg-surface text-muted hover:text-ink',

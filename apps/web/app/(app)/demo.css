@@ -307,6 +307,10 @@ td.demo-num, td .demo-num { white-space: nowrap; }
 @media screen and (max-width: 640px) {
   .demo-root .doc-hoja { padding: 1.25rem; text-align: left; }
 }
+/* Y los botones del documento (imprimir, firmar…) con blanco de dedo. */
+@media screen and (pointer: coarse) {
+  .demo-root .doc-btn { min-height: 44px; }
+}
 /* Membrete: el logo de la empresa, encima del título. Es papelería, no texto del
    contrato (no entra en el hash de la firma). Se acota para que un PNG grande no
    se coma la primera página. */

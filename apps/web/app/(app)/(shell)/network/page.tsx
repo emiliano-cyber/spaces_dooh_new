@@ -309,7 +309,7 @@ function Chip({
       onClick={onClick}
       aria-pressed={activo}
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] transition-colors',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] transition-colors min-h-[44px] fino:min-h-0',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         activo
           ? 'border-accent bg-accent-soft font-medium text-ink'

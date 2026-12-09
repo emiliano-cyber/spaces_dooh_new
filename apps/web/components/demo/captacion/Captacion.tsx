@@ -215,7 +215,7 @@ function FormularioProspecto({
               type="button"
               disabled={editando}
               onClick={() => set({ tipo: x, datos: {} })}
-              className={`min-h-[44px] rounded border px-3 py-1.5 text-sm sm:min-h-0 ${
+              className={`min-h-[44px] rounded border px-3 py-1.5 text-sm fino:min-h-0 ${
                 valor.tipo === x ? 'border-accent bg-accent-soft text-ink' : 'border-border-strong text-muted'
               } disabled:opacity-60`}
             >
@@ -703,7 +703,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
         <div className="flex flex-wrap gap-1.5" role="tablist">
           {VISTAS.map((v) => (
             <button key={v.clave} role="tab" aria-selected={vista === v.clave} type="button" onClick={() => { setVista(v.clave); setNumPagina(1) }}
-              className={`min-h-[44px] rounded-full border px-3 py-1 text-[12px] transition-colors sm:min-h-0 ${vista === v.clave ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-transparent text-muted hover:text-ink'}`}>
+              className={`min-h-[44px] rounded-full border px-3 py-1 text-[12px] transition-colors fino:min-h-0 ${vista === v.clave ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-transparent text-muted hover:text-ink'}`}>
               {t(v.label)} <span className="demo-num text-muted">{cuenta(v.clave)}</span>
             </button>
           ))}

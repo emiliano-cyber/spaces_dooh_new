@@ -82,7 +82,7 @@ export function PestanasCrm({ activa }: { activa: PestanaCrm }) {
           scroll={false}
           aria-current={activa === p.clave ? 'page' : undefined}
           className={cn(
-            '-mb-px border-b-2 px-3 py-2 text-[13px] font-medium transition-colors duration-150',
+            '-mb-px border-b-2 px-3 py-2 text-[13px] font-medium transition-colors duration-150 min-h-[44px] fino:min-h-0',
             activa === p.clave ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink',
           )}
         >

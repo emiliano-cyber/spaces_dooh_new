@@ -21,7 +21,7 @@ import { useTexto } from '@/lib/i18n/contexto'
 // que la elevación vaya en la dirección que espera quien mira.
 function claseVia(activa: boolean): string {
   return cn(
-    'inline-flex items-center gap-1.5 whitespace-nowrap rounded px-3.5 py-2',
+    'inline-flex items-center gap-1.5 whitespace-nowrap rounded px-3.5 py-2 min-h-[44px] fino:min-h-0',
     // Solo color y sombra en la transición: animar la caja movería el texto.
     'transition-[background-color,box-shadow,color] duration-150',
     // Estos botones no tenían NINGUNA marca de foco. `ring-accent` es la

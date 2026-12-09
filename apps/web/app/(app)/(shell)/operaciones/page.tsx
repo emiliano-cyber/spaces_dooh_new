@@ -249,7 +249,7 @@ export default function OperacionesPage() {
             type="button"
             onClick={() => setFiltro(f.value)}
             className={cn(
-              'rounded-full border px-3 py-1 text-[12px] font-medium transition-colors duration-150',
+              'rounded-full border px-3 py-1 text-[12px] font-medium transition-colors duration-150 min-h-[44px] fino:min-h-0',
               filtro === f.value
                 ? 'border-ink bg-ink text-white'
                 : 'border-border-strong text-muted hover:bg-surface-2',

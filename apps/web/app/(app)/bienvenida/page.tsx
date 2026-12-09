@@ -130,7 +130,7 @@ export default function Bienvenida() {
             <p className="text-[13px] text-muted">
               {interpolarNodos(t('cuenta.bienvenida.cambiar'), {
                 enlace: (
-                  <Link href="/razones-sociales" className="inline-flex min-h-[44px] items-center underline hover:text-ink sm:inline sm:min-h-0">
+                  <Link href="/razones-sociales" className="inline-flex min-h-[44px] items-center underline hover:text-ink fino:inline fino:min-h-0">
                     {t('nav.razones-sociales')}
                   </Link>
                 ),

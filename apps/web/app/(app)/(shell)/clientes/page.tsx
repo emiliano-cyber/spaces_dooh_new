@@ -160,7 +160,7 @@ export default function ClientesPage() {
               <table className="w-full text-[13px]">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted">
-                  <th className="px-4 py-2.5">{t('clientes.col.cliente')}</th>
+                  <th className="sticky left-0 z-[1] min-w-[9rem] bg-surface px-4 py-2.5 sm:static sm:min-w-0">{t('clientes.col.cliente')}</th>
                   <th className="px-4 py-2.5">{t('clientes.col.rfc')}</th>
                   <th className="px-4 py-2.5">{t('clientes.col.razon-social')}</th>
                   <th className="px-4 py-2.5">{t('clientes.col.tipo')}</th>
@@ -188,7 +188,7 @@ export default function ClientesPage() {
                   const com = comercialPorCliente?.get(c.id)
                   return (
                   <tr key={c.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2.5">
+                    <td className="sticky left-0 z-[1] min-w-[9rem] bg-surface px-4 py-2.5 sm:static sm:min-w-0">
                       {/* Fondo, borde y relleno explícitos: con `preflight:
                           false` el nombre salía sobre el gris del botón del
                           navegador y no parecía un enlace (y es la única
@@ -263,7 +263,7 @@ export default function ClientesPage() {
                               onClick={() => setEditar(c)}
                               aria-label={t('clientes.editar.nombre', { nombre: c.nombre })}
                               title={t('clientes.editar')}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-ink hover:bg-surface-2 sm:min-h-0 sm:min-w-0"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-ink hover:bg-surface-2 fino:min-h-0 fino:min-w-0"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -274,7 +274,7 @@ export default function ClientesPage() {
                               onClick={() => setBorrar(c)}
                               aria-label={t('clientes.borrar.nombre', { nombre: c.nombre })}
                               title={t('clientes.borrar')}
-                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-muted sm:min-h-0 sm:min-w-0 hover:border-error hover:text-error"
+                              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-muted fino:min-h-0 fino:min-w-0 hover:border-error hover:text-error"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>

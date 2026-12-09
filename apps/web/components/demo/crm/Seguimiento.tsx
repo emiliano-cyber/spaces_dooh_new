@@ -730,7 +730,7 @@ export function Seguimiento({
               aria-pressed={verPerdidas}
               onClick={() => setVerPerdidas((v) => !v)}
               className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] transition-colors',
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] transition-colors min-h-[44px] fino:min-h-0',
                 verPerdidas ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-surface text-muted hover:text-ink',
               )}
             >

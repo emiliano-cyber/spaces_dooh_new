@@ -341,7 +341,7 @@ export function GestionPaquetes() {
               onCambio={(crudo) => setNuevo({ ...nuevo, precioCerrado: crudo })}
             />
           </label>
-          <label className="flex h-[44px] items-center gap-1.5 text-[12px] text-ink sm:h-9">
+          <label className="flex h-[44px] items-center gap-1.5 text-[12px] text-ink fino:h-9">
             <input
               type="checkbox"
               aria-label={t('catalogos.paquetes.admite-codigo-encima')}
@@ -367,7 +367,7 @@ export function GestionPaquetes() {
           </p>
           <div className={`max-h-56 divide-y divide-border overflow-auto rounded-md border px-3 py-1 ${ob.falta('sitios') ? 'border-error' : 'border-border'}`}>
             {(sitios ?? []).map((s) => (
-              <label key={s.id} className="flex min-h-[44px] flex-wrap items-center gap-x-2 py-1.5 text-[13px] text-ink sm:min-h-0 sm:flex-nowrap">
+              <label key={s.id} className="flex min-h-[44px] flex-wrap items-center gap-x-2 py-1.5 text-[13px] text-ink fino:min-h-0 sm:flex-nowrap">
                 <input
                   type="checkbox"
                   checked={nuevo.sitios.includes(s.id)}

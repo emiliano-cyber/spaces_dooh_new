@@ -127,7 +127,7 @@ export function CandadoPanel({ campanaId }: { campanaId: string }) {
             type="button"
             disabled={enviando || monto === CRUDO_INVALIDO}
             onClick={registrarOC}
-            className="w-full rounded border border-border-strong px-3 py-2 text-[12px] font-medium text-ink transition-colors duration-150 hover:bg-surface-2 disabled:opacity-50"
+            className="w-full rounded border border-border-strong px-3 py-2 text-[12px] font-medium text-ink transition-colors duration-150 hover:bg-surface-2 disabled:opacity-50 min-h-[44px] fino:min-h-0"
           >
             {enviando ? t('campanas.candado.registrando') : t('campanas.candado.registrar')}
           </button>

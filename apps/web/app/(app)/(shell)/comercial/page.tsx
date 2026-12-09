@@ -453,7 +453,10 @@ export default function ComercialPage() {
                   <li
                     key={s.id}
                     className={cn(
-                      'flex items-center gap-2.5 border-b border-border px-3 py-3 transition-colors duration-150',
+                      // Vista móvil (09/12): con datos, las insignias de la fila
+                      // aplastaban el nombre hasta 0 px. En celular bajan a otro
+                      // renglón; desde `sm` vuelven a la misma línea.
+                      'flex flex-wrap items-center gap-2.5 border-b border-border px-3 py-3 transition-colors duration-150 sm:flex-nowrap',
                       activo === s.id ? 'bg-surface-2' : 'hover:bg-surface-2',
                     )}
                   >
@@ -464,7 +467,7 @@ export default function ComercialPage() {
                         // Vista móvil (09/12): el cuadro de 18 px era todo el
                         // blanco del dedo. El botón da 44 px y el margen
                         // negativo conserva el hueco de 18 px en la fila.
-                        className="-m-[13px] flex h-[44px] w-[44px] shrink-0 items-center justify-center sm:m-0 sm:h-[18px] sm:w-[18px]"
+                        className="-m-[13px] flex h-[44px] w-[44px] shrink-0 items-center justify-center border-0 bg-transparent p-0 fino:m-0 fino:h-[18px] fino:w-[18px]"
                         aria-label={sel ? t('comercial.pagina.quitar-seleccion') : t('comercial.pagina.seleccionar')}
                       >
                         <span
@@ -484,7 +487,7 @@ export default function ComercialPage() {
                     <button
                       type="button"
                       onClick={() => abrirFicha(s.id)}
-                      className="min-w-0 flex-1 border-0 bg-transparent p-0 text-left"
+                      className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] border-0 bg-transparent p-0 text-left sm:basis-auto"
                     >
                       {/* B2: los nombres largos se cortaban («AUTOPISTA MEX…») y no
                           había forma de leerlos enteros sin abrir la ficha. El

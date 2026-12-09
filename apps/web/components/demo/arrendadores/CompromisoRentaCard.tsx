@@ -161,7 +161,7 @@ export function CompromisoRentaCard() {
                   n: incompletos.length,
                 })}{' '}
             {puedeCompletar && (
-              <Link href="/arrendadores" className="text-info hover:underline">
+              <Link href="/arrendadores" className="text-info hover:underline inline-flex items-center min-h-[44px] fino:min-h-0">
                 {t('arrendadores.comun.completar-informacion')}
               </Link>
             )}

@@ -92,7 +92,7 @@ export function DesbloqueoCambios() {
             : t('shell.candado.title.cerrado')
         }
         className={cn(
-          'inline-flex h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md border px-2.5 text-[12px] transition-colors sm:h-8 sm:min-w-0',
+          'inline-flex h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md border px-2.5 text-[12px] transition-colors fino:h-8 fino:min-w-0',
           abierto
             ? 'border-success/40 bg-success/10 text-success hover:bg-success/20'
             : 'border-border text-muted hover:bg-surface-2 hover:text-ink',

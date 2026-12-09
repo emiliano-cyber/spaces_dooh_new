@@ -1243,7 +1243,7 @@ function Meta({ icon, label, value }: { icon?: React.ReactNode; label: string; v
       <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-muted">
         {icon}{label}
       </div>
-      <div className="mt-0.5 truncate text-[13px] font-medium text-ink" title={value}>{value}</div>
+      <div className="mt-0.5 break-words text-[13px] font-medium text-ink sm:truncate" title={value}>{value}</div>
     </div>
   )
 }

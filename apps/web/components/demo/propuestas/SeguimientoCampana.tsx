@@ -262,15 +262,18 @@ function LineaPasos({ s }: { s: Seguimiento }) {
   // servidor marca, o el último cuando todo terminó.
   const iActual = Math.max(0, s.pasos.findIndex((p) => p.clave === s.pasoActual))
 
-  // Centra el paso actual en su caja (solo en el navegador, y solo si hay
+  // Lleva el paso actual a la vista (solo en el navegador, y solo si hay
   // desplazamiento). Con `scrollLeft` y no `scrollIntoView`: este último
   // movería también la PÁGINA en vertical para enseñar la caja.
+  // Vista móvil (09/12): centrar el actual dejaba el paso anterior cortado a
+  // la izquierda; ahora la caja arranca en el paso anterior, entero.
   useEffect(() => {
     const el = caja.current
     if (!el || el.scrollWidth <= el.clientWidth) return
     const li = el.querySelector<HTMLElement>('[aria-current="step"]')
     if (!li) return
-    el.scrollLeft = Math.max(0, li.offsetLeft + li.offsetWidth / 2 - el.clientWidth / 2)
+    const anterior = li.previousElementSibling as HTMLElement | null
+    el.scrollLeft = Math.max(0, (anterior ?? li).offsetLeft - 4)
   }, [iActual])
 
   const pasoMaterial = s.pasos.find((p) => p.clave === 'material')

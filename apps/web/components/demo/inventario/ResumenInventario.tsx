@@ -227,7 +227,7 @@ const Chip = ({
     className={cn(
       // `bg-transparent` explícito en el inactivo: sin preflight, un <button>
       // sin fondo hereda el gris del sistema operativo (ver inventario/page.tsx).
-      'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] transition-colors',
+      'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] transition-colors min-h-[44px] fino:min-h-0',
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
       activo
         ? 'border-accent bg-accent-soft font-medium text-ink'
@@ -305,7 +305,7 @@ export const ChipsFiltroInventario = ({
 
 function clasePestana(activa: boolean): string {
   return cn(
-    'inline-flex min-h-[44px] min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded px-3 py-2 text-[13px] sm:min-h-0 sm:flex-none sm:px-4',
+    'inline-flex min-h-[44px] min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded px-3 py-2 text-[13px] fino:min-h-0 sm:flex-none sm:px-4',
     'transition-[background-color,box-shadow,color] duration-150',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
     activa

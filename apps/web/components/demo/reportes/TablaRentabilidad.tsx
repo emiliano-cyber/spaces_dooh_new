@@ -118,7 +118,7 @@ export function TablaRentabilidad({
                     // propio del botón y la cabecera se veía más grande que la
                     // declarada en el `tr` (visto en pantalla el 2026-10-26).
                     // La columna activa va en negrita además de la flecha.
-                    'inline-flex items-center gap-1 text-[11px] uppercase tracking-wide hover:text-ink',
+                    'inline-flex min-h-[44px] items-center gap-1 text-[11px] uppercase tracking-wide hover:text-ink fino:min-h-0',
                     orden.columna === c.clave && 'font-semibold text-ink',
                   )}
                 >
@@ -224,7 +224,7 @@ function FilaTabla({
                       type="button"
                       onClick={() => onAlternar(fila.clave)}
                       aria-expanded={abierta}
-                      className="mt-0.5 text-muted hover:text-ink"
+                      className="-m-3 inline-flex h-[44px] w-[44px] items-center justify-center border-0 bg-transparent p-0 text-muted hover:text-ink fino:m-0 fino:mt-0.5 fino:h-auto fino:w-auto"
                       title={abierta ? t('reportes.tabla.desglose.ocultar') : t('reportes.tabla.desglose.ver')}
                     >
                       {abierta ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
