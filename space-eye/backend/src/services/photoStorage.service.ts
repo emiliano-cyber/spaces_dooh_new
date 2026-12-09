@@ -101,6 +101,15 @@ interface UploadParams {
 /** Origenes de foto que el equipo entrega ya con la orientacion del vivo. */
 const FOTOS_YA_DERECHAS = new Set(['falla', 'creative_change', 'campana']);
 
+/**
+ * Agentes que NO giran la foto al tomarla, traiga la orden `rotation` o no:
+ * la Raspberry (`pi-agent x.y.z`) y la PC (`pc-agent x.y.z`). Misma regla que
+ * usa el dashboard para saber que paquete mandarles al actualizar.
+ */
+export function agenteIgnoraGiro(appVersion?: string | null): boolean {
+  return /^(pi|pc)-agent/i.test(String(appVersion ?? ''));
+}
+
 /** Si la orden que pidio la foto le dijo a la app cuanto girarla. */
 async function ordenTraeGiro(commandId?: number | null): Promise<boolean> {
   if (!commandId) return false;
@@ -127,12 +136,18 @@ async function giroAlMostrar(deviceId: number, commandId?: number | null, source
     // haya vivo abierto o no, y se giran al mostrarlas (Tlalpan, 12/10/2026).
     // Antes se suponia que "hay vivo abierto" = "ya viene derecha", y la foto de
     // la ficha con un vivo abierto en otra pestaña salia de lado.
-    if (await ordenTraeGiro(commandId)) return 0;
     const [filas] = await pool.query<any[]>(
-      `SELECT photo_rotation FROM devices WHERE id = ?`,
+      `SELECT photo_rotation, app_version FROM devices WHERE id = ?`,
       [deviceId]
     );
-    const giro = Number((filas as any[])[0]?.photo_rotation) || 0;
+    const fila = (filas as any[])[0];
+    // Solo la APK obedece `payload.rotation` al tomar la foto. La Raspberry y la
+    // PC la ignoran y suben la foto CRUDA aunque la orden traiga el giro: si se
+    // creyera que ya viene derecha, sale de cabeza (Prueba Insurgentes, Pi
+    // montada al reves, 9-dic-2026). Su vigilancia si endereza: eso lo cubre
+    // FOTOS_YA_DERECHAS, arriba.
+    if (!agenteIgnoraGiro(fila?.app_version) && await ordenTraeGiro(commandId)) return 0;
+    const giro = Number(fila?.photo_rotation) || 0;
     return [90, 180, 270].includes(giro) ? giro : 0;
   } catch {
     return 0; // ante la duda, no se gira
