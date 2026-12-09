@@ -22,7 +22,7 @@ const { Puente } = require('./puente');
 // la misma version, no hay forma de saber que corre cada sitio -y eso ya costo
 // caro en la flota: REVOLUCION 267 llevaba TRES versiones de atraso sin que el
 // dashboard lo delatara, porque el numero nunca cambiaba.
-const VERSION = '0.7.12';
+const VERSION = '0.7.14';
 const SERVIDOR_POR_OMISION = 'http://159.203.188.58:4000';
 
 const ahora = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -341,7 +341,12 @@ async function main() {
       // manda, porque es la funcion del negocio; la vista en vivo se corta.
       if (transmision.activa()) {
         transmision.detener('hay que tomar una foto');
-        api.log('info', 'stream', 'Transmision cortada para atender una foto programada');
+        // Antes decia siempre «programada», tambien cuando alguien la pidio a
+        // mano mirando el vivo: confundia al revisar el horario (9-dic-2026).
+        const programada = cmd.schedule_id || payload.schedule_id;
+        api.log('info', 'stream', programada
+          ? 'Transmision cortada para tomar la foto programada'
+          : 'Transmision cortada para tomar una foto pedida desde el panel');
         await dormir(600);
       }
       // Si la vigilancia esta a mitad de una toma, se la deja terminar: dos

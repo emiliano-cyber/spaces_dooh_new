@@ -25,6 +25,7 @@ import { desmentirApagada } from '../utils/apagadaDesmentida';
 import {
   diaDelSitio, diaDelSitioMenos, desdeElDiaDelSitio, desdeElDiaDelSitioMenos,
 } from '../utils/diaDelSitio';
+import { ponerAlDiaCampanasAuto, ORIGEN_AUTO } from '../services/campanasAutomaticas';
 
 /** Bits distintos entre dos huellas de 256 bits en hexadecimal. */
 export function distancia(a: string, b: string): number {
@@ -45,7 +46,7 @@ export async function configDe(deviceId: number) {
   const [filas] = await pool.query<any[]>(
     `SELECT creative_watch, creative_desde, creative_max_dia, creative_cada_min,
             creative_recorrido_seg, creative_paso_seg, creative_tolerancia, aprendizaje_min,
-            creative_fotos_dia,
+            creative_fotos_dia, creative_campanas_auto,
             creative_envio_min, creative_refoto_h
      FROM devices WHERE id = ?`,
     [deviceId]
@@ -70,6 +71,8 @@ export async function configDe(deviceId: number) {
     desde: d.creative_desde,
     max_dia: d.creative_max_dia,
     fotos_dia: d.creative_fotos_dia,
+    // Cada creativo con su campana automatica, para la foto de cada dia (037).
+    campanas_auto: d.creative_campanas_auto == null ? true : !!d.creative_campanas_auto,
     cada_min: d.creative_cada_min,
     // Cuando mandar las fotos nuevas: 0 al momento, o juntas cada N min (023).
     envio_min: Number(d.creative_envio_min ?? 0),
@@ -249,6 +252,12 @@ export async function registrarRecorrido(
     console.error('[creativos] no se pudo anotar el dia:', err?.message));
   await pedirFotoDelDia(deviceId, [...refrescar], Number(cfg?.fotos_dia ?? 6)).catch((err) =>
     console.error('[creativos] no se pudo pedir la foto del dia:', err?.message));
+  // La campana automatica de cada creativo (037): la que de verdad consigue la
+  // foto de cada dia, porque la toma el equipo en el vistazo en que lo ve. SIN
+  // esperarla -endereza fotos enteras y el equipo aguarda esta respuesta- y
+  // como mucho una vez cada diez minutos por equipo.
+  void ponerAlDiaCampanasAuto(deviceId).catch((err) =>
+    console.error('[campanas-auto] no se pudo poner al dia:', err?.message));
 
   if (!candidatas.length) return;
 
@@ -859,8 +868,11 @@ export type Identificada = {
 export async function identificarCreativo(phash: string): Promise<Identificada | null> {
   if (!HUELLA.test(phash || '')) return null;
   const [campanas] = await pool.query<any[]>(
+    // Sin las automaticas (037): su arte ES la foto de un creativo, asi que
+    // casarian con el y empatarian con la campana vendida del mismo anuncio,
+    // dejando sin anunciante justo al que lo tiene.
     `SELECT id, name, advertiser, creative_path FROM campaigns
-      WHERE creative_path IS NOT NULL
+      WHERE creative_path IS NOT NULL AND (origen IS NULL OR origen <> '${ORIGEN_AUTO}')
       ORDER BY active DESC, end_date DESC
       LIMIT 300`
   );
@@ -1037,6 +1049,9 @@ export async function configurar(req: Request, res: Response) {
     // Es la que decide la cobertura -un sitio con cuarenta anuncios no cabe en
     // seis disparos- y es gasto de datos moviles, asi que la pone el dueno.
     fotos_dia: z.number().int().min(0).max(100).optional(),
+    // Una campana por creativo detectado, con su prueba diaria (037). Apagarlo
+    // apaga las campanas automaticas del equipo en su siguiente reporte.
+    campanas_auto: z.boolean().optional(),
   });
 
   const parsed = schema.safeParse(req.body);
@@ -1062,6 +1077,7 @@ export async function configurar(req: Request, res: Response) {
   if (d.envio_min !== undefined) { campos.push('creative_envio_min = ?'); valores.push(d.envio_min); }
   if (d.refoto_h !== undefined) { campos.push('creative_refoto_h = ?'); valores.push(d.refoto_h); }
   if (d.fotos_dia !== undefined) { campos.push('creative_fotos_dia = ?'); valores.push(d.fotos_dia); }
+  if (d.campanas_auto !== undefined) { campos.push('creative_campanas_auto = ?'); valores.push(d.campanas_auto); }
 
   if (!campos.length) return res.status(400).json({ error: 'no_fields' });
 

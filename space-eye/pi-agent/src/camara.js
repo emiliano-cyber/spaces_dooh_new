@@ -135,6 +135,22 @@ const MODOS_AWB = ['auto', 'incandescent', 'tungsten', 'fluorescent', 'indoor', 
 const MODOS_MEDICION = ['centre', 'spot', 'average', 'matrix'];
 
 /**
+ * Modo del sensor para la VISTA EN VIVO, para que vea el cuadro completo como
+ * la foto.
+ *
+ * Sin esto, rpicam-vid a 1280x720 elige solo el modo mas rapido de la Module 3
+ * (imx708), 1536x864, y ese modo es un RECORTE del centro del sensor
+ * (3072x1728 de 4608x2592, ~2/3 del cuadro). La foto usa el sensor entero, asi
+ * que el vivo se veia mas cerrado que la foto (Prueba Insurgentes, 9-dic-2026).
+ * 2304x1296 es el sensor completo agrupado 2x2 y llega a 56 fps: sobra para 15.
+ *
+ * Solo para sensores cuyos modos se conocen; con otro se deja elegir a libcamera.
+ */
+function argumentosDeModoVideo(sensor) {
+  return /^imx708/.test(String(sensor || '')) ? ['--mode', '2304:1296:10:P'] : [];
+}
+
+/**
  * Traduce el encuadre y los ajustes de imagen del dashboard a banderas de
  * rpicam-still.
  *
@@ -305,6 +321,7 @@ class Camara {
     if (perfil) args.push('--tuning-file', perfil);
     args.push(...argumentosDeAjuste(opciones));
     args.push(...this._argumentosDeEnfoque(opciones.ajustes || {}, { video: true }));
+    args.push(...argumentosDeModoVideo(this._sensor));
     return args;
   }
 
@@ -582,4 +599,4 @@ class Camara {
   }
 }
 
-module.exports = { Camara, argumentosDeAjuste };
+module.exports = { Camara, argumentosDeAjuste, argumentosDeModoVideo };

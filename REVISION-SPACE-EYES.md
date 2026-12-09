@@ -70,8 +70,25 @@ datos, API, pruebas y trampas) y después el manual de usuario.
 - **Paso de la flota de g500 a su Space Eye** (etapa 5): solo el plan,
   `space-eye/docs/ETAPA5_MIGRACION_G500.md`; nada se ha ejecutado.
 
-Sin las banderas (`LICENCIA_DEL_PADRE`, `--con-eyes`) todo se comporta como en
-`main`.
+- **Edición «solo Space Eyes»** (24-nov-2026): para la empresa que contrata
+  solo las cámaras. Es la MISMA aplicación recortada, no otra: menú, portada y
+  rutas se reducen a Space Eyes + Administración (`apps/web/lib/edicion.ts`,
+  `EdicionContext`, `Sidebar`, `AuthGate`, layout del shell). Decide la
+  licencia (`edicion: "eyes"`, `firmar-licencia.mjs --edicion eyes`) y, si
+  no dice nada, `SPACE_OS_EDICION=eyes` en `app.env`, que pone el alta con
+  `--solo-eyes` (`instalar-hijo.sh`, `provision-instancia.sh`, panel de altas:
+  «Solo Space Eyes»). Toca R2 (licencia) y R7 (alta). **No es un candado**:
+  las API de los demás módulos siguen respondiendo a quien tenga permiso (sin
+  datos que leer en esa instancia); si se quiere cerrarlas, es una decisión
+  tuya. Pruebas: `lib/edicion.test.ts`, `licencia.test.ts`, `modulo.test.ts`,
+  `solicitudes.test.ts`, y escenarios nuevos en `pruebas-instalar-hijo.sh`
+  (64/0) y `pruebas-provision.sh` (135/0), con mutante que muerde. Ensayado
+  en local sobre una base nueva (109 migraciones): la Dueña entra, cambia la
+  contraseña temporal y aterriza en Space Eyes; `/inicio` y `/propuestas` la
+  desvían al módulo.
+
+Sin las banderas (`LICENCIA_DEL_PADRE`, `--con-eyes`, `--solo-eyes`) todo se
+comporta como en `main`.
 
 ## 4. Cómo correr las pruebas
 

@@ -18,6 +18,8 @@ import { Campo, useObligatorios } from '@/components/demo/ui/Campo'
 import { Tabs, TabPanel } from '@/components/demo/ui/Tabs'
 import { ROLES, rolLabel } from '@/components/demo/shell/nav'
 import { useSesionCtx } from '@/components/demo/shell/SesionContext'
+import { useEdicion } from '@/components/demo/shell/EdicionContext'
+import { areasEnEdicion, modulosDePermiso, muestraEnEdicion, nombreDeModuloEnEdicion } from '@/lib/edicion'
 import {
   CAPACIDADES,
   CAP_CORTA,
@@ -66,6 +68,9 @@ export default function AdministracionPage() {
     setTimeout(() => setToast(null), 3000)
   }
   const t = useTexto()
+  // Solo Space Eyes (`lib/edicion.ts`): sin la configuracion del negocio ni los CRMs.
+  const edicion = useEdicion()
+  const conConfig = muestraEnEdicion(edicion, 'config-negocio')
   return (
     <div className="w-full space-y-4">
       <div>
@@ -78,19 +83,19 @@ export default function AdministracionPage() {
         tabs={[
           { value: 'usuarios', label: t('admin.tab.usuarios') },
           { value: 'roles', label: t('admin.tab.roles') },
-          { value: 'config', label: t('admin.tab.config') },
+          ...(conConfig ? [{ value: 'config', label: t('admin.tab.config') }] : []),
         ]}
       >
         <TabPanel value="usuarios" className="pt-4"><Usuarios onToast={notify} /></TabPanel>
         <TabPanel value="roles" className="pt-4"><div className="space-y-4"><ControlCambiosPanel onToast={notify} /><MatrizRoles /></div></TabPanel>
-        <TabPanel value="config" className="pt-4"><Configuracion onToast={notify} /></TabPanel>
+        {conConfig && <TabPanel value="config" className="pt-4"><Configuracion onToast={notify} /></TabPanel>}
       </Tabs>
 
       {/* Organizaciones (CRMs) — solo super-admin de plataforma. Va AL FINAL y
           no encabezando la página: a la Dueña le sale en su rama «sin
           permiso», y lo primero que veía quien administra su negocio era lo
           que NO puede hacer. Para el super-admin funciona igual, más abajo. */}
-      <OrganizacionesPanel />
+      {muestraEnEdicion(edicion, 'organizaciones') && <OrganizacionesPanel />}
       {toast && (
         <div className="fixed bottom-5 left-1/2 z-[60] -translate-x-1/2 rounded-md border border-border bg-ink px-4 py-2.5 text-[13px] text-white">
           <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-success" /> {toast}</span>
@@ -821,7 +826,7 @@ function etiquetaArea(clave: string, label: string, idioma: Idioma, t: (k: Clave
 
 function AreasDelModulo({ modulo }: { modulo: string }) {
   const { t, idioma } = useIdioma()
-  const areas = areasDeModulo(modulo).filter((a) => a.clave !== modulo)
+  const areas = areasEnEdicion(useEdicion(), areasDeModulo(modulo).filter((a) => a.clave !== modulo))
   if (areas.length === 0) return null
   return (
     <div className="mt-0.5 text-[11px] leading-relaxed text-muted">
@@ -843,6 +848,7 @@ function AreasDelModulo({ modulo }: { modulo: string }) {
 function MatrizRoles() {
   const [data, setData] = useState<PermisosMatriz | null | undefined>(undefined)
   const { t, idioma } = useIdioma()
+  const edicion = useEdicion()
   useEffect(() => { getPermisosMatrizApi().then(setData) }, [])
   // PERMISOS-EDITABLES (11/11): solo el Dueño edita, con su contraseña. El
   // servidor lo decide (`permisos-edicion.ts`); aquí solo se ofrece el botón.
@@ -905,10 +911,10 @@ function MatrizRoles() {
                 </tr>
               </thead>
               <tbody>
-                {data.modulos.map((mod) => (
+                {modulosDePermiso(edicion, data.modulos).map((mod) => (
                   <tr key={mod.key} className="border-b border-border last:border-0">
                     <td className="sticky left-0 z-10 max-w-[7.5rem] bg-surface px-2 py-2.5 align-top shadow-[4px_0_6px_-4px_rgba(0,0,0,.25)] sm:max-w-none sm:px-4 sm:shadow-none">
-                      <div className="font-medium text-ink">{etiquetaModulo(mod.key, mod.label, idioma, t)}</div>
+                      <div className="font-medium text-ink">{nombreDeModuloEnEdicion(edicion, mod.key) ?? etiquetaModulo(mod.key, mod.label, idioma, t)}</div>
                       {/* ADR 0010: qué áreas del producto abre esta casilla. La
                           matriz mostraba 8 módulos y parecía completa, pero
                           marcar `comercial` concede además Clientes, Propuestas
@@ -918,7 +924,7 @@ function MatrizRoles() {
                     {data.roles.map((r) => {
                       const caps = CAPACIDADES.filter((c) => tiene(mod.key, r.rol, c))
                       if (editando && r.rol !== 'DUENO') {
-                        const modulo = etiquetaModulo(mod.key, mod.label, idioma, t)
+                        const modulo = nombreDeModuloEnEdicion(edicion, mod.key) ?? etiquetaModulo(mod.key, mod.label, idioma, t)
                         const rolTxt = idioma === 'es' ? r.label : rolLabel(r.rol as RolDemo, idioma)
                         return (
                           <td key={r.rol} className="px-3 py-2.5 text-center">

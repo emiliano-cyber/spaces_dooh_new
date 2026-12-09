@@ -139,7 +139,9 @@ export async function campanasDelEquipo(deviceId: number) {
        FROM campaigns c JOIN campaign_devices cd ON cd.campaign_id = c.id
       WHERE cd.device_id = ? AND c.active = TRUE AND c.creative_path IS NOT NULL
         AND ? BETWEEN c.start_date AND c.end_date
-      ORDER BY c.id
+      -- Las vendidas primero: si el equipo tiene mas de 50, las automaticas
+      -- (037, una por creativo detectado) son las que se quedan fuera.
+      ORDER BY (c.origen <=> 'auto'), c.id
       LIMIT 50`,
     // El dia es el del SITIO, no el del servidor: en UTC, «hoy» cambia a las
     // 18:00 de Mexico y la prueba de la tarde contaba como la de manana.

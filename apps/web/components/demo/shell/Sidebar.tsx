@@ -12,6 +12,8 @@ import { useIdioma } from '@/lib/i18n/contexto'
 import { DICCIONARIOS as DIC, type ClaveTexto } from '@/lib/i18n/diccionario'
 import { useSesionCtx } from './SesionContext'
 import { NAV, GRUPOS, claveDeTexto, hrefActivo, rutasDe } from './nav'
+import { useEdicion } from './EdicionContext'
+import { navDeEdicion } from '@/lib/edicion'
 import { useMenuMovil } from './MenuMovilContext'
 import { conFunciones, useFunciones } from './FuncionesContext'
 import { TONO } from '@/components/demo/admin/Chip'
@@ -78,9 +80,12 @@ function SidebarContent({
   const rol = sesion?.usuario.rol ?? 'DUENO'
 
   // Cliente externo: no ve módulos internos, sólo su portal.
-  // Y sin lo que la instancia no encendió (Vallas, 26/11: `VALLAS=1`).
+  // Y sin lo que la instancia no encendió (Vallas, 26/11: `VALLAS=1`), y solo
+  // lo que existe en esta edicion: en una instancia de solo Space Eyes el menu
+  // es el de Space Eyes mas Administracion (`lib/edicion.ts`).
   const funciones = useFunciones()
-  const items = conFunciones(NAV.filter((n) => n.roles.includes(rol)), funciones)
+  const edicion = useEdicion()
+  const items = conFunciones(navDeEdicion(edicion, NAV).filter((n) => n.roles.includes(rol)), funciones)
 
   // El menú va por fases del proceso (ver `nav.ts`). Se arma aquí y no en el
   // arreglo para que un grupo SIN ítems visibles no deje su título colgando:

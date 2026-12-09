@@ -211,8 +211,16 @@ describe('con_eyes: el hijo con Space Eyes dentro', () => {
     expect(argumentosDeAlta({ ...base, con_eyes: 'no' }, ejecutor).argumentos).not.toContain('--con-eyes')
   })
 
+  it('con "solo": --solo-eyes (y no --con-eyes, que ya va implicito), y 2 GB', () => {
+    const r = argumentosDeAlta({ ...base, con_eyes: 'solo' }, ejecutor)
+    expect(r.argumentos.slice(-2)).toEqual(['--solo-eyes', '--confirmar'])
+    expect(r.argumentos).not.toContain('--con-eyes')
+    expect(r.entorno.DO_TAMANO).toBe('s-1vcpu-2gb')
+    expect(validarSolicitud({ ...base, con_eyes: 'solo' }).ok).toBe(true)
+  })
+
   it('cualquier otro valor se rechaza: un formulario raro no decide una factura', () => {
-    for (const v of ['true', '1', 'SI', '--con-eyes', 'si; rm -rf /']) {
+    for (const v of ['true', '1', 'SI', 'SOLO', '--con-eyes', 'si; rm -rf /']) {
       expect(validarSolicitud({ ...base, con_eyes: v }).ok).toBe(false)
     }
   })

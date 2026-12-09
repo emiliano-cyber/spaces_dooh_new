@@ -30,8 +30,15 @@ export const CAMPOS = ['instancia', 'dominio', 'email']
  */
 export const CAMPOS_OPCIONALES = ['con_eyes']
 
-/** ¿Esta solicitud pide Space Eyes? */
-export const conEyes = (solicitud) => solicitud?.con_eyes === 'si'
+/** ¿Esta solicitud pide Space Eyes (con SPACE OS o solo)? */
+export const conEyes = (solicitud) => solicitud?.con_eyes === 'si' || solicitud?.con_eyes === 'solo'
+
+/**
+ * ¿Pide SOLO Space Eyes? `con_eyes` = 'solo' (24-nov-2026): la empresa que
+ * contrato solo las camaras. Todo lo de 'si' (DNS eyes., 2 GB) y ademas la
+ * aplicacion recortada al modulo: `--solo-eyes` en el alta.
+ */
+export const soloEyes = (solicitud) => solicitud?.con_eyes === 'solo'
 
 // Nombre de instancia: minusculas, digitos y guion interior. Empieza y acaba en
 // alfanumerico -- si empezara por guion, el guion se leeria como bandera.
@@ -117,8 +124,8 @@ export function validarSolicitud(datos) {
   if (!RE_EMAIL.test(d.email)) {
     errores.push('email: no parece un correo')
   }
-  if (d.con_eyes !== undefined && d.con_eyes !== null && d.con_eyes !== 'si' && d.con_eyes !== 'no') {
-    errores.push('con_eyes: solo "si" o "no"')
+  if (d.con_eyes !== undefined && d.con_eyes !== null && !['si', 'solo', 'no'].includes(d.con_eyes)) {
+    errores.push('con_eyes: solo "si", "solo" o "no"')
   }
 
   return errores.length ? { ok: false, errores } : { ok: true, errores: [] }
@@ -147,7 +154,7 @@ export function argumentosDeAlta(solicitud, entornoEjecutor = {}) {
       solicitud.dominio,
       '--instancia',
       solicitud.instancia,
-      ...(conEyes(solicitud) ? ['--con-eyes'] : []),
+      ...(soloEyes(solicitud) ? ['--solo-eyes'] : conEyes(solicitud) ? ['--con-eyes'] : []),
       '--confirmar',
     ],
     entorno: {
