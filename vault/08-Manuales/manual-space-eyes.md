@@ -331,6 +331,38 @@ que hacer nada.
 - En **15 minutos o menos** la empresa ve Space Eyes (o vuelve a ver la
   demostración, si se desactivó). **Desactivar no borra** equipos ni fotos.
 
+## 8. Empresas que solo contratan Space Eyes *(24-nov-2026)*
+
+Hay clientes que quieren las cámaras y nada más. Para ellos SPACE OS se
+instala en su **edición «solo Space Eyes»**: es la misma aplicación y el
+mismo diseño que Space Eyes tiene dentro de SPACE OS, pero recortada.
+
+**Lo que ve la empresa:**
+
+- En el menú, solo **Equipos, Galería, Campañas, Fallas y Ajustes** de Space
+  Eyes, y **Administración** para dar de alta a su gente.
+- Al entrar llega directo a **Equipos**. Si alguien abre una dirección de
+  otro módulo (por ejemplo, un enlace viejo a Propuestas), lo regresa a
+  Space Eyes.
+- La primera vez, como en cualquier instancia, se le pide cambiar la
+  contraseña temporal.
+
+**Para quien administra la plataforma:**
+
+- **Alta:** en el panel de altas, en «Qué contrató», elige **«Solo Space
+  Eyes»**. Por línea de comandos es `--solo-eyes` en `instalar-hijo.sh` o
+  `provision-instancia.sh`. Necesita lo mismo que «Con Space Eyes»: servidor
+  de 2 GB. Los equipos entran por el mismo dominio de la instancia; no hace
+  falta otro registro DNS.
+- **Licencia:** fírmala con `--edicion eyes`. Space Eyes queda encendido
+  solo. Al renovarla, repite `--edicion eyes`.
+- **Si después compra SPACE OS completo:** fírmale una licencia sin
+  `--edicion`. Al siguiente ciclo de actualización ve todo el sistema, con
+  sus equipos y fotos intactos. No se migra nada.
+- A una empresa de esta edición **no se le puede desactivar Space Eyes**
+  con `modulo.mjs`: se quedaría con una pantalla vacía. Para darla de baja,
+  se deja vencer la licencia.
+
 ## Pendiente de escribir
 
 - Lo que cambie al pasar la flota de g500 a su Space Eye *(etapa 5)*.

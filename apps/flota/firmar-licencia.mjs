@@ -108,9 +108,13 @@ try {
   process.exit(64)
 }
 
+// `--edicion eyes`: la empresa que solo contrato Space Eyes. Sin la bandera,
+// SPACE OS completo. Igual que con --modulos, al renovar hay que repetirla.
+const edicion = argumento('edicion')
+
 if (!instancia || !dominio || !vence) {
   console.error('uso: firmar-licencia.mjs --instancia <n> --dominio <d> --vence <YYYY-MM-DD>')
-  console.error('     [--aviso-dias 30] [--gracia-dias 15] [--llave <ruta>] [--salida <dir>] [--modulos space-eyes|ninguno]')
+  console.error('     [--aviso-dias 30] [--gracia-dias 15] [--llave <ruta>] [--salida <dir>] [--modulos space-eyes|ninguno] [--edicion eyes]')
   process.exit(64)
 }
 
@@ -119,7 +123,7 @@ if (!instancia || !dominio || !vence) {
 let json
 try {
   json = construirLicencia({
-    instancia, dominio, vence, avisoDias, graciaDias, emitida: hoyUTC(), modulos,
+    instancia, dominio, vence, avisoDias, graciaDias, emitida: hoyUTC(), modulos, edicion,
   })
 } catch (error) {
   console.error(`firmar-licencia: ${error.message}`)

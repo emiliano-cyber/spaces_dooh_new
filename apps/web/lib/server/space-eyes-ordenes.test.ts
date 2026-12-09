@@ -286,3 +286,41 @@ describe('6 · abrir la vista con otro lente', () => {
     expect(registrarAccion).not.toHaveBeenCalled()
   })
 })
+
+//  6 · El espacio de las fotos (Space Eye 038). Mirar y descargar el respaldo
+//  es de quien entra al modulo; LIBERAR borra fotos para siempre y es del Dueno.
+describe('6 · liberar espacio de fotos es solo del Dueño', () => {
+  async function pedir(rol: string, metodo: string, ruta: string[]) {
+    exigir.mockResolvedValueOnce({ ok: true, usuario: { ...usuario, rol } })
+    const req = new Request(`http://127.0.0.1/spaces-dooh/api/space-eyes/se/${ruta.join('/')}/`, {
+      method: metodo,
+      headers: metodo === 'POST' ? { 'content-type': 'application/json' } : undefined,
+      body: metodo === 'POST' ? JSON.stringify({ confirmar: '2026-11' }) : undefined,
+    })
+    return (metodo === 'POST' ? POST : GET)(req, { params: { ruta } })
+  }
+  const liberar = ['almacenamiento', 'respaldos', '2026-11', 'liberar']
+
+  it('el ADMINISTRADOR no puede liberar: 403 y no llega a Space Eye', async () => {
+    const r = await pedir('ADMINISTRADOR', 'POST', liberar)
+    expect(r.status).toBe(403)
+    expect(reenviar).not.toHaveBeenCalled()
+  })
+
+  it('el Dueño sí, y queda en la bitácora', async () => {
+    const r = await pedir('DUENO', 'POST', liberar)
+    expect(r.status).toBe(200)
+    expect(reenviar).toHaveBeenCalledTimes(1)
+    expect(registrarAccion).toHaveBeenCalledWith(expect.anything(), 'Liberó espacio de fotos de Space Eyes', '2026-11')
+  })
+
+  it('mirar el espacio y bajar el ZIP lo puede quien entra al módulo', async () => {
+    expect((await pedir('OPERACIONES', 'GET', ['almacenamiento'])).status).toBe(200)
+    expect((await pedir('OPERACIONES', 'GET', ['almacenamiento', 'respaldos', '2026-11', 'zip'])).status).toBe(200)
+    expect(registrarAccion).not.toHaveBeenCalled()
+  })
+
+  it('un mes mal escrito no es una ruta de Space Eye', async () => {
+    expect((await pedir('DUENO', 'GET', ['almacenamiento', 'respaldos', '2026-1', 'zip'])).status).toBe(404)
+  })
+})

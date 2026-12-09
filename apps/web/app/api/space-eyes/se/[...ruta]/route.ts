@@ -43,6 +43,9 @@ const PERMITIDAS = [
   /^app\/version$/,
   // Codigos de vinculacion de equipos nuevos (Agregar dispositivo).
   /^vinculaciones(\/[A-Za-z0-9-]{8,9})?$/,
+  // El espacio de las fotos: resumen, el ZIP de un mes y liberar ese mes
+  // (Space Eye 038). Liberar BORRA fotos: solo el Duenio, abajo.
+  /^almacenamiento(\/respaldos\/\d{4}-\d{2}\/(zip|liberar))?$/,
 ]
 
 // ─── Las órdenes a un equipo (revisión del 06/10) ───────────────────────────
@@ -130,6 +133,8 @@ const ES_ENCUADRE_DE = /^devices\/(\d+)\//
 // enseñó. Quitar nunca da permiso, así que no importa que viajen en el cuerpo.
 const AVISOS = /^avisos$/
 
+const LIBERAR_ESPACIO = /^almacenamiento\/respaldos\/\d{4}-\d{2}\/liberar$/
+
 async function puerta(req: Request, ruta: string[]) {
   const lee = req.method === 'GET' || req.method === 'HEAD'
   const g = await exigir('inventario', lee ? 'ver' : 'crear')
@@ -156,6 +161,11 @@ async function puerta(req: Request, ruta: string[]) {
       },
       { status: 403 },
     )
+  }
+  // Liberar espacio borra fotos del servidor para siempre (ya respaldadas, pero
+  // borradas): lo decide el Duenio, por el mismo criterio que el encuadre.
+  if (!lee && LIBERAR_ESPACIO.test(camino) && !puedeFijar) {
+    return NextResponse.json({ error: 'Solo el Dueño puede liberar espacio de fotos.' }, { status: 403 })
   }
   const orden = req.method === 'POST' ? ES_ORDEN.exec(camino) : null
   let cuerpo: ArrayBuffer | undefined
@@ -211,6 +221,9 @@ async function puerta(req: Request, ruta: string[]) {
     // nada, y apuntarla como hecha sería mentir en la bitácora.
     if (orden && tipo && r.ok && ACCION_DE_ORDEN[tipo]) {
       await registrarAccion(g.usuario, ACCION_DE_ORDEN[tipo], `equipo ${orden[1]}`)
+    }
+    if (!lee && r.ok && LIBERAR_ESPACIO.test(camino)) {
+      await registrarAccion(g.usuario, 'Liberó espacio de fotos de Space Eyes', camino.split('/')[2] ?? '?')
     }
     if (llaveDeCorreo && r.ok) {
       await registrarAccion(g.usuario, 'Cambió la llave de correo de los avisos de Space Eyes', 'avisos')

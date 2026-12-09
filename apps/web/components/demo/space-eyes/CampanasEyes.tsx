@@ -629,7 +629,14 @@ function TarjetaCampana({ campana: c, onEditar }: { campana: CampanaSE; onEditar
         </div>
         <p className="mt-0.5 truncate text-[12px] text-muted">
           {c.advertiser || t('spaceeyes.campanas.sin-anunciante')}
-          {c.origen && <span className="text-accent">{t('spaceeyes.campanas.de-operaciones')}</span>}
+          {/* 'auto': la creo Space Eye para un anuncio que detecto la camara
+              (programatica), para tener su foto de cada dia. No viene de
+              Operaciones y aqui se puede renombrar y ponerle anunciante. */}
+          {c.origen === 'auto' ? (
+            <span className="text-accent">{t('spaceeyes.campanas.automatica')}</span>
+          ) : c.origen ? (
+            <span className="text-accent">{t('spaceeyes.campanas.de-operaciones')}</span>
+          ) : null}
         </p>
 
         <div className="mt-3 grid grid-cols-3 gap-2 text-[12px]">
@@ -672,7 +679,7 @@ function TarjetaCampana({ campana: c, onEditar }: { campana: CampanaSE; onEditar
           ) : (
             <span className="text-[12px] text-muted">{t('spaceeyes.campanas.verif.sin')}</span>
           )}
-          {c.origen ? (
+          {c.origen && c.origen !== 'auto' ? (
             <span
               className="text-[12px] text-muted"
               title={t('spaceeyes.campanas.operaciones.ayuda')}

@@ -147,9 +147,12 @@ describe('el italiano no lleva frases espanolas o inglesas de otra clave', () =>
     expect(italianoConFrasesDeOtraClave(dic)).toEqual([])
   })
 
+  // Recorre todo el diccionario contra todo el diccionario: ~3 s a solas, y con
+  // la suite entera en paralelo pasaba de los 5 s por omision (09/12, al sumar
+  // los textos de Almacenamiento de Space Eyes). No es un fallo: es carga.
   it('en el diccionario real, ninguna', () => {
     expect(italianoConFrasesDeOtraClave().map((h) => `${h.clave}: ${h.idioma} «${h.trozo}» (de ${h.de})`)).toEqual([])
-  })
+  }, 30_000)
 })
 
 const carpetas = (process.env.I18N_BARRIDO_IT ?? '').split(';').filter(Boolean)

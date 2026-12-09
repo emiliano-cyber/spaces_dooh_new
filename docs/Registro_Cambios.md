@@ -5,6 +5,15 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-09 · Space Eyes: almacenamiento, campañas automáticas y Raspberry de cabeza (v0.12.21)
+
+- **Lo que trae:** el paquete de Space Eyes que preparó Carlos (rama `paquete/space-eyes-9-dic`), integrado sobre la v0.12.20 con las vallas.
+- **Space Eyes → Almacenamiento:** cuánto ocupan las fotos y cuánto queda, con aviso al 80 % y al 90 %. Se baja un ZIP con las fotos de cada mes. **Liberar un mes borra sus fotos para siempre** y solo lo puede hacer el Dueño, con el mes ya cerrado y respaldado; queda en la bitácora.
+- **Campañas automáticas:** cada anuncio que la cámara detecta tiene su campaña, con su foto de cada día, y sale como «Automática».
+- **Raspberry montada de cabeza:** la foto y la vista en vivo se ven derechas, y el vivo muestra el cuadro completo (agente 0.7.14).
+- **Edición «solo Space Eyes»:** una instancia nueva se puede instalar recortada a las cámaras (`--solo-eyes`). Las que ya existen, incluida g500, no cambian.
+- **En g500 hay que actualizar Space Eye aparte** (migraciones 034 a 038), con las instrucciones de Carlos.
+
 ## 2026-12-08 · Vallas se ve para todos en la siguiente versión
 
 - **Lo que se pidió:** que el módulo de Vallas, que estaba escondido desde el 26/11, aparezca ya en la siguiente actualización.

@@ -42,6 +42,12 @@ export function licenciaConModulo(jsonVigente, { modulo, activar, hoy }) {
   // Quitar el ultimo deja `modulos: []`, ESCRITO: sin el campo la licencia no
   // decidiria y el modulo seguiria encendido por configuracion.
   const modulos = activar ? [...actuales, modulo] : actuales.filter((m) => m !== modulo)
+  // Una empresa de la edicion `eyes` no tiene otra cosa que Space Eyes: apagarlo
+  // la dejaria en una pantalla vacia. Para darla de baja se deja vencer la
+  // licencia; para pasarla a SPACE OS completo se firma una sin `edicion`.
+  if (v.edicion === 'eyes' && modulo === 'space-eyes' && !activar) {
+    throw new Error(`${v.instancia} es de la edicion solo Space Eyes: no se le puede apagar space-eyes (deja vencer la licencia, o firmale SPACE OS completo)`)
+  }
   return construirLicencia({
     instancia: v.instancia,
     dominio: v.dominio,
@@ -50,6 +56,8 @@ export function licenciaConModulo(jsonVigente, { modulo, activar, hoy }) {
     graciaDias: v.gracia_dias,
     emitida: hoy,
     modulos,
+    // Se conserva: renovar o tocar un modulo no puede cambiar de edicion.
+    edicion: v.edicion,
   })
 }
 

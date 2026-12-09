@@ -62,3 +62,19 @@ describe('modulosDe y la orden del panel', () => {
     expect(ordenPara('pixeled', 'space-eyes', false)).toBe('node apps/flota/modulo.mjs --instancia pixeled --desactivar space-eyes')
   })
 })
+
+describe('licenciaConModulo · edicion solo Space Eyes', () => {
+  const soloEyes = construirLicencia({
+    instancia: 'ojos', dominio: 'ojos.ejemplo.mx', vence: '2027-06-30', avisoDias: 30, graciaDias: 15, emitida: '2026-11-24', edicion: 'eyes',
+  })
+
+  it('tocar un modulo conserva la edicion', () => {
+    const nueva = JSON.parse(licenciaConModulo(soloEyes, { modulo: 'space-eyes', activar: true, hoy: '2026-12-01' }))
+    expect(nueva.edicion).toBe('eyes')
+    expect(nueva.modulos).toEqual(['space-eyes'])
+  })
+
+  it('apagarle space-eyes se rechaza: la dejaria sin nada', () => {
+    expect(() => licenciaConModulo(soloEyes, { modulo: 'space-eyes', activar: false, hoy: '2026-12-01' })).toThrow(/solo Space Eyes/)
+  })
+})

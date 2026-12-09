@@ -3,6 +3,7 @@ import { estadoDelModulo } from '@/lib/server/space-eye'
 import { DemoSpaceEyes } from '@/components/demo/space-eyes/DemoSpaceEyes'
 import { SinRespuesta } from '@/components/demo/space-eyes/SinRespuesta'
 import { SolicitudesActivacion } from '@/components/demo/space-eyes/SolicitudesActivacion'
+import { AvisoEspacio } from '@/components/demo/space-eyes/AvisoEspacio'
 
 // El estado se decide en CADA visita: activar el módulo o que su servidor vuelva
 // tiene que verse al recargar, sin esperar a un despliegue.
@@ -20,5 +21,7 @@ export default async function SpaceEyesLayout({ children }: { children: ReactNod
   const solicitudes = <SolicitudesActivacion />
   if (estado === 'no_contratado') return <>{solicitudes}<DemoSpaceEyes /></>
   if (estado === 'sin_respuesta') return <>{solicitudes}<SinRespuesta /></>
-  return <>{solicitudes}{children}</>
+  // Con el modulo vivo, arriba de todo el aviso de espacio de las fotos: solo
+  // se pinta cuando el almacenamiento se esta llenando (AvisoEspacio).
+  return <>{solicitudes}<AvisoEspacio />{children}</>
 }

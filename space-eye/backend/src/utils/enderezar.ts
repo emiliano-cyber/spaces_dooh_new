@@ -188,6 +188,77 @@ export async function enderezarPantalla(
   return { datos: salida, ancho: ANCHO_PANTALLA, alto };
 }
 
+/**
+ * La misma pantalla de frente, pero EN COLOR y al ancho que se pida: es la
+ * referencia de una campana automatica (services/campanasAutomaticas).
+ *
+ * No sustituye a `enderezarPantalla`, que tiene que seguir siendo un port
+ * exacto de los agentes (de ahi sale la huella). Esta solo produce una imagen
+ * para que el equipo la baje y la compare con ORB; el equipo la lleva a gris y
+ * a la forma de SU pantalla enderezada, asi que lo que importa es la geometria
+ * -mismas esquinas, mismo giro-, no el redondeo pixel a pixel.
+ *
+ * Devuelve un JPEG, o null si la foto no se lee o las esquinas no sirven.
+ */
+export async function enderezarPantallaColor(
+  jpeg: Buffer,
+  esquinas: Punto[],
+  grados = 0,
+  ancho = 640,
+): Promise<Buffer | null> {
+  if (!Array.isArray(esquinas) || esquinas.length !== 4) return null;
+
+  let crudo: { data: Buffer; info: sharp.OutputInfo };
+  try {
+    // Sin `.rotate()`, por lo mismo que arriba: el giro ya viene horneado.
+    crudo = await sharp(jpeg, { failOn: 'none' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  } catch {
+    return null;
+  }
+  const { width: w, height: h, channels } = crudo.info;
+  if (!w || !h || w < 8 || h < 8) return null;
+
+  const q = girarEsquinas(esquinas, grados).map(([x, y]): Punto => [x * w, y * h]);
+  const anchoReal = (largo(q[0], q[1]) + largo(q[3], q[2])) / 2;
+  const altoReal = (largo(q[0], q[3]) + largo(q[1], q[2])) / 2;
+  if (!(anchoReal > 1) || !(altoReal > 1)) return null;
+  const alto = Math.max(8, redondea((ancho * altoReal) / anchoReal));
+
+  const destino: Punto[] = [[0, 0], [ancho, 0], [ancho, alto], [0, alto]];
+  const t = transformacion(destino, q);
+  if (!t) return null;
+  const [a, b2, c, d, e, f, g2, h2] = t;
+
+  const px = crudo.data;
+  const salida = Buffer.alloc(ancho * alto * 3);
+  for (let y = 0; y < alto; y++) {
+    for (let x = 0; x < ancho; x++) {
+      const den = g2 * x + h2 * y + 1;
+      if (Math.abs(den) < 1e-12) continue;
+      const sx = (a * x + b2 * y + c) / den;
+      const sy = (d * x + e * y + f) / den;
+      if (sx < 0 || sy < 0 || sx > w - 1 || sy > h - 1) continue;
+      const x0 = Math.floor(sx);
+      const y0 = Math.floor(sy);
+      const x1 = Math.min(x0 + 1, w - 1);
+      const y1 = Math.min(y0 + 1, h - 1);
+      const fx = sx - x0;
+      const fy = sy - y0;
+      const o = (y * ancho + x) * 3;
+      for (let k = 0; k < 3; k++) {
+        const p00 = px[(y0 * w + x0) * channels + k];
+        const p01 = px[(y0 * w + x1) * channels + k];
+        const p10 = px[(y1 * w + x0) * channels + k];
+        const p11 = px[(y1 * w + x1) * channels + k];
+        const arriba = p00 + (p01 - p00) * fx;
+        const abajo = p10 + (p11 - p10) * fx;
+        salida[o + k] = Math.round(arriba + (abajo - arriba) * fy);
+      }
+    }
+  }
+  return sharp(salida, { raw: { width: ancho, height: alto, channels: 3 } }).jpeg({ quality: 85 }).toBuffer();
+}
+
 // --- ¿Esta pantalla esta apagada? ---------------------------------------------
 //
 // Los mismos numeros de apagada_rapida.py y ApagadaRapida.kt, medidos en campo:

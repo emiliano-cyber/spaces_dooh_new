@@ -1,5 +1,29 @@
 [
   {
+    "version": "v0.12.21",
+    "fecha": "2026-12-09",
+    "items": [
+      {
+        "tipo": "NUEVO",
+        "texto": "En Space Eyes → Almacenamiento ves cuánto espacio ocupan las fotos y cuánto queda, con aviso al llegar al 80 % y al 90 %. Puedes bajar en un ZIP las fotos de cada mes y, ya respaldado, el Dueño puede liberar ese mes para hacer espacio.",
+        "en": "In Space Eyes → Storage you see how much space the photos take and how much is left, with a warning at 80% and at 90%. You can download each month’s photos in a ZIP and, once backed up, the Owner can free that month to make room.",
+        "it": "In Space Eyes → Archiviazione vedi quanto spazio occupano le foto e quanto ne resta, con un avviso all’80 % e al 90 %. Puoi scaricare in uno ZIP le foto di ogni mese e, dopo il backup, il Titolare può liberare quel mese per fare spazio."
+      },
+      {
+        "tipo": "NUEVO",
+        "texto": "Cada anuncio que la cámara detecta tiene su propia campaña, con su foto de cada día. Esas campañas salen como «Automática».",
+        "en": "Every ad the camera detects gets its own campaign, with its photo for each day. Those campaigns are labeled «Automatic».",
+        "it": "Ogni annuncio che la telecamera rileva ha la sua campagna, con la foto di ogni giorno. Queste campagne compaiono come «Automatica»."
+      },
+      {
+        "tipo": "CORREGIDO",
+        "texto": "La foto y la vista en vivo de una Raspberry montada de cabeza se ven derechas, y la vista en vivo muestra el cuadro completo, igual que la foto.",
+        "en": "The photo and the live view of an upside-down Raspberry are shown upright, and the live view shows the full frame, just like the photo.",
+        "it": "La foto e la vista dal vivo di un Raspberry montato capovolto si vedono diritte, e la vista dal vivo mostra l’inquadratura completa, come la foto."
+      }
+    ]
+  },
+  {
     "version": "v0.12.20",
     "fecha": "2026-12-08",
     "items": [

@@ -8,10 +8,12 @@ import { MenuMovilProvider } from '@/components/demo/shell/MenuMovilContext'
 import { SondeoNotificaciones } from '@/components/demo/shell/SondeoNotificaciones'
 import { BandaLicencia } from '@/components/demo/shell/BandaLicencia'
 import { NovedadesDeVersion } from '@/components/demo/shell/NovedadesDeVersion'
+import { EdicionProvider } from '@/components/demo/shell/EdicionContext'
 import { avisoDeLicencia } from '@/lib/licencia'
 import { idiomaDeLaPeticion } from '@/lib/i18n/servidor'
 import { vallasActivas } from '@/lib/entorno'
 import { FuncionesProvider } from '@/components/demo/shell/FuncionesContext'
+import { edicionDeInstancia } from '@/lib/edicion'
 
 const RUTA_LICENCIA = process.env.LICENCIA_JSON ?? '/etc/space-os/licencia/licencia.json'
 
@@ -43,7 +45,7 @@ const RUTA_LICENCIA = process.env.LICENCIA_JSON ?? '/etc/space-os/licencia/licen
 //   · CUALQUIER OTRO codigo = el archivo esta ahi y no se pudo usar. Eso solo
 //     puede ser un error de INSTALACION (permisos, montaje, JSON roto), y un
 //     error de instalacion tiene que verse.
-async function leerAvisoDeLicencia() {
+async function leerLicencia(): Promise<{ crudo: string | null; aviso: ReturnType<typeof avisoDeLicencia> | null }> {
   let crudo: string
   try {
     crudo = await readFile(RUTA_LICENCIA, 'utf8')
@@ -58,10 +60,10 @@ async function leerAvisoDeLicencia() {
           '(una licencia es una afirmacion firmada y publica, no un secreto).',
       )
     }
-    return null
+    return { crudo: null, aviso: null }
   }
   try {
-    return avisoDeLicencia(JSON.parse(crudo), new Date())
+    return { crudo, aviso: avisoDeLicencia(JSON.parse(crudo), new Date()) }
   } catch (error) {
     // Hay archivo y se pudo leer, pero no se entiende. Mismo criterio: alguien
     // monto algo que no es una licencia, y callarse deja la banda muerta.
@@ -69,7 +71,7 @@ async function leerAvisoDeLicencia() {
       `[licencia] ${RUTA_LICENCIA} se leyo pero no se pudo interpretar (${error}). ` +
         'La banda de aviso de vencimiento no se va a pintar hasta que se arregle.',
     )
-    return null
+    return { crudo, aviso: null }
   }
 }
 
@@ -81,8 +83,13 @@ async function leerAvisoDeLicencia() {
 // propuesta las ve el cliente del cliente, y nuestras cuentas comerciales no
 // son asunto suyo.
 export default async function ShellLayout({ children }: { children: React.ReactNode }) {
-  const aviso = await leerAvisoDeLicencia()
+  const { crudo, aviso } = await leerLicencia()
+  // SPACE OS completo o solo Space Eyes (`lib/edicion.ts`). Se decide aqui, en
+  // el servidor y en cada visita: `process.env` en el middleware se hornea en
+  // el build, y la imagen es la misma para todas las instancias.
+  const edicion = edicionDeInstancia(crudo, process.env.SPACE_OS_EDICION)
   return (
+    <EdicionProvider edicion={edicion}>
     <SesionProvider>
       {/* Lo que la instancia enciende con su `.env` (Vallas, 26/11). */}
       <FuncionesProvider funciones={{ vallas: vallasActivas() }}>
@@ -111,5 +118,6 @@ export default async function ShellLayout({ children }: { children: React.ReactN
       </MenuMovilProvider>
       </FuncionesProvider>
     </SesionProvider>
+    </EdicionProvider>
   )
 }
