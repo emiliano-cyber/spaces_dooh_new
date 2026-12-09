@@ -8,6 +8,12 @@
         "texto": "Vallas ya está disponible: en Comercial → Vallas cada sitio tiene su plano, con cada valla en su lugar y su marca. En la propuesta se puede vender el sitio entero, un grupo o vallas sueltas, por mes o por catorcena, y el cliente ve el plano de sus vallas en la liga que le mandas.",
         "en": "Poster panels is now available: in Sales → Poster panels each site has its layout, with every panel in place and its brand. In a proposal you can sell the whole site, a group or single panels, by month or by two-week period, and the client sees the layout of their panels in the link you send.",
         "it": "I poster sono ora disponibili: in Vendite → Poster ogni sito ha la sua pianta, con ogni poster al suo posto e il suo marchio. Nella proposta si può vendere il sito intero, un gruppo o poster singoli, al mese o per periodo di due settimane, e il cliente vede la pianta dei suoi poster nel link che gli invii."
+      },
+      {
+        "tipo": "CORREGIDO",
+        "texto": "La aplicación se ve mucho mejor en el celular: casi nada se sale de lado, la mayoría de los botones tienen tamaño para el dedo, los campos ya no hacen zoom al tocarlos y las tablas anchas dejan fijo el nombre al desplazarlas. Con el celular en horizontal también. En la computadora todo se ve igual que antes.",
+        "en": "The app looks much better on phones: almost nothing spills off the side, most buttons are big enough for a finger, fields no longer zoom in when tapped, and wide tables keep the name fixed while you scroll. In landscape too. On a computer everything looks the same as before.",
+        "it": "L'app si vede molto meglio sul cellulare: quasi niente esce di lato, la maggior parte dei pulsanti ha la misura del dito, i campi non fanno più zoom quando li tocchi e le tabelle larghe tengono fisso il nome mentre scorri. Anche in orizzontale. Sul computer tutto si vede come prima."
       }
     ]
   },
