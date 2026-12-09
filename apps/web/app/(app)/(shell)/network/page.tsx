@@ -74,7 +74,7 @@ export default function NetworkPage() {
           contaban lo mismo dos veces; ahora las dos primeras se reparten el
           total (compartidos / sin compartir) y cada tarjeta tiene su icono. */}
       <CardColapsable id="network.indicadores" titulo={t('admin.network.indicadores')} contentClassName="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {!sitios ? (
           <>
             <KPICardSkeleton /><KPICardSkeleton /><KPICardSkeleton /><KPICardSkeleton />
@@ -309,7 +309,7 @@ function Chip({
       onClick={onClick}
       aria-pressed={activo}
       className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] transition-colors',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] transition-colors min-h-[44px] fino:min-h-0',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         activo
           ? 'border-accent bg-accent-soft font-medium text-ink'

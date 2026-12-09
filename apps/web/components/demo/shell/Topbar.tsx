@@ -37,20 +37,20 @@ export function Topbar() {
   }
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface px-4">
-      <div className="flex items-center gap-2 text-[13px] text-muted">
-        {/* Móvil (<md): abre/cierra el drawer del sidebar. */}
+    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:px-4">
+      <div className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
+        {/* Móvil y tableta (<lg): abre/cierra el drawer del sidebar. */}
         <button
           type="button"
           onClick={alternar}
           aria-label={abierto ? t('shell.topbar.cerrar-menu') : t('shell.topbar.abrir-menu')}
           aria-expanded={abierto}
-          className="inline-flex h-9 w-9 items-center justify-center rounded border border-border-strong bg-surface text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+          className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded border border-border-strong bg-surface text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent fino:h-9 fino:w-9 lg:hidden"
         >
           <Menu className="h-4 w-4" strokeWidth={1.75} />
         </button>
         {usuario ? (
-          <span>
+          <span className="hidden truncate sm:inline">
             {interpolarNodos(t('shell.topbar.vista-de'), {
               rol: <span className="font-medium text-ink">{rolLabel(usuario.rol, idioma)}</span>,
             })}
@@ -58,7 +58,7 @@ export function Topbar() {
         ) : null}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         {/* Candado de cambios sensibles (solo si el Dueño activó el control y a
             este rol le aplica; el Dueño no lo ve nunca). */}
         <DesbloqueoCambios />
@@ -69,7 +69,7 @@ export function Topbar() {
             <button
               type="button"
               aria-label={t('shell.topbar.notificaciones')}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded border border-border-strong bg-white text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="relative inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded border border-border-strong bg-white fino:h-9 fino:w-9 text-muted transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Bell className="h-4 w-4" strokeWidth={1.75} />
               {noLeidas > 0 && (
@@ -97,7 +97,7 @@ export function Topbar() {
                   <button
                     type="button"
                     onClick={() => { void archivarTodasNotificacionesApi() }}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-3 py-2 text-[11px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink fino:min-h-0 fino:px-2 fino:py-1"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> {t('shell.topbar.borrar-todas')}
                   </button>
@@ -126,12 +126,15 @@ export function Topbar() {
         {/* Menú de usuario */}
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
+            {/* En celular el nombre se oculta y queda solo el icono: sin
+                aria-label el lector anunciaría «botón» a secas (B71). */}
             <button
               type="button"
-              className="inline-flex h-9 items-center gap-2 rounded border border-border-strong bg-white px-3 text-[13px] font-medium text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              aria-label={usuario?.nombre ?? t('shell.topbar.cuenta')}
+              className="inline-flex h-[44px] shrink-0 items-center gap-2 rounded border border-border-strong bg-white px-3 text-[13px] fino:h-9 font-medium text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <UserCircle2 className="h-4 w-4 text-muted" strokeWidth={1.75} />
-              {usuario?.nombre ?? t('shell.topbar.cuenta')}
+              <span className="hidden max-w-[10rem] truncate sm:inline">{usuario?.nombre ?? t('shell.topbar.cuenta')}</span>
               <ChevronDown className="h-3.5 w-3.5 text-muted" />
             </button>
           </DropdownMenu.Trigger>

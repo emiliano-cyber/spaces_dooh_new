@@ -5,6 +5,13 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-08 · Vallas se ve para todos en la siguiente versión
+
+- **Lo que se pidió:** que el módulo de Vallas, que estaba escondido desde el 26/11, aparezca ya en la siguiente actualización.
+- **Al actualizar, aparece:** Vallas en el menú de Comercial, la página con el plano de cada sitio, «Dibujar plano» y la venta por valla (sitio entero, grupo o vallas sueltas, por mes o por catorcena) en la propuesta, y el plano de sus vallas en la liga que se le manda al cliente.
+- **No hace falta configurar nada** en la DEMO ni en g500: con solo instalar la versión ya se ve.
+- **Si una empresa no lo quiere,** se esconde poniendo `VALLAS=0` en la configuración de su servidor. Decisión de Emiliano.
+
 ## 2026-12-07 · Cambiar el creativo de una campaña a una hora (v0.12.19)
 
 - **Lo que se pidió:** poder dejar listo el cambio de creativo para mañana o para dentro de unas horas, sin tener que estar ahí a esa hora.

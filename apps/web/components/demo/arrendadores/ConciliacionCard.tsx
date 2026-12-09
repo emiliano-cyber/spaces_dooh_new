@@ -118,7 +118,7 @@ export function ConciliacionCard({
           <table className="w-full text-left text-[13px]">
             <thead>
               <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
-                <th className="px-4 py-2 font-medium">{t('arrendadores.cuadre.col.arrendador')}</th>
+                <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2 font-medium">{t('arrendadores.cuadre.col.arrendador')}</th>
                 <th className="px-4 py-2 text-right font-medium">{t('arrendadores.cuadre.col.vencido')}</th>
                 <th className="px-4 py-2 text-right font-medium">{t('arrendadores.cuadre.col.pendiente')}</th>
                 <th className="px-4 py-2 text-right font-medium">{t('arrendadores.cuadre.col.pagado')}</th>
@@ -136,10 +136,10 @@ export function ConciliacionCard({
                       className="cursor-pointer hover:bg-surface-2"
                       onClick={() => alternar(k)}
                     >
-                      <td className="px-4 py-2.5">
+                      <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5">
                         <button
                           type="button"
-                          className="flex items-center gap-1 text-left font-medium text-ink"
+                          className="flex min-h-[44px] items-center gap-1 text-left font-medium text-ink fino:min-h-0"
                           aria-expanded={abierto}
                         >
                           {abierto ? (

@@ -653,7 +653,8 @@ function Deslizador({
         step={rango.step}
         value={valor}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="mt-1 w-full accent-[var(--accent)]"
+        // Vista móvil (09/12): el deslizador medía 16 px de alto; 44 en táctil.
+        className="mt-1 h-[44px] w-full accent-[var(--accent)] fino:h-auto"
       />
     </label>
   )
@@ -671,7 +672,9 @@ function Interruptor({
   fuerte?: boolean
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-3">
+    // Vista móvil (09/12): la casilla con su etiqueta medía 20 px; la etiqueta
+    // entera es el blanco del dedo y mide 44 en táctil.
+    <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 fino:min-h-0">
       <span className={cn('text-ink', fuerte && 'font-medium')}>{etiqueta}</span>
       <input
         type="checkbox"
@@ -701,9 +704,10 @@ function Segmentado<T extends string>({
           role="radio"
           aria-checked={valor === v}
           onClick={() => onChange(v)}
+          // Vista móvil (09/12): segmentado a 44 px en táctil (medía 27).
           className={cn(
-            'flex-1 rounded px-2 py-1.5 transition-colors duration-150',
-            valor === v ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
+            'min-h-[44px] flex-1 rounded px-2 py-1.5 transition-colors duration-150 fino:min-h-0',
+            valor === v ? 'bg-surface-2 font-medium text-ink' : 'bg-transparent text-muted hover:text-ink',
           )}
         >
           {texto}

@@ -762,21 +762,25 @@ function Miniatura({
           aria-label={t(elegida ? 'spaceeyes.galeria.elegida' : 'spaceeyes.galeria.elegir')}
           aria-pressed={elegida}
           className={cn(
-            'absolute bottom-2 left-2 flex h-8 w-8 items-center justify-center rounded border',
+            'absolute bottom-2 left-2 flex h-[44px] w-[44px] items-center justify-center rounded border',
             elegida
               ? 'border-accent bg-accent text-white'
               : 'border-border-strong bg-surface/90 text-muted hover:text-ink',
+            'fino:h-8 fino:w-8',
           )}
         >
           {elegida ? <CheckSquare className="h-4 w-4" /> : <Square className="h-4 w-4" />}
         </button>
+        {/* Vista móvil (09/12): los tres botones de la foto median 28 px. En
+            táctil miden 44 y el de descargar se aparta a right-14 (8 + 44 + 4)
+            para no encimarse con el de eliminar; con ratón vuelven a 32. */}
         <button
           type="button"
           onClick={descargar}
           disabled={bajando}
           title={t('spaceeyes.galeria.descargar-esta')}
           aria-label={t('spaceeyes.galeria.descargar-esta')}
-          className="absolute right-11 top-2 flex h-8 w-8 items-center justify-center rounded border border-border-strong bg-surface text-ink transition-opacity hover:bg-surface-2 disabled:opacity-60 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+          className="absolute right-14 top-2 flex h-[44px] w-[44px] items-center justify-center rounded border border-border-strong bg-surface text-ink transition-opacity hover:bg-surface-2 disabled:opacity-60 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 fino:right-11 fino:h-8 fino:w-8"
         >
           {bajando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
         </button>
@@ -785,7 +789,7 @@ function Miniatura({
           onClick={onBorrar}
           title={t('spaceeyes.galeria.eliminar')}
           aria-label={t('spaceeyes.galeria.eliminar')}
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded border border-error bg-surface text-error transition-opacity hover:bg-error-soft focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+          className="absolute right-2 top-2 flex h-[44px] w-[44px] items-center justify-center rounded border border-error bg-surface text-error transition-opacity hover:bg-error-soft focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 fino:h-8 fino:w-8"
         >
           <Trash2 className="h-4 w-4" />
         </button>

@@ -73,7 +73,8 @@ export function Historial({ id }: { id: number }) {
         type="button"
         onClick={() => setAbierto((v) => !v)}
         aria-expanded={abierto}
-        className="flex w-full items-center gap-2 p-3 text-left"
+        // Vista móvil (09/12): el desplegable medía 35 px; 44 en táctil.
+        className="flex min-h-[44px] w-full items-center gap-2 border-0 bg-transparent p-3 text-left fino:min-h-0"
       >
         <span className="flex-1 text-[11px] uppercase tracking-wide text-muted">
           {t('spaceeyes.historial.titulo')}

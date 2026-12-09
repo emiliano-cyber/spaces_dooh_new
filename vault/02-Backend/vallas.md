@@ -1,9 +1,11 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-12-03
+actualizado: 2026-12-08
 tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
+  - apps/web/lib/entorno.ts
+  - infra/env/app.env.example
   - apps/web/components/vallas/Vallas.tsx
   - apps/web/components/demo/comercial/AltaSitioDialog.tsx
   - apps/web/lib/vallas/corte.ts
@@ -98,7 +100,20 @@ archivos:
 
 # Vallas (esqueleto, 19/11)
 
-> [!important] 26/11 · OCULTAS por omisión: se encienden con `VALLAS=1`
+> [!success] 08/12 · ENCENDIDAS por omisión: solo `VALLAS=0` las apaga
+> El dueño: «fusiona las vallas para que se muestre ya en la siguiente
+> actualización». `vallasActivas()` (`lib/entorno.ts`) pasó a **fail-open**,
+> como `recuperarActivo()`: ausente, vacío o `1` = encendidas; **solo `0`**
+> las oculta. Motivo de la polaridad: la DEMO y g500 se instalaron antes del
+> 26/11 y su `app.env` **no trae la línea**, así que con el criterio viejo se
+> habrían quedado sin vallas aunque actualizaran. `infra/env/app.env.example`
+> escribe ahora `VALLAS=1`. **Ojo:** una instancia instalada desde el ejemplo
+> entre el 26/11 y el 08/12 trae `VALLAS=0` escrito y sigue apagada hasta
+> quitar la línea. Lo de abajo (qué se oculta y qué no) sigue valiendo para
+> `VALLAS=0`. Pruebas: `vallas-ocultas.test.ts` (16) y la e2e del rechazo
+> (`vallas-venta.e2e.test.ts`) arranca ahora con `VALLAS=0`.
+
+> [!important] 26/11 · OCULTAS por omisión: se encendían con `VALLAS=1` (hasta el 08/12)
 > Pedido del dueño: «júntalos en main, pero estos planos que aún no tenemos
 > contemplados guárdalos de tal forma que aún no sea usable por los usuarios
 > actuales». El código está en `main` (con la venta por valla fase 1), pero sin

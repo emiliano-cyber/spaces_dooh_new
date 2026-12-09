@@ -19,7 +19,13 @@ import { useIdioma } from '@/lib/i18n/contexto'
 // ============================================================================
 
 const CAMPO =
-  'h-8 rounded border border-border-strong bg-surface px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent'
+  'h-[44px] rounded border border-border-strong bg-surface px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent fino:h-8'
+
+// Vista móvil (09/12): un <select> toma el ancho de su opción más larga, y con
+// nombres de equipo y de campaña largos medía 940 px y la página desbordaba
+// 623 px a 360. En táctil cada campo ocupa su renglón entero y no puede pasar
+// del ancho de la tarjeta; con ratón vuelve a su ancho natural con un tope.
+const ANCHO_CAMPO = 'w-full min-w-0 max-w-full fino:w-auto fino:max-w-xs'
 
 export function ReporteCampanasExcel({
   equipos,
@@ -87,16 +93,16 @@ export function ReporteCampanasExcel({
         </div>
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-0.5 text-[11px] text-muted">
+        <label className={`flex flex-col gap-0.5 text-[11px] text-muted ${ANCHO_CAMPO}`}>
           {t('spaceeyes.reporte.desde')}
           <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} className={CAMPO} />
         </label>
-        <label className="flex flex-col gap-0.5 text-[11px] text-muted">
+        <label className={`flex flex-col gap-0.5 text-[11px] text-muted ${ANCHO_CAMPO}`}>
           {t('spaceeyes.reporte.hasta')}
           <input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} className={CAMPO} />
         </label>
         {equipos && equipos.length > 0 && (
-          <select aria-label={t('spaceeyes.reporte.col.equipo')} value={equipo} onChange={(e) => setEquipo(e.target.value)} className={CAMPO}>
+          <select aria-label={t('spaceeyes.reporte.col.equipo')} value={equipo} onChange={(e) => setEquipo(e.target.value)} className={`${CAMPO} ${ANCHO_CAMPO}`}>
             <option value="">{t('spaceeyes.reporte.equipo.todos')}</option>
             {equipos.map((d) => (
               <option key={d.id} value={d.id}>
@@ -106,7 +112,7 @@ export function ReporteCampanasExcel({
           </select>
         )}
         {campanas && campanas.length > 0 && (
-          <select aria-label={t('spaceeyes.reporte.col.campana')} value={campana} onChange={(e) => setCampana(e.target.value)} className={CAMPO}>
+          <select aria-label={t('spaceeyes.reporte.col.campana')} value={campana} onChange={(e) => setCampana(e.target.value)} className={`${CAMPO} ${ANCHO_CAMPO}`}>
             <option value="">{t('spaceeyes.reporte.campana.todas')}</option>
             {campanas.map((c) => (
               <option key={c.id} value={c.id}>

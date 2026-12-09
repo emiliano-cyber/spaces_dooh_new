@@ -70,7 +70,7 @@ export function Paginacion({
   // pagina es ruido, y encima sugiere que hay más datos de los que hay.
   if (paginas <= 1) return null
   const btn =
-    'inline-flex h-8 items-center gap-1 rounded border border-border-strong bg-surface px-2.5 text-[12px] text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40'
+    'inline-flex h-[44px] items-center gap-1 rounded border border-border-strong bg-surface px-2.5 text-[12px] text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 fino:h-8'
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5">
       <span className="text-[12px] text-muted">

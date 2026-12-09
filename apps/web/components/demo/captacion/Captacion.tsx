@@ -215,7 +215,7 @@ function FormularioProspecto({
               type="button"
               disabled={editando}
               onClick={() => set({ tipo: x, datos: {} })}
-              className={`rounded border px-3 py-1.5 text-sm ${
+              className={`min-h-[44px] rounded border px-3 py-1.5 text-sm fino:min-h-0 ${
                 valor.tipo === x ? 'border-accent bg-accent-soft text-ink' : 'border-border-strong text-muted'
               } disabled:opacity-60`}
             >
@@ -283,7 +283,7 @@ function FormularioProspecto({
       </div>
 
       <Campo label={t('clientes.captacion.form.notas')}>
-        <textarea className={`${inputCls} h-20 py-2`} maxLength={2000} value={String(valor.datos.notas ?? '')}
+        <textarea className={`${inputCls.replace('h-9 ', '')} min-h-[5rem] py-2`} maxLength={2000} value={String(valor.datos.notas ?? '')}
           onChange={(e) => setDato('notas', e.target.value)} />
       </Campo>
 
@@ -703,7 +703,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
         <div className="flex flex-wrap gap-1.5" role="tablist">
           {VISTAS.map((v) => (
             <button key={v.clave} role="tab" aria-selected={vista === v.clave} type="button" onClick={() => { setVista(v.clave); setNumPagina(1) }}
-              className={`rounded-full border px-3 py-1 text-[12px] transition-colors ${vista === v.clave ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-transparent text-muted hover:text-ink'}`}>
+              className={`min-h-[44px] rounded-full border px-3 py-1 text-[12px] transition-colors fino:min-h-0 ${vista === v.clave ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-transparent text-muted hover:text-ink'}`}>
               {t(v.label)} <span className="demo-num text-muted">{cuenta(v.clave)}</span>
             </button>
           ))}
@@ -735,7 +735,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
         <table className="w-full text-[13px]">
           <thead>
             <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted">
-              <th className="px-4 py-2.5 font-medium">{t('clientes.captacion.col.nombre')}</th>
+              <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5 font-medium">{t('clientes.captacion.col.nombre')}</th>
               <th className="px-4 py-2.5 font-medium">{t('clientes.captacion.col.tipo')}</th>
               <th className="px-4 py-2.5 font-medium">{t('clientes.captacion.col.etapa')}</th>
               <th className="px-4 py-2.5 font-medium">{t('clientes.captacion.col.siguiente')}</th>
@@ -755,7 +755,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
               ))
             )}
             {pagina && visibles.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-muted"><div className="sticky left-3 max-w-[calc(100vw-5rem)] sm:static sm:max-w-none">
                 {vista === 'curso'
                   ? t('clientes.captacion.vacia.curso')
                   : vista === 'revision'
@@ -763,7 +763,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
                     : vista === 'cerrados'
                       ? t('clientes.captacion.vacia.cerrados')
                       : t('clientes.captacion.vacia.todos')}
-              </td></tr>
+              </div></td></tr>
             )}
             {visibles.map((p) => {
               const vencido = p.siguientePasoFecha && p.siguientePasoFecha < hoy && !etapaCerrada(p.etapa)
@@ -774,10 +774,10 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
                 : 0
               return (
                 <tr key={p.id} className="cursor-pointer border-b border-border last:border-0 hover:bg-surface-2" onClick={() => void abrir(p.id)}>
-                  <td className="px-4 py-2.5 font-medium text-ink">{p.nombre}</td>
+                  <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5 font-medium text-ink">{p.nombre}</td>
                   <td className="px-4 py-2.5 text-muted">{t(CLAVE_TIPO_PROSPECTO[p.tipo])}</td>
                   <td className="px-4 py-2.5"><Etiqueta etapa={p.etapa} /></td>
-                  <td className="px-4 py-2.5 text-ink">
+                  <td className="min-w-[14rem] px-4 py-2.5 text-ink">
                     {p.siguientePaso ?? '—'}
                     {p.siguientePasoFecha && (
                       <span className="demo-num ml-1.5 inline-flex items-center gap-0.5 text-[12px] text-muted"><Clock className="h-3 w-3" />{formatFecha(p.siguientePasoFecha, idioma)}</span>

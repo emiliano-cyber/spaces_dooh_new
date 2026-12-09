@@ -25,6 +25,13 @@ const config: Config = {
   },
   theme: {
     extend: {
+      // Vista móvil (09/12): `fino:` = hay ratón. Los controles miden 44 px
+      // por omisión (blanco del dedo) y SOLO con puntero fino vuelven a su
+      // tamaño de escritorio. Con `sm:` (ancho) un celular en horizontal,
+      // que pasa de 640 px, volvía a los botones de 28 px.
+      screens: {
+        fino: { raw: '(hover: hover) and (pointer: fine)' },
+      },
       colors: {
         bg: 'var(--bg)',
         surface: 'var(--surface)',

@@ -850,7 +850,7 @@ function TarjetaVerificar({ vallas }: { vallas: Valla[] }) {
           <legend className="text-[12px] font-medium text-ink">{t('vallas.verificar.vallas')}</legend>
           <div className="flex flex-wrap gap-3">
             {vallas.map((v) => (
-              <label key={v.id} className="inline-flex items-center gap-1.5 text-[13px] text-ink">
+              <label key={v.id} className="inline-flex items-center gap-1.5 text-[13px] text-ink min-h-[44px] fino:min-h-0">
                 <input
                   type="checkbox"
                   checked={elegidas.includes(v.id)}

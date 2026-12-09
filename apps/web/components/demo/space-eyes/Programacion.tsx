@@ -652,9 +652,10 @@ function FormularioProgramacion({
                   key={clave}
                   type="button"
                   onClick={() => cambiar({ destino: clave, device_id: null, campaign_id: null })}
+                  // Vista móvil (09/12): segmentado a 44 px en táctil (medía 27).
                   className={cn(
-                    'rounded px-3 py-1.5 transition-colors duration-150',
-                    f.destino === clave ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
+                    'min-h-[44px] rounded px-3 py-1.5 transition-colors duration-150 fino:min-h-0',
+                    f.destino === clave ? 'bg-surface-2 font-medium text-ink' : 'bg-transparent text-muted hover:text-ink',
                   )}
                 >
                   {t(texto)}

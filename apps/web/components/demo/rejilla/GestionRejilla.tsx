@@ -196,7 +196,7 @@ export function GestionRejilla() {
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className={CABECERA}>
-              <th className={TH}>{t('catalogos.comun.nombre')}<Asterisco /></th>
+              <th className={cn(TH, 'sticky left-0 z-[1] bg-surface sm:static')}>{t('catalogos.comun.nombre')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.desde')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.hasta')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.rejilla.col.orden')}</th>
@@ -208,13 +208,15 @@ export function GestionRejilla() {
             {franjas.length === 0 && (
               <tr>
                 <td colSpan={6} className={`${CELDA} text-muted`}>
-                  {t('catalogos.rejilla.franjas.vacio')}
+                  <div className="sticky left-3 max-w-[calc(100vw-5rem)] sm:static sm:max-w-none">
+                    {t('catalogos.rejilla.franjas.vacio')}
+                  </div>
                 </td>
               </tr>
             )}
             {franjas.map((f) => (
               <tr key={f.id} className={f.activo ? '' : 'text-muted line-through'}>
-                <td className={cn(CELDA, f.activo && 'text-ink')}>{f.nombre}</td>
+                <td className={cn(CELDA, 'sticky left-0 z-[1] bg-surface sm:static', f.activo && 'text-ink')}>{f.nombre}</td>
                 <td className={cn(CELDA, 'demo-num')}>{f.horaInicio}</td>
                 <td className={cn(CELDA, 'demo-num')}>{f.horaFin}</td>
                 <td className={cn(CELDA, 'demo-num')}>{f.orden}</td>
@@ -234,66 +236,71 @@ export function GestionRejilla() {
                       variant="ghost"
                       className="text-error hover:text-error"
                       title={t('catalogos.rejilla.dar-de-baja.title')}
+                      aria-label={t('catalogos.comun.dar-de-baja')}
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> {t('catalogos.comun.dar-de-baja')}
+                      <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{t('catalogos.comun.dar-de-baja')}</span>
                     </Button>
                   )}
                 </td>
               </tr>
             ))}
-            {/* La fila de ALTA, con fondo propio: no es una franja más del
-                catálogo y se leía como si lo fuera. */}
-            <tr className="bg-surface-2">
-              <td className={CELDA} data-falta={obF.falta('nombre') || undefined}>
-                <input
-                  aria-label={t('catalogos.rejilla.franja.nombre.aria')}
-                  className={cn(CAMPO, 'w-full min-w-[8rem]')}
-                  placeholder={t('catalogos.rejilla.franja.nombre.placeholder')}
-                  value={nuevaF.nombre}
-                  onChange={(e) => setNuevaF({ ...nuevaF, nombre: e.target.value })}
-                />
-              </td>
-              <td className={CELDA} data-falta={obF.falta('horaInicio') || undefined}>
-                <input
-                  aria-label={t('catalogos.rejilla.franja.inicio.aria')}
-                  type="time"
-                  className={cn(CAMPO, 'demo-num')}
-                  value={nuevaF.horaInicio}
-                  onChange={(e) => setNuevaF({ ...nuevaF, horaInicio: e.target.value })}
-                />
-              </td>
-              <td className={CELDA} data-falta={obF.falta('horaFin') || undefined}>
-                <input
-                  aria-label={t('catalogos.rejilla.franja.fin.aria')}
-                  type="time"
-                  className={cn(CAMPO, 'demo-num')}
-                  value={nuevaF.horaFin}
-                  onChange={(e) => setNuevaF({ ...nuevaF, horaFin: e.target.value })}
-                />
-              </td>
-              <td className={CELDA}>
-                <input
-                  aria-label={t('catalogos.rejilla.col.orden')}
-                  type="number"
-                  className={cn(CAMPO, 'demo-num w-16')}
-                  value={nuevaF.orden}
-                  onChange={(e) => setNuevaF({ ...nuevaF, orden: Number(e.target.value) })}
-                />
-              </td>
-              <td className={CELDA} />
-              <td className={cn(CELDA, 'text-right')}>
-                <Button
-                  type="button"
-                  onClick={() => void anadirFranja()}
-                  size="sm"
-                  variant="success"
-                >
-                  <Plus className="h-3.5 w-3.5" /> {t('catalogos.comun.anadir')}
-                </Button>
-              </td>
-            </tr>
           </tbody>
         </table>
+        </div>
+        {/* Vista móvil (09/12): el alta iba como última fila de la tabla y en
+            un celular el botón «Añadir» quedaba fuera de la vista. Va debajo,
+            con la etiqueta de cada campo a la vista. */}
+        <div className="mt-3 grid grid-cols-2 gap-2 rounded-md bg-surface-2 p-3 sm:flex sm:flex-wrap sm:items-end">
+          <label className="flex min-w-0 flex-col gap-1" data-falta={obF.falta('nombre') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.comun.nombre')}<Asterisco /></span>
+            <input
+              aria-label={t('catalogos.rejilla.franja.nombre.aria')}
+              className={cn(CAMPO, 'w-full min-w-[8rem]')}
+              placeholder={t('catalogos.rejilla.franja.nombre.placeholder')}
+              value={nuevaF.nombre}
+              onChange={(e) => setNuevaF({ ...nuevaF, nombre: e.target.value })}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1" data-falta={obF.falta('horaInicio') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.comun.desde')}<Asterisco /></span>
+            <input
+              aria-label={t('catalogos.rejilla.franja.inicio.aria')}
+              type="time"
+              className={cn(CAMPO, 'demo-num')}
+              value={nuevaF.horaInicio}
+              onChange={(e) => setNuevaF({ ...nuevaF, horaInicio: e.target.value })}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1" data-falta={obF.falta('horaFin') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.comun.hasta')}<Asterisco /></span>
+            <input
+              aria-label={t('catalogos.rejilla.franja.fin.aria')}
+              type="time"
+              className={cn(CAMPO, 'demo-num')}
+              value={nuevaF.horaFin}
+              onChange={(e) => setNuevaF({ ...nuevaF, horaFin: e.target.value })}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1">
+            <span className="text-[11px] text-muted">{t('catalogos.rejilla.col.orden')}</span>
+            <input
+              aria-label={t('catalogos.rejilla.col.orden')}
+              type="number"
+              className={cn(CAMPO, 'demo-num w-16')}
+              value={nuevaF.orden}
+              onChange={(e) => setNuevaF({ ...nuevaF, orden: Number(e.target.value) })}
+            />
+          </label>
+          <div className="col-span-2 flex justify-end sm:ml-auto">
+            <Button
+              type="button"
+              onClick={() => void anadirFranja()}
+              size="sm"
+              variant="success"
+            >
+              <Plus className="h-3.5 w-3.5" /> {t('catalogos.comun.anadir')}
+            </Button>
+          </div>
         </div>
       </CardColapsable>
 
@@ -312,7 +319,7 @@ export function GestionRejilla() {
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className={CABECERA}>
-              <th className={TH}>{t('catalogos.comun.nombre')}<Asterisco /></th>
+              <th className={cn(TH, 'sticky left-0 z-[1] bg-surface sm:static')}>{t('catalogos.comun.nombre')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.desde')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.hasta')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.estado')}</th>
@@ -323,13 +330,15 @@ export function GestionRejilla() {
             {temporadas.length === 0 && (
               <tr>
                 <td colSpan={5} className={`${CELDA} text-muted`}>
-                  {t('catalogos.rejilla.temporadas.vacio')}
+                  <div className="sticky left-3 max-w-[calc(100vw-5rem)] sm:static sm:max-w-none">
+                    {t('catalogos.rejilla.temporadas.vacio')}
+                  </div>
                 </td>
               </tr>
             )}
             {temporadas.map((t) => (
               <tr key={t.id} className={t.activo ? '' : 'text-muted line-through'}>
-                <td className={cn(CELDA, t.activo && 'text-ink')}>{t.nombre}</td>
+                <td className={cn(CELDA, 'sticky left-0 z-[1] bg-surface sm:static', t.activo && 'text-ink')}>{t.nombre}</td>
                 {/* dd/mm/aaaa como el resto de la app; llegaban en ISO. */}
                 <td className={cn(CELDA, 'demo-num whitespace-nowrap')}>{fechaCorta(t.desde, idioma)}</td>
                 <td className={cn(CELDA, 'demo-num whitespace-nowrap')}>{fechaCorta(t.hasta, idioma)}</td>
@@ -344,55 +353,61 @@ export function GestionRejilla() {
                       size="sm"
                       variant="ghost"
                       className="text-error hover:text-error"
+                      aria-label={tx('catalogos.comun.dar-de-baja')}
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> {tx('catalogos.comun.dar-de-baja')}
+                      <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{tx('catalogos.comun.dar-de-baja')}</span>
                     </Button>
                   )}
                 </td>
               </tr>
             ))}
-            <tr className="bg-surface-2">
-              <td className={CELDA} data-falta={obT.falta('nombre') || undefined}>
-                <input
-                  aria-label={t('catalogos.rejilla.temporada.nombre.aria')}
-                  className={cn(CAMPO, 'w-full min-w-[8rem]')}
-                  placeholder={t('catalogos.rejilla.temporada.nombre.placeholder')}
-                  value={nuevaT.nombre}
-                  onChange={(e) => setNuevaT({ ...nuevaT, nombre: e.target.value })}
-                />
-              </td>
-              <td className={CELDA} data-falta={obT.falta('desde') || undefined}>
-                <input
-                  aria-label={t('catalogos.rejilla.temporada.inicio.aria')}
-                  type="date"
-                  className={cn(CAMPO, 'demo-num')}
-                  value={nuevaT.desde}
-                  onChange={(e) => setNuevaT({ ...nuevaT, desde: e.target.value })}
-                />
-              </td>
-              <td className={CELDA} data-falta={obT.falta('hasta') || undefined}>
-                <input
-                  aria-label={t('catalogos.rejilla.temporada.fin.aria')}
-                  type="date"
-                  className={cn(CAMPO, 'demo-num')}
-                  value={nuevaT.hasta}
-                  onChange={(e) => setNuevaT({ ...nuevaT, hasta: e.target.value })}
-                />
-              </td>
-              <td className={CELDA} />
-              <td className={cn(CELDA, 'text-right')}>
-                <Button
-                  type="button"
-                  onClick={() => void anadirTemporada()}
-                  size="sm"
-                  variant="success"
-                >
-                  <Plus className="h-3.5 w-3.5" /> {t('catalogos.comun.anadir')}
-                </Button>
-              </td>
-            </tr>
           </tbody>
         </table>
+        </div>
+        {/* Vista móvil (09/12): el alta iba como última fila de la tabla y en
+            un celular el botón «Añadir» quedaba fuera de la vista. Va debajo,
+            con la etiqueta de cada campo a la vista. */}
+        <div className="mt-3 grid grid-cols-2 gap-2 rounded-md bg-surface-2 p-3 sm:flex sm:flex-wrap sm:items-end">
+          <label className="flex min-w-0 flex-col gap-1" data-falta={obT.falta('nombre') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.comun.nombre')}<Asterisco /></span>
+            <input
+              aria-label={t('catalogos.rejilla.temporada.nombre.aria')}
+              className={cn(CAMPO, 'w-full min-w-[8rem]')}
+              placeholder={t('catalogos.rejilla.temporada.nombre.placeholder')}
+              value={nuevaT.nombre}
+              onChange={(e) => setNuevaT({ ...nuevaT, nombre: e.target.value })}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1" data-falta={obT.falta('desde') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.comun.desde')}<Asterisco /></span>
+            <input
+              aria-label={t('catalogos.rejilla.temporada.inicio.aria')}
+              type="date"
+              className={cn(CAMPO, 'demo-num')}
+              value={nuevaT.desde}
+              onChange={(e) => setNuevaT({ ...nuevaT, desde: e.target.value })}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1" data-falta={obT.falta('hasta') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.comun.hasta')}<Asterisco /></span>
+            <input
+              aria-label={t('catalogos.rejilla.temporada.fin.aria')}
+              type="date"
+              className={cn(CAMPO, 'demo-num')}
+              value={nuevaT.hasta}
+              onChange={(e) => setNuevaT({ ...nuevaT, hasta: e.target.value })}
+            />
+          </label>
+          <div className="col-span-2 flex justify-end sm:ml-auto">
+            <Button
+              type="button"
+              onClick={() => void anadirTemporada()}
+              size="sm"
+              variant="success"
+            >
+              <Plus className="h-3.5 w-3.5" /> {t('catalogos.comun.anadir')}
+            </Button>
+          </div>
         </div>
       </CardColapsable>
     </div>

@@ -128,7 +128,7 @@ export default function DisponibilidadPage() {
           frase gris y es justo la pregunta de la pantalla. Mismas cifras que
           `resumenPrimer`: aquí no se recalcula nada. */}
       {(!disp || resumenPrimer) && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
           {!resumenPrimer ? (
             <>
               <KPICardSkeleton />
@@ -204,7 +204,7 @@ export default function DisponibilidadPage() {
               className={cn(
                 // Fondo y borde explícitos: con `preflight: false` el botón
                 // hereda el gris del navegador.
-                'rounded border-0 px-3 py-1.5 text-[13px] capitalize transition-colors duration-150',
+                'rounded border-0 px-3 py-1.5 text-[13px] capitalize transition-colors duration-150 min-h-[44px] fino:min-h-0',
                 gran === g ? 'bg-surface-2 font-medium text-ink' : 'bg-transparent text-muted hover:text-ink',
               )}
             >
@@ -241,7 +241,7 @@ export default function DisponibilidadPage() {
         {/* Con aspecto de chip, pero sigue siendo la misma casilla. */}
         <label
           className={cn(
-            'flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] transition-colors',
+            'flex cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] transition-colors h-[44px] fino:h-9',
             soloDisponibles
               ? 'border-accent bg-accent-soft text-ink'
               : 'border-border bg-surface text-muted hover:text-ink',
@@ -278,7 +278,7 @@ export default function DisponibilidadPage() {
           <table className="w-full border-collapse text-[12px]">
             <thead>
               <tr className="border-b border-border">
-                <th className="sticky left-0 z-10 min-w-[220px] bg-surface px-3 py-2 text-left font-medium text-muted">
+                <th className="sticky left-0 z-10 min-w-[8.5rem] max-w-[9rem] bg-surface px-3 py-2 text-left sm:min-w-[220px] sm:max-w-none font-medium text-muted">
                   {t('operaciones.disponibilidad.pantalla')}
                 </th>
                 {disp.periodos.map((p) => (
@@ -295,7 +295,7 @@ export default function DisponibilidadPage() {
             <tbody>
               {filas.map((f) => (
                 <tr key={f.sitioId} className="border-b border-border last:border-0">
-                  <td className="sticky left-0 z-10 bg-surface px-3 py-1.5">
+                  <td className="sticky left-0 z-10 max-w-[9rem] bg-surface px-3 py-1.5 sm:max-w-none">
                     <div className="truncate font-medium text-ink" title={f.nombre}>
                       {f.nombre}
                     </div>

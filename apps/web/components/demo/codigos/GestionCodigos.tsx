@@ -292,14 +292,16 @@ export function GestionCodigos() {
               <th className="px-3 py-2 text-right font-medium">{t('codigos.col.descuento')}</th>
               <th className="px-3 py-2 font-medium">{t('codigos.col.vigencia')}</th>
               <th className="px-3 py-2 font-medium">{t('codigos.col.usos')}</th>
-              <th className="px-3 py-2" />
+              <th className="sticky right-0 bg-surface px-3 py-2 sm:static" />
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {codigos.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-3 text-muted">
-                  {t('codigos.lista.vacia')}
+                  <div className="sticky left-3 max-w-[calc(100vw-5rem)] sm:static sm:max-w-none">
+                    {t('codigos.lista.vacia')}
+                  </div>
                 </td>
               </tr>
             )}
@@ -338,7 +340,7 @@ export function GestionCodigos() {
                       </div>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="sticky right-0 bg-surface px-3 py-2 text-right sm:static">
                     <div className="inline-flex items-center gap-2">
                       {puedeAsignar && usables.has(c.id) && (
                         <Button

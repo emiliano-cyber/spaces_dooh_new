@@ -246,7 +246,7 @@ export default function PropuestasPage() {
           que son HISTÓRICAS —todas las propuestas— y así lo dicen; debajo, el
           tablero del periodo elegido. Las dos son «cómo vamos», y ninguna es
           la lista que se trabaja. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {!funnel ? (
           <>
             <KPICardSkeleton />
@@ -437,7 +437,7 @@ function ChipFiltro({ activo, onClick, children }: { activo: boolean; onClick: (
       onClick={onClick}
       aria-pressed={activo}
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] transition-colors',
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[12px] transition-colors min-h-[44px] fino:min-h-0',
         activo ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-surface text-muted hover:text-ink',
       )}
     >
@@ -545,12 +545,12 @@ function PropuestaCard({
             type="button"
             onClick={onToggle}
             aria-expanded={abierta}
-            className="flex min-w-0 flex-1 items-start gap-2 border-0 bg-transparent p-0 text-left"
+            className="flex min-w-0 flex-1 basis-[16rem] items-start gap-2 border-0 bg-transparent p-0 text-left"
           >
             {abierta ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted" /> : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" />}
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="demo-num text-[12px] text-muted">{p.folio}</span>
+              <div className="flex flex-wrap items-center gap-2 gap-y-1">
+                <span className="demo-num whitespace-nowrap text-[12px] text-muted">{p.folio}</span>
                 <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${est.cls}`}>{etiquetaEst}</span>
                 {p.version > 1 && (
                   <span className="rounded-full border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted">v{p.version}</span>
@@ -590,7 +590,7 @@ function PropuestaCard({
             </div>
             <Link
               href={withTrail(`/propuestas/${p.id}`, [{ label: t('propuestas.lista.titulo'), href: rutaListaPropuestas() }])}
-              className="inline-flex items-center gap-1 rounded border border-border-strong px-2.5 py-1.5 text-[12px] font-medium text-info hover:bg-surface-2"
+              className="inline-flex items-center gap-1 rounded border border-border-strong px-2.5 py-1.5 text-[12px] font-medium text-info hover:bg-surface-2 min-h-[44px] fino:min-h-0"
             >
               {t('propuestas.fila.abrir')} <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>

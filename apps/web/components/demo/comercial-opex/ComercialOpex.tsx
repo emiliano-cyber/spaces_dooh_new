@@ -252,7 +252,7 @@ function Pasos({ p, accion, puede }: { p: ProspectoDetalle; accion: Accion; pued
               disabled={!puede || actual || !!motivo}
               title={motivo ?? (puede ? t('comercial.negociacion.responsable.pasar', { nombre }) : undefined)}
               onClick={() => void accion(() => fichaApi(p.id, { etapaResponsable: n }))}
-              className="flex w-24 flex-col items-center text-center disabled:cursor-default"
+              className="flex w-24 flex-col items-center text-center disabled:cursor-default min-h-[44px] fino:min-h-0"
             >
               <span
                 className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-semibold ${
@@ -745,7 +745,7 @@ function Competencia({ p, accion, puede }: { p: ProspectoDetalle; accion: Accion
                 <button
                   type="button"
                   aria-label={t('comercial.negociacion.quitar-a', { nombre: c.nombre })}
-                  className="shrink-0 border-0 bg-transparent p-0 text-muted hover:text-error"
+                  className="shrink-0 border-0 bg-transparent p-0 text-muted hover:text-error inline-flex h-[44px] w-[44px] items-center justify-center fino:h-auto fino:w-auto"
                   onClick={() => void accion(() => borrarCompetidorApi(p.id, c.id))}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -1200,7 +1200,7 @@ export function ComercialOpex({ hoyIso }: { hoyIso: string }) {
       )}
 
       {/* El resumen como `KPICard`, con las mismas cuentas de `resumen()`. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {espacios === null ? (
           <>
             <KPICardSkeleton />
@@ -1245,7 +1245,7 @@ export function ComercialOpex({ hoyIso }: { hoyIso: string }) {
         )}
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_1fr]">
         <CardColapsable
           id="comercial-opex.espacios"
           titulo={t('comercial.negociacion.lista')}
@@ -1288,7 +1288,7 @@ export function ComercialOpex({ hoyIso }: { hoyIso: string }) {
                     type="button"
                     aria-pressed={filtro === valor}
                     onClick={() => setFiltro(filtro === valor && valor ? '' : valor)}
-                    className={`rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
+                    className={`inline-flex min-h-[44px] items-center rounded-full border px-2 py-0.5 text-[11px] transition-colors fino:min-h-0 ${
                       filtro === valor
                         ? 'border-accent bg-accent-soft font-medium text-ink'
                         : 'border-border bg-surface text-muted hover:text-ink'

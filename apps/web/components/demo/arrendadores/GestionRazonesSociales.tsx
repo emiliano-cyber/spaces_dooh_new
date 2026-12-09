@@ -303,7 +303,7 @@ export function GestionRazonesSociales({
                               <button
                                 type="button"
                                 onClick={() => abrirEdicion(rs)}
-                                className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11.5px] text-info hover:bg-surface-2"
+                                className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11.5px] text-info hover:bg-surface-2 justify-center min-h-[44px] min-w-[44px] fino:min-h-0 fino:min-w-0"
                               >
                                 <Pencil className="h-3 w-3" /> {t('comercial.comun.editar')}
                               </button>
@@ -316,7 +316,7 @@ export function GestionRazonesSociales({
                                     ? t('arrendadores.razones.no-borrar')
                                     : t('comercial.comun.eliminar')
                                 }
-                                className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11.5px] text-error hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
+                                className="inline-flex items-center gap-1 rounded border border-border px-2 py-1 text-[11.5px] text-error hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 justify-center min-h-[44px] min-w-[44px] fino:min-h-0 fino:min-w-0"
                               >
                                 <Trash2 className="h-3 w-3" />
                               </button>

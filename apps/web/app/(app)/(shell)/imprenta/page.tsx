@@ -279,7 +279,7 @@ export default function ImprentaPage() {
 
       {/* Dónde está el trabajo, de un vistazo (lenguaje del Dashboard). Sale
           de `oisVisibles`, la misma lista de abajo: sin endpoint nuevo. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {!ois ? (
           <>
             <KPICardSkeleton />
@@ -658,7 +658,7 @@ function FilaOrden({
 
       {/* IMP-CREA · el arte de la campaña, cada pieza en la proporción del
           sitio de esta orden. */}
-      <div className="ml-10 rounded-md border border-border bg-surface-2/50 px-3 py-2">
+      <div className="ml-0 rounded-md border border-border bg-surface-2/50 px-3 py-2 sm:ml-10">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-[12px] font-medium text-ink">{t('operaciones.imprenta.arte.titulo')}</span>

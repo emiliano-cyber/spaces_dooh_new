@@ -5,17 +5,17 @@ import { ProveedorIdioma } from '@/lib/i18n/contexto'
 import type { RolDemo } from '@/lib/data/types'
 
 // ============================================================================
-//  Vallas y sus planos, OCULTOS hasta que se enciendan (pedido del dueño, 26/11).
+//  Vallas y sus planos: ENCENDIDOS por omisión desde el 08/12 (dueño: «fusiona
+//  las vallas para que se muestre ya en la siguiente actualización»).
 // ----------------------------------------------------------------------------
-//  «Júntalos en main, pero estos planos que aún no tenemos contemplados
-//  guárdalos de tal forma que aún no sea usable por los usuarios actuales».
+//  Del 26/11 al 08/12 estuvieron OCULTOS hasta poner `VALLAS=1` («guárdalos de
+//  tal forma que aún no sea usable por los usuarios actuales»). Ahora se ven en
+//  toda instancia que actualice, y SOLO `VALLAS=0` en su `.env` las apaga: el
+//  menú, la página /vallas, «Dibujar plano» en la propuesta y el plano en la
+//  liga del cliente.
 //
-//  El código vive en `main` y viaja en la imagen, pero sin `VALLAS=1` en el
-//  `.env` de la instancia nadie lo ve: ni el menú, ni la página /vallas, ni el
-//  botón «Dibujar plano» de la propuesta, ni el plano en la liga del cliente.
-//
-//  FAIL-CLOSED como `AUTOREGISTRO`: una instancia con el `.env` corto se queda
-//  SIN vallas, que es justo lo que se pide para las de hoy.
+//  FAIL-OPEN como `recuperarActivo()`: una instancia con el `.env` corto (sin
+//  la línea) las ve, que es justo lo que se pide para la siguiente versión.
 // ============================================================================
 
 const envAntes = process.env.VALLAS
@@ -24,14 +24,13 @@ afterEach(() => {
   else process.env.VALLAS = envAntes
 })
 
-describe('vallasActivas · solo `1` enciende', () => {
+describe('vallasActivas · encendidas salvo `VALLAS=0`', () => {
   it.each([
-    [undefined, false],
-    ['', false],
-    ['0', false],
-    ['true', false],
-    ['si', false],
+    [undefined, true],
+    ['', true],
     ['1', true],
+    ['true', true],
+    ['0', false],
   ])('VALLAS=%s → %s', async (valor, esperado) => {
     if (valor === undefined) delete process.env.VALLAS
     else process.env.VALLAS = valor
@@ -80,10 +79,16 @@ describe('el menú', () => {
 })
 
 describe('la página /vallas', () => {
-  it('apagada da 404', async () => {
-    delete process.env.VALLAS
+  it('apagada (VALLAS=0) da 404', async () => {
+    process.env.VALLAS = '0'
     const { default: Pagina } = await import('@/app/(app)/(shell)/vallas/page')
     expect(() => Pagina()).toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('sin la línea en el `.env` (DEMO y g500 de hoy) pinta el módulo', async () => {
+    delete process.env.VALLAS
+    const { default: Pagina } = await import('@/app/(app)/(shell)/vallas/page')
+    expect(Pagina()).toBeTruthy()
   })
 
   it('encendida pinta el módulo', async () => {
@@ -129,9 +134,14 @@ describe('el plano en la liga pública', () => {
     return r.json()
   }
 
-  it('apagada no manda el plano', async () => {
-    delete process.env.VALLAS
+  it('apagada (VALLAS=0) no manda el plano', async () => {
+    process.env.VALLAS = '0'
     expect(await pedir()).not.toHaveProperty('planoVallas')
+  })
+
+  it('sin la línea en el `.env` sí lo manda', async () => {
+    delete process.env.VALLAS
+    expect(await pedir()).toHaveProperty('planoVallas')
   })
 
   it('encendida sí', async () => {

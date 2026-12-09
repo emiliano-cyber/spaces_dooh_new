@@ -376,7 +376,9 @@ const PANTALLAS: Pantalla[] = [
       'Dar de baja',
       '13/11/2026',
     ],
-    ingles: ['>Active<', '>Deactivated<', '</svg> Deactivate</button>', 'Nov 13, 2026'],
+    // Vista móvil (09/12): el texto del botón va en un <span> que se oculta en
+    // celular (queda el icono, con aria-label).
+    ingles: ['>Active<', '>Deactivated<', '>Deactivate</span></button>', 'aria-label="Deactivate"', 'Nov 13, 2026'],
   },
 
   // ── Horario de transmision ──

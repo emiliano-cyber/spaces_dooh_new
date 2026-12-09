@@ -244,7 +244,9 @@ export function GestionPaquetes() {
             {paquetes.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-2.5 text-muted">
-                  {t('catalogos.paquetes.vacio')}
+                  <div className="sticky left-3 max-w-[calc(100vw-5rem)] sm:static sm:max-w-none">
+                    {t('catalogos.paquetes.vacio')}
+                  </div>
                 </td>
               </tr>
             )}
@@ -262,7 +264,7 @@ export function GestionPaquetes() {
                     `title`, y en una pantalla táctil no se veían nunca. */}
                 <td className="max-w-[18rem] px-3 py-2.5" title={p.sitios.map(nombreDe).join(' · ')}>
                   <div className="demo-num text-ink">{t(p.sitios.length === 1 ? 'catalogos.paquetes.pantallas.uno' : 'catalogos.paquetes.pantallas.otros', { n: p.sitios.length })}</div>
-                  <div className="truncate text-[11px] text-muted">{p.sitios.map(nombreDe).join(' · ')}</div>
+                  <div className="line-clamp-2 text-[11px] text-muted">{p.sitios.map(nombreDe).join(' · ')}</div>
                 </td>
                 <td className="demo-num whitespace-nowrap px-3 py-2.5 text-right font-medium">{montoEntero(p.precioCerrado, idioma)}</td>
                 <td className="px-3 py-2.5">
@@ -282,7 +284,7 @@ export function GestionPaquetes() {
                   <button
                     type="button"
                     onClick={() => void alternarActivo(p)}
-                    className="text-[12px] font-medium text-info hover:underline"
+                    className="text-[12px] font-medium text-info hover:underline inline-flex items-center px-1 border-0 bg-transparent min-h-[44px] fino:min-h-0"
                     title={t('catalogos.paquetes.desactivar.title')}
                   >
                     {p.activo ? t('catalogos.paquetes.desactivar') : t('catalogos.paquetes.activar')}
@@ -333,13 +335,13 @@ export function GestionPaquetes() {
               aria-label={t('catalogos.paquetes.precio.aria')}
               decimales={0}
               idioma={idioma}
-              className={`${CAMPO} demo-num w-36 text-right`}
+              className={`${CAMPO} demo-num w-full text-right fino:w-36`}
               placeholder={t('catalogos.paquetes.precio.placeholder', { ejemplo: ejemploCifra('180,000', idioma) })}
               valor={nuevo.precioCerrado}
               onCambio={(crudo) => setNuevo({ ...nuevo, precioCerrado: crudo })}
             />
           </label>
-          <label className="flex h-9 items-center gap-1.5 text-[12px] text-ink">
+          <label className="flex h-[44px] items-center gap-1.5 text-[12px] text-ink fino:h-9">
             <input
               type="checkbox"
               aria-label={t('catalogos.paquetes.admite-codigo-encima')}
@@ -365,7 +367,7 @@ export function GestionPaquetes() {
           </p>
           <div className={`max-h-56 divide-y divide-border overflow-auto rounded-md border px-3 py-1 ${ob.falta('sitios') ? 'border-error' : 'border-border'}`}>
             {(sitios ?? []).map((s) => (
-              <label key={s.id} className="flex items-center gap-2 py-1.5 text-[13px] text-ink">
+              <label key={s.id} className="flex min-h-[44px] flex-wrap items-center gap-x-2 py-1.5 text-[13px] text-ink fino:min-h-0 sm:flex-nowrap">
                 <input
                   type="checkbox"
                   checked={nuevo.sitios.includes(s.id)}
@@ -378,7 +380,7 @@ export function GestionPaquetes() {
                     })
                   }
                 />
-                <span className="min-w-0 flex-1 truncate">{s.nombre}</span>
+                <span className="min-w-0 flex-1 sm:truncate">{s.nombre}</span>
                 <span className="demo-num shrink-0 text-[12px] text-muted">{t('catalogos.paquetes.de-lista', { monto: montoEntero(listaDe(s.id), idioma) })}</span>
               </label>
             ))}

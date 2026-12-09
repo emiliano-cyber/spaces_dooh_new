@@ -118,7 +118,7 @@ function EmpresaCard({ nombreActual }: { nombreActual: string }) {
         <p className="text-[12px] text-muted">
           {interpolarNodos(t('admin.cuenta.empresa.ayuda'), {
             enlace: (
-              <Link href="/administracion" className="font-medium text-accent no-underline hover:underline">
+              <Link href="/administracion" className="inline-flex min-h-[44px] items-center font-medium text-accent no-underline hover:underline fino:min-h-0">
                 {t('admin.cuenta.empresa.enlace')}
               </Link>
             ),

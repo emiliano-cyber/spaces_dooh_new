@@ -431,7 +431,7 @@ export default function FinanzasPage() {
                 <button
                   type="button"
                   onClick={() => setTodasLasFacturas((v) => !v)}
-                  className="text-[12px] font-medium text-info hover:underline"
+                  className="text-[12px] font-medium text-info hover:underline inline-flex items-center min-h-[44px] fino:min-h-0"
                 >
                   {todasLasFacturas ? t('finanzas.comun.ver-menos') : t('finanzas.comun.ver-todas', { n: filasFactura.length })}
                 </button>
@@ -1089,7 +1089,7 @@ onRecordar: (id: string) => void
             <button
               type="button"
               onClick={() => onVerPagos({ id: cob.id, folio: fac?.folio ?? cob.id })}
-              className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] text-info hover:underline"
+              className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap text-[11px] text-info hover:underline fino:min-h-0"
             >
               <Receipt className="h-3 w-3" /> {t('finanzas.cobranza.pagos')}
             </button>
@@ -1102,7 +1102,7 @@ onRecordar: (id: string) => void
               <button
                 type="button"
                 onClick={() => onPagar({ id: cob.id, folio: fac?.folio ?? cob.id, saldo: saldoCobranza(cob, fac) })}
-                className="whitespace-nowrap rounded border border-accent bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-fg hover:border-accent-hover hover:bg-accent-hover"
+                className="min-h-[44px] whitespace-nowrap rounded border border-accent bg-accent px-3 py-2 text-[11px] fino:min-h-0 fino:px-2 fino:py-0.5 font-medium text-accent-fg hover:border-accent-hover hover:bg-accent-hover"
               >
                 {t('finanzas.cobranza.registrar-pago')}
               </button>
@@ -1110,7 +1110,7 @@ onRecordar: (id: string) => void
                 type="button"
                 onClick={() => onRecordar(cob.id)}
                 disabled={recordando === cob.id}
-                className="whitespace-nowrap rounded border border-border-strong bg-surface px-2 py-0.5 text-[11px] text-ink hover:bg-surface-2 disabled:opacity-50"
+                className="min-h-[44px] whitespace-nowrap rounded border border-border-strong bg-surface px-3 py-2 text-[11px] text-ink fino:min-h-0 fino:px-2 fino:py-0.5 hover:bg-surface-2 disabled:opacity-50"
               >
                 {recordando === cob.id ? t('finanzas.comun.enviando') : t('finanzas.cobranza.recordar')}
               </button>

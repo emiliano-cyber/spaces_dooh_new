@@ -195,7 +195,9 @@ export function GestionVolumen() {
             {tramos.length === 0 && (
               <tr>
                 <td colSpan={4} className="px-3 py-2.5 text-muted">
-                  {t('catalogos.volumen.vacio')}
+                  <div className="sticky left-3 max-w-[calc(100vw-5rem)] sm:static sm:max-w-none">
+                    {t('catalogos.volumen.vacio')}
+                  </div>
                 </td>
               </tr>
             )}
@@ -209,7 +211,7 @@ export function GestionVolumen() {
                 </tr>
                 {g.tramos.map((t, i) => (
                   <tr key={t.id}>
-                    <td className="px-3 py-2 pl-6 text-[12px] text-muted">{tx('catalogos.volumen.escalon', { n: i + 1 })}</td>
+                    <td className="px-3 py-2 pl-3 text-[12px] text-muted sm:pl-6">{tx('catalogos.volumen.escalon', { n: i + 1 })}</td>
                     <td className="demo-num whitespace-nowrap px-3 py-2 text-right text-ink">
                       {tx('catalogos.volumen.desde', {
                         cantidad: formatNumero(t.desdeCantidad, 0, idioma),
@@ -225,77 +227,81 @@ export function GestionVolumen() {
                         variant="ghost"
                         className="text-error hover:text-error"
                         title={tx('catalogos.volumen.eliminar.title')}
+                        aria-label={tx('catalogos.comun.eliminar')}
                       >
-                        <Trash2 className="h-3.5 w-3.5" /> {tx('catalogos.comun.eliminar')}
+                        <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{tx('catalogos.comun.eliminar')}</span>
                       </Button>
                     </td>
                   </tr>
                 ))}
               </Fragment>
             ))}
-            {/* La fila de ALTA, con fondo propio para que no se lea como un
-                tramo más; los ejemplos dicen «p. ej.» y van en gris para que
-                no parezcan un valor ya capturado. */}
-            <tr className="bg-surface-2">
-              <td className="px-3 py-2.5" data-falta={ob.falta('unidad') || undefined}>
-                <select
-                  aria-label={t('catalogos.volumen.unidad.aria')}
-                  className={CAMPO}
-                  value={nuevo.unidad}
-                  onChange={(e) => setNuevo({ ...nuevo, unidad: e.target.value })}
-                >
-                  {UNIDADES.map((u) => (
-                    <option key={u.unidad} value={u.unidad}>
-                      {idioma === 'es' ? u.label : etiquetaUnidad(u.unidad, idioma)}
-                    </option>
-                  ))}
-                </select>
-              </td>
-              <td className="px-3 py-2.5 text-right" data-falta={ob.falta('desdeCantidad') || undefined}>
-                {/* Entera, con coma de miles. Lo que no se entiende llega como
-                    'NaN' y `motivoTramoInvalido` lo rechaza como siempre. */}
-                <CampoCifra
-                  aria-label={t('catalogos.volumen.cantidad.aria')}
-                  decimales={0}
-                  mostrarError={false}
-                  idioma={idioma}
-                  className={`${CAMPO} demo-num w-28 text-right`}
-                  placeholder={t('catalogos.volumen.cantidad.placeholder')}
-                  valor={nuevo.desdeCantidad}
-                  onCambio={(crudo) => setNuevo({ ...nuevo, desdeCantidad: crudo })}
-                />
-              </td>
-              <td className="px-3 py-2.5 text-right" data-falta={ob.falta('descuentoPct') || undefined}>
-                {/* P-L2-1 · en italiano «12,5»; lo ilegible llega como 'NaN'
-                    y lo para `motivoTramoInvalido`. */}
-                <EntradaCifra
-                  aria-label={t('catalogos.volumen.pct.aria')}
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={0.5}
-                  className={`${CAMPO} demo-num w-28 text-right`}
-                  placeholder={t('catalogos.volumen.pct.placeholder')}
-                  valor={nuevo.descuentoPct}
-                  onCambio={(crudo) => setNuevo({ ...nuevo, descuentoPct: crudo })}
-                  decimales={2}
-                  minimo={0}
-                  maximo={100}
-                />
-              </td>
-              <td className="px-3 py-2.5 text-right">
-                <Button
-                  type="button"
-                  onClick={() => void anadir()}
-                  size="sm"
-                  variant="success"
-                >
-                  <Plus className="h-3.5 w-3.5" /> {t('catalogos.volumen.anadir')}
-                </Button>
-              </td>
-            </tr>
           </tbody>
         </table>
+        </div>
+        {/* Vista móvil (09/12): el alta iba como última fila de la tabla y en
+            un celular el botón «Añadir» quedaba fuera de la vista. Va debajo,
+            con la etiqueta de cada campo a la vista. */}
+        <div className="mt-3 grid grid-cols-2 gap-2 rounded-md bg-surface-2 p-3 sm:flex sm:flex-wrap sm:items-end">
+          <label className="flex min-w-0 flex-col gap-1" data-falta={ob.falta('unidad') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.comun.unidad')}<Asterisco /></span>
+            <select
+              aria-label={t('catalogos.volumen.unidad.aria')}
+              className={CAMPO}
+              value={nuevo.unidad}
+              onChange={(e) => setNuevo({ ...nuevo, unidad: e.target.value })}
+            >
+              {UNIDADES.map((u) => (
+                <option key={u.unidad} value={u.unidad}>
+                  {idioma === 'es' ? u.label : etiquetaUnidad(u.unidad, idioma)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1" data-falta={ob.falta('desdeCantidad') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.volumen.col.a-partir')}<Asterisco /></span>
+            {/* Entera, con coma de miles. Lo que no se entiende llega como
+                'NaN' y `motivoTramoInvalido` lo rechaza como siempre. */}
+            <CampoCifra
+              aria-label={t('catalogos.volumen.cantidad.aria')}
+              decimales={0}
+              mostrarError={false}
+              idioma={idioma}
+              className={`${CAMPO} demo-num w-28 text-right`}
+              placeholder={t('catalogos.volumen.cantidad.placeholder')}
+              valor={nuevo.desdeCantidad}
+              onCambio={(crudo) => setNuevo({ ...nuevo, desdeCantidad: crudo })}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1" data-falta={ob.falta('descuentoPct') || undefined}>
+            <span className="text-[11px] text-muted">{t('catalogos.volumen.col.descuento')}<Asterisco /></span>
+            {/* P-L2-1 · en italiano «12,5»; lo ilegible llega como 'NaN'
+                y lo para `motivoTramoInvalido`. */}
+            <EntradaCifra
+              aria-label={t('catalogos.volumen.pct.aria')}
+              type="number"
+              min={0}
+              max={100}
+              step={0.5}
+              className={`${CAMPO} demo-num w-28 text-right`}
+              placeholder={t('catalogos.volumen.pct.placeholder')}
+              valor={nuevo.descuentoPct}
+              onCambio={(crudo) => setNuevo({ ...nuevo, descuentoPct: crudo })}
+              decimales={2}
+              minimo={0}
+              maximo={100}
+            />
+          </label>
+          <div className="col-span-2 flex justify-end sm:ml-auto">
+            <Button
+              type="button"
+              onClick={() => void anadir()}
+              size="sm"
+              variant="success"
+            >
+              <Plus className="h-3.5 w-3.5" /> {t('catalogos.volumen.anadir')}
+            </Button>
+          </div>
         </div>
       </CardColapsable>
     </div>

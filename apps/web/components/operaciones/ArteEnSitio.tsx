@@ -55,10 +55,10 @@ export function ArteEnSitio({
   const imagen = creativo.esImagen || !esHtml(creativo)
   return (
     <div
-      className={`relative shrink-0 overflow-hidden rounded-sm bg-[#111] ${
+      className={`relative min-w-0 overflow-hidden rounded-sm bg-[#111] ${
         proporcion == null ? 'outline-dashed outline-1 outline-border-strong' : 'ring-1 ring-border'
       }`}
-      style={{ width: ancho, height: alto }}
+      style={{ width: ancho, maxWidth: '100%', aspectRatio: `${ancho} / ${alto}` }}
     >
       {!creativo.archivoUrl ? (
         <div className="flex h-full w-full items-center justify-center text-muted">

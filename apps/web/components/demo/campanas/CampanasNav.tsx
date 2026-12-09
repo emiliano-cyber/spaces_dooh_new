@@ -93,7 +93,7 @@ export function CampanasNavVista({
             aria-controls={ID_LISTA}
             aria-label={etiqueta}
             title={etiqueta}
-            className="inline-flex shrink-0 items-center gap-1 rounded border border-border px-1.5 py-1 text-[11px] font-medium text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+            className="inline-flex shrink-0 items-center gap-1 rounded border border-border px-1.5 py-1 text-[11px] font-medium text-muted hover:bg-surface-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info min-h-[44px] fino:min-h-0"
           >
             {/* Menos de lg el menú va ENCIMA del pipeline: se pliega hacia arriba. */}
             <span className="lg:hidden">{plegado ? t('campanas.menu.boton.mostrar') : t('campanas.menu.boton.ocultar')}</span>
@@ -115,7 +115,7 @@ export function CampanasNavVista({
           id={ID_LISTA}
           aria-label={t('campanas.menu.otras')}
           hidden={plegado}
-          className="max-h-[60vh] space-y-0.5 overflow-y-auto rounded-md border border-border bg-surface p-1 lg:max-h-[calc(100vh-6rem)]"
+          className="max-h-[30vh] space-y-0.5 overflow-y-auto rounded-md border border-border bg-surface p-1 lg:max-h-[calc(100vh-6rem)]"
         >
           {ordenadas.map((c) => {
             const activa = c.id === activeId

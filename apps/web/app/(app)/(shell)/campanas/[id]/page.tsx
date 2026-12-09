@@ -160,7 +160,7 @@ export default function CampanaDetallePage({ params }: { params: { id: string } 
             <Link
               href={`/portal/${c.portalToken}`}
               target="_blank"
-              className="inline-flex items-center gap-1 rounded border border-border-strong px-2.5 py-1 text-[12px] font-medium text-info hover:bg-surface-2"
+              className="inline-flex items-center gap-1 rounded border border-border-strong px-2.5 py-1 text-[12px] font-medium text-info hover:bg-surface-2 min-h-[44px] fino:min-h-0"
             >
               {t('campanas.ficha.portal')} <ExternalLink className="h-3.5 w-3.5" />
             </Link>
@@ -213,7 +213,7 @@ export default function CampanaDetallePage({ params }: { params: { id: string } 
             <ActualizarCampana campanaId={id} />
             <Link
               href={withTrail('/creativos', trail)}
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline"
+              className="inline-flex items-center gap-1 text-[12px] font-medium text-info hover:underline min-h-[44px] fino:min-h-0"
             >
               {t('campanas.ficha.creativos.gestionar')} <ExternalLink className="h-3.5 w-3.5" />
             </Link>
@@ -607,7 +607,7 @@ function Seccion({
         </div>
         <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
           {accion}
-          <button type="button" aria-label={abierto ? t('campanas.comun.minimizar') : t('campanas.ficha.seccion.expandir')} onClick={alternar} className="text-muted hover:text-ink">
+          <button type="button" aria-label={abierto ? t('campanas.comun.minimizar') : t('campanas.ficha.seccion.expandir')} onClick={alternar} className="flex h-[44px] w-[44px] items-center justify-center border-0 bg-transparent p-0 text-muted hover:text-ink fino:h-auto fino:w-auto">
             <ChevronDown className={`h-4 w-4 transition-transform ${abierto ? 'rotate-180' : ''}`} />
           </button>
         </div>

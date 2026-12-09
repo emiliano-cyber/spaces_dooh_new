@@ -245,7 +245,7 @@ export function PagosRentaCard({
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
-                  <th className="px-4 py-2 font-medium">{t('arrendadores.comun.pantalla')}</th>
+                  <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2 font-medium">{t('arrendadores.comun.pantalla')}</th>
                   <th className="px-4 py-2 font-medium">{t('arrendadores.comun.renta')}</th>
                   <th className="px-4 py-2 font-medium">{t('arrendadores.pagos.col.vence')}</th>
                   <th className="px-4 py-2 text-right font-medium">{t('arrendadores.pagos.col.monto')}</th>
@@ -258,7 +258,7 @@ export function PagosRentaCard({
               <tbody>
                 {pag.visibles.map(({ pago: p, dias, estado, periodicidad, contratoHasta }) => (
                   <tr key={p.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2.5 text-ink">{p.sitioNombre ?? '—'}</td>
+                    <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5 text-ink">{p.sitioNombre ?? '—'}</td>
                     {/* Cada cuánto se paga esta renta: sin esto, "vence en 5
                         días" no dice si el siguiente pago llega en una semana o
                         en un año. */}

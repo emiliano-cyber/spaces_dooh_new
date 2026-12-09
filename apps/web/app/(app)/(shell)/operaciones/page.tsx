@@ -156,7 +156,7 @@ export default function OperacionesPage() {
       {/* Indicadores (lenguaje del Dashboard). Todo sale de `ots`, que ya está
           cargado; «Sin asignar» es la bandeja Unassigned de ServiceTitan: lo
           que no tiene responsable se ve sin buscarlo. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         {!ots ? (
           <>
             <KPICardSkeleton />
@@ -249,7 +249,7 @@ export default function OperacionesPage() {
             type="button"
             onClick={() => setFiltro(f.value)}
             className={cn(
-              'rounded-full border px-3 py-1 text-[12px] font-medium transition-colors duration-150',
+              'rounded-full border px-3 py-1 text-[12px] font-medium transition-colors duration-150 min-h-[44px] fino:min-h-0',
               filtro === f.value
                 ? 'border-ink bg-ink text-white'
                 : 'border-border-strong text-muted hover:bg-surface-2',

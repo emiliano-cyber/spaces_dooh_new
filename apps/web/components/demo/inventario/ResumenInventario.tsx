@@ -170,7 +170,7 @@ export const IndicadoresInventario = ({
     <CardColapsable id="inventario.indicadores" titulo={t('inventario.indicadores')}>
       {/* Misma rejilla que el Dashboard: 4 columnas solo desde xl, porque entre
           1024 y 1279 el sidebar deja cada tarjeta demasiado angosta. */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
         <KPICard
           label={t('inventario.kpi.pantallas')}
           value={String(total)}
@@ -227,7 +227,7 @@ const Chip = ({
     className={cn(
       // `bg-transparent` explícito en el inactivo: sin preflight, un <button>
       // sin fondo hereda el gris del sistema operativo (ver inventario/page.tsx).
-      'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] transition-colors',
+      'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] transition-colors min-h-[44px] fino:min-h-0',
       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
       activo
         ? 'border-accent bg-accent-soft font-medium text-ink'
@@ -305,7 +305,7 @@ export const ChipsFiltroInventario = ({
 
 function clasePestana(activa: boolean): string {
   return cn(
-    'inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded px-3 py-2 text-[13px] sm:flex-none sm:px-4',
+    'inline-flex min-h-[44px] min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded px-3 py-2 text-[13px] fino:min-h-0 sm:flex-none sm:px-4',
     'transition-[background-color,box-shadow,color] duration-150',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
     activa
@@ -339,7 +339,7 @@ export const PestanasMedio = ({
     <div
       role="tablist"
       aria-label={t('inventario.chips.medio')}
-      className="flex w-full gap-1 rounded-md border border-border bg-surface-2 p-1 sm:w-auto"
+      className="grid w-full grid-cols-2 gap-1 rounded-md border border-border bg-surface-2 p-1 sm:flex sm:w-auto"
     >
       {opciones.map((o) => (
         <button

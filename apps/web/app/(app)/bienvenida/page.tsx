@@ -110,7 +110,7 @@ export default function Bienvenida() {
                 : t('cuenta.bienvenida.ya.otros', { n: estado.totalEntidades })}
             </p>
             {estado.entidades.length > 0 && (
-              <ul className="space-y-1 rounded border border-border bg-surface-2 p-3 text-[13px]">
+              <ul className="list-disc space-y-1 rounded border border-border bg-surface-2 p-3 pl-7 text-[13px]">
                 {estado.entidades.map((e) => (
                   <li key={e.id}>
                     <span className="font-medium text-ink">{e.razonSocial}</span>
@@ -130,18 +130,20 @@ export default function Bienvenida() {
             <p className="text-[13px] text-muted">
               {interpolarNodos(t('cuenta.bienvenida.cambiar'), {
                 enlace: (
-                  <Link href="/razones-sociales" className="underline hover:text-ink">
+                  <Link href="/razones-sociales" className="inline-flex min-h-[44px] items-center underline hover:text-ink fino:inline fino:min-h-0">
                     {t('nav.razones-sociales')}
                   </Link>
                 ),
               })}
             </p>
-            <Button variant="secondary" onClick={() => router.push('/razones-sociales')}>
-              {t('cuenta.bienvenida.ir-razones')}
-            </Button>
-            <Button variant="secondary" onClick={alInicio}>
-              {t('cuenta.comun.ir-inicio')}
-            </Button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button variant="secondary" onClick={() => router.push('/razones-sociales')}>
+                {t('cuenta.bienvenida.ir-razones')}
+              </Button>
+              <Button variant="secondary" onClick={alInicio}>
+                {t('cuenta.comun.ir-inicio')}
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}

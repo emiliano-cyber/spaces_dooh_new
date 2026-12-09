@@ -204,7 +204,7 @@ export function DemoSpaceEyes() {
   )
 
   return (
-    <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-4 py-6 sm:px-6">
+    <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-0 py-3 sm:px-6 sm:py-6">
       {/* Aviso permanente: esto es una demostración */}
       <div className="flex items-center gap-2 rounded-md border border-[#7c3aed40] bg-[#7c3aed12] px-3 py-2 text-[12px] text-ink">
         <Ejemplo />

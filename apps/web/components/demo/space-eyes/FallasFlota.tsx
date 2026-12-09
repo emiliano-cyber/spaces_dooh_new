@@ -297,7 +297,9 @@ export function FallasFlota() {
                     <p className="mt-1.5 text-[13px] font-semibold text-ink">{nombreDeFallaEnIdioma(f.nombre, idioma)}</p>
                     <dl className="mt-1 space-y-0.5">
                       <Dato titulo={t('spaceeyes.comun.equipo')}>
-                        <Link href={`/space-eyes/${f.device_id}`} className="text-accent hover:underline">
+                        {/* Vista móvil (09/12): el nombre del equipo y las fotos de la falla medían
+                            16-18 px de alto; 44 en táctil. Con ratón vuelven a ser inline. */}
+                        <Link href={`/space-eyes/${f.device_id}`} className="inline-flex min-h-[44px] items-center text-accent hover:underline fino:inline fino:min-h-0">
                           {f.equipo}
                         </Link>
                       </Dato>
@@ -337,9 +339,10 @@ export function FallasFlota() {
                 key={valor || 'todas'}
                 type="button"
                 onClick={() => setEstado(valor)}
+                // Vista móvil (09/12): segmentado a 44 px en táctil (medía 27).
                 className={cn(
-                  'rounded px-3 py-1.5 transition-colors duration-150',
-                  estado === valor ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
+                  'min-h-[44px] rounded px-3 py-1.5 transition-colors duration-150 fino:min-h-0',
+                  estado === valor ? 'bg-surface-2 font-medium text-ink' : 'bg-transparent text-muted hover:text-ink',
                 )}
               >
                 {t(texto)}
@@ -369,7 +372,7 @@ export function FallasFlota() {
                 </div>
                 <div className="text-muted">{donde(f, idioma)}</div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
-                  <Link href={`/space-eyes/${f.device_id}`} className="text-accent hover:underline">
+                  <Link href={`/space-eyes/${f.device_id}`} className="inline-flex min-h-[44px] items-center text-accent hover:underline fino:inline fino:min-h-0">
                     {f.equipo}
                   </Link>
                   <span className="tabular-nums">{fechaHora(f.detectada_en, idioma)}</span>
@@ -384,7 +387,7 @@ export function FallasFlota() {
                 {(f.evidencia || f.evidencia_recuperacion) && (
                   <div className="flex gap-3">
                     {f.evidencia && (
-                      <button type="button" onClick={() => setVerFoto(fotoSE(f.evidencia))} className="text-accent hover:underline">
+                      <button type="button" onClick={() => setVerFoto(fotoSE(f.evidencia))} className="inline-flex min-h-[44px] items-center bg-transparent text-accent hover:underline fino:inline fino:min-h-0">
                         {t('spaceeyes.fallas.foto-detectar')}
                       </button>
                     )}
@@ -392,7 +395,7 @@ export function FallasFlota() {
                       <button
                         type="button"
                         onClick={() => setVerFoto(fotoSE(f.evidencia_recuperacion))}
-                        className="text-accent hover:underline"
+                        className="inline-flex min-h-[44px] items-center bg-transparent text-accent hover:underline fino:inline fino:min-h-0"
                       >
                         {t('spaceeyes.fallas.foto-recuperar')}
                       </button>
@@ -420,7 +423,7 @@ export function FallasFlota() {
                   <tr key={f.id} className="hover:bg-surface-2">
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fechaHora(f.detectada_en, idioma)}</td>
                     <td className="px-3 py-2">
-                      <Link href={`/space-eyes/${f.device_id}`} className="text-accent hover:underline">
+                      <Link href={`/space-eyes/${f.device_id}`} className="inline-flex min-h-[44px] items-center text-accent hover:underline fino:inline fino:min-h-0">
                         {f.equipo}
                       </Link>
                     </td>
@@ -439,7 +442,7 @@ export function FallasFlota() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2">
                       {f.evidencia && (
-                        <button type="button" onClick={() => setVerFoto(fotoSE(f.evidencia))} className="text-accent hover:underline">
+                        <button type="button" onClick={() => setVerFoto(fotoSE(f.evidencia))} className="inline-flex min-h-[44px] items-center bg-transparent text-accent hover:underline fino:inline fino:min-h-0">
                           {t('spaceeyes.falla.al-detectar')}
                         </button>
                       )}
@@ -447,7 +450,7 @@ export function FallasFlota() {
                         <button
                           type="button"
                           onClick={() => setVerFoto(fotoSE(f.evidencia_recuperacion))}
-                          className="ml-2 text-accent hover:underline"
+                          className="ml-2 inline-flex min-h-[44px] items-center bg-transparent text-accent hover:underline fino:inline fino:min-h-0"
                         >
                           {t('spaceeyes.falla.al-recuperar')}
                         </button>

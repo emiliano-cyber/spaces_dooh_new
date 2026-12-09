@@ -220,8 +220,12 @@
 .demo-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-variant-numeric: tabular-nums;
 }
+/* Vista móvil (09/12): en una tabla estrecha el importe se partía en dos
+   renglones («$» arriba, la cifra abajo; 38 de 77 en Arrendadores). Solo en
+   celdas: las tablas ya se desplazan de lado, y fuera de ellas `.demo-num`
+   envuelve también folios y nombres de archivo que sí deben poder partirse. */
+td.demo-num, td .demo-num { white-space: nowrap; }
 
 /* Tarjeta de KPI: contenedor de consulta para que el número de adentro se mida
    contra el ANCHO DE LA TARJETA, no contra el de la ventana.
@@ -297,6 +301,15 @@
   box-shadow: 0 1px 3px rgba(0,0,0,.12); color: #111;
   font-family: Georgia, "Times New Roman", serif; font-size: 11pt; line-height: 1.7;
   text-align: justify; hyphens: auto;
+}
+/* Vista móvil (09/12): con 2.5 cm de margen, en un celular de 360 px el texto
+   quedaba en una columna de 139 px. Solo en pantalla: la impresión sigue en carta. */
+@media screen and (max-width: 640px) {
+  .demo-root .doc-hoja { padding: 1.25rem; text-align: left; }
+}
+/* Y los botones del documento (imprimir, firmar…) con blanco de dedo. */
+@media screen and (pointer: coarse) {
+  .demo-root .doc-btn { min-height: 44px; }
 }
 /* Membrete: el logo de la empresa, encima del título. Es papelería, no texto del
    contrato (no entra en el hash de la firma). Se acota para que un PNG grande no

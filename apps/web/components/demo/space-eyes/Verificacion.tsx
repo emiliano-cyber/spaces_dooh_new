@@ -111,9 +111,10 @@ export function Verificacion({ encabezado = true }: { encabezado?: boolean }) {
                 setResultado(clave)
                 setPagina(1)
               }}
+              // Vista móvil (09/12): segmentado a 44 px en táctil (medía 27).
               className={cn(
-                'rounded px-3 py-1.5 transition-colors duration-150',
-                resultado === clave ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
+                'min-h-[44px] rounded px-3 py-1.5 transition-colors duration-150 fino:min-h-0',
+                resultado === clave ? 'bg-surface-2 font-medium text-ink' : 'bg-transparent text-muted hover:text-ink',
               )}
             >
               {t(texto)}

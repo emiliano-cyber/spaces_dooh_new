@@ -287,7 +287,10 @@ export function AltaDispositivo() {
 
   return (
     <div className="mx-auto w-full max-w-[1100px] space-y-4 px-4 py-6 sm:px-6">
-      <Link href="/space-eyes" className="inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-ink">
+      {/* Vista móvil (09/12): «‹ Space Eyes» medía 18 px de alto; 44 en táctil. Lo
+          mismo los enlaces de descarga, que van dentro del texto y con ratón
+          vuelven a ser inline. */}
+      <Link href="/space-eyes" className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] text-muted hover:text-ink fino:min-h-0">
         <ChevronLeft className="h-3.5 w-3.5" /> Space Eyes
       </Link>
 
@@ -383,7 +386,7 @@ export function AltaDispositivo() {
                   <>
                     {' '}
                     (
-                    <a href={info.apk.url} className="text-accent hover:underline">
+                    <a href={info.apk.url} className="inline-flex min-h-[44px] items-center text-accent hover:underline fino:inline fino:min-h-0">
                       {tr('spaceeyes.alta.tel.descargar', { version: info.apk.version ?? '' })}
                     </a>
                     )
@@ -425,7 +428,11 @@ export function AltaDispositivo() {
                 key={id}
                 type="button"
                 onClick={() => setModoPi(id)}
-                className={cn('rounded px-3 py-1.5', modoPi === id ? 'bg-accent text-white' : 'text-muted hover:text-ink')}
+                // Vista móvil (09/12): segmentado a 44 px en táctil (medía 27).
+                className={cn(
+                  'min-h-[44px] rounded px-3 py-1.5 fino:min-h-0',
+                  modoPi === id ? 'bg-accent text-white' : 'bg-transparent text-muted hover:text-ink',
+                )}
               >
                 {tr(txt)}
               </button>
@@ -577,7 +584,7 @@ export function AltaDispositivo() {
                   <>
                     {' '}
                     (
-                    <a href={info.agentePc.url} className="text-accent hover:underline">
+                    <a href={info.agentePc.url} className="inline-flex min-h-[44px] items-center text-accent hover:underline fino:inline fino:min-h-0">
                       SpaceEyeAgente {info.agentePc.version}
                     </a>
                     )

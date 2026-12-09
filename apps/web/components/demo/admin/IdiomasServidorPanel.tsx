@@ -132,7 +132,7 @@ export function IdiomasServidorPanel({
     >
       <p className="m-0 text-[12px] text-muted">{t('admin.idiomas_servidor.ayuda')}</p>
 
-      <label className="flex items-center gap-2 text-[13px] text-ink">
+      <label className="flex items-center gap-2 text-[13px] text-ink min-h-[44px] fino:min-h-0">
         <input
           type="checkbox"
           checked={usarServidor}
@@ -146,7 +146,7 @@ export function IdiomasServidorPanel({
 
       <div className={cn('flex flex-wrap gap-x-5 gap-y-2 pl-1', usarServidor && 'opacity-50')}>
         {IDIOMAS.map((i) => (
-          <label key={i} className="flex items-center gap-1.5 text-[13px] text-ink">
+          <label key={i} className="flex items-center gap-1.5 text-[13px] text-ink min-h-[44px] fino:min-h-0">
             <input
               type="checkbox"
               data-idioma={i}

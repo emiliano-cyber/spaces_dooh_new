@@ -146,7 +146,7 @@ export function TableroPeriodo() {
         ) : error ? (
           <p className="text-[13px] text-error">{error}</p>
         ) : !r ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
             <KPICardSkeleton />
             <KPICardSkeleton />
             <KPICardSkeleton />
@@ -160,7 +160,7 @@ export function TableroPeriodo() {
                 vencido. Lo que se cobra va primero; la renta baja a la franja
                 de abajo. Son LOS MISMOS campos de `resumenFinanzasApi`: aquí
                 no se suma ni se redondea nada. */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
               <KPICard
                 label={t('finanzas.periodo.por-cobrar')}
                 value={formatMonto(r.saldoFinal, idioma)}

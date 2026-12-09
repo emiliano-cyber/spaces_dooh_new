@@ -64,3 +64,40 @@ a {
   0%   { transform: translateX(-100%); }
   100% { transform: translateX(400%); }
 }
+
+/* Vista móvil (09/12): iOS hace zoom al enfocar un campo con letra < 16 px, y
+   la base de la app es de 14 px, así que pasaba en TODOS los formularios. Solo
+   en pantallas chicas o táctiles (un celular en horizontal pasa de 767 px); en
+   escritorio con ratón los campos conservan su tamaño. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  /* Y 44 px de alto: los `h-8`/`h-9` daban 28-32 px de blanco para el dedo. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select {
+    min-height: 44px;
+  }
+}
+
+/* Vista móvil (09/12): los controles por omisión de los mapas (acercar,
+   alejar, mi ubicación) miden 29 px; con el dedo se fallan. */
+@media (pointer: coarse) {
+  .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Vista móvil (09/12): dentro del contenido había letra de 10-11 px (46
+   elementos solo en Inventario). En pantalla táctil sube a 12 px, el mínimo
+   legible en un celular. Solo dentro de <main>: los globos de la barra
+   superior (el contador de avisos) tienen su caja medida para 10 px. */
+@media (max-width: 767px), (pointer: coarse) {
+  .demo-root main .text-\[10px\],
+  .demo-root main .text-\[11px\] {
+    font-size: 12px;
+  }
+}

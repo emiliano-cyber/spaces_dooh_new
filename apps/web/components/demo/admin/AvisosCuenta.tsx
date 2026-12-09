@@ -133,25 +133,29 @@ export function AvisosCuenta() {
             <tr key={tipo} className="border-t border-border">
               <td className="py-2 pr-2 text-ink">{t(`cuenta.avisos.tipo.${claveTipo(tipo)}`)}</td>
               <td className="py-2 text-center">
-                <input
-                  type="checkbox"
-                  aria-label={`${t('cuenta.avisos.col.correo')} · ${t(`cuenta.avisos.tipo.${claveTipo(tipo)}`)}`}
-                  checked={marcados.has(clave(tipo, 'correo'))}
-                  disabled={busy}
-                  onChange={() => alternar(tipo, 'correo')}
-                  className="h-4 w-4 accent-[var(--accent)]"
-                />
+                <label className="flex min-h-[44px] w-full cursor-pointer items-center justify-center fino:min-h-0">
+                  <input
+                    type="checkbox"
+                    aria-label={`${t('cuenta.avisos.col.correo')} · ${t(`cuenta.avisos.tipo.${claveTipo(tipo)}`)}`}
+                    checked={marcados.has(clave(tipo, 'correo'))}
+                    disabled={busy}
+                    onChange={() => alternar(tipo, 'correo')}
+                    className="h-5 w-5 fino:h-4 fino:w-4 accent-[var(--accent)]"
+                  />
+                </label>
               </td>
               <td className="py-2 text-center">
-                <input
-                  type="checkbox"
-                  aria-label={`${WHATSAPP} · ${t(`cuenta.avisos.tipo.${claveTipo(tipo)}`)}`}
-                  title={whatsappActivo ? undefined : t('cuenta.avisos.whatsapp.casilla')}
-                  checked={marcados.has(clave(tipo, 'whatsapp'))}
-                  disabled={busy || !whatsappActivo}
-                  onChange={() => alternar(tipo, 'whatsapp')}
-                  className="h-4 w-4 accent-[var(--accent)] disabled:opacity-40"
-                />
+                <label className="flex min-h-[44px] w-full cursor-pointer items-center justify-center fino:min-h-0">
+                  <input
+                    type="checkbox"
+                    aria-label={`${WHATSAPP} · ${t(`cuenta.avisos.tipo.${claveTipo(tipo)}`)}`}
+                    title={whatsappActivo ? undefined : t('cuenta.avisos.whatsapp.casilla')}
+                    checked={marcados.has(clave(tipo, 'whatsapp'))}
+                    disabled={busy || !whatsappActivo}
+                    onChange={() => alternar(tipo, 'whatsapp')}
+                    className="h-5 w-5 fino:h-4 fino:w-4 accent-[var(--accent)] disabled:opacity-40"
+                  />
+                </label>
               </td>
             </tr>
           ))}

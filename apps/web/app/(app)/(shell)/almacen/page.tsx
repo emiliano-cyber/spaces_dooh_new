@@ -147,7 +147,7 @@ export default function AlmacenPage() {
           vacío que nadie ha comprobado. */}
       {!falloCarga && (
         <CardColapsable id="almacen.indicadores" titulo={t('operaciones.almacen.indicadores')}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
             {!activos ? (
               <>
                 <KPICardSkeleton /><KPICardSkeleton /><KPICardSkeleton /><KPICardSkeleton />
@@ -210,8 +210,8 @@ export default function AlmacenPage() {
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
-                  <th className="px-4 py-2 font-medium">{t('operaciones.almacen.col.etiqueta')}</th>
-                  <th className="px-4 py-2 font-medium">{t('operaciones.almacen.col.descripcion')}</th>
+                  <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2 font-medium">{t('operaciones.almacen.col.etiqueta')}</th>
+                  <th className="min-w-[12rem] px-4 py-2 font-medium">{t('operaciones.almacen.col.descripcion')}</th>
                   <th className="px-4 py-2 font-medium">{t('operaciones.almacen.col.tipo')}</th>
                   <th className="px-4 py-2 font-medium">{t('operaciones.almacen.col.datos')}</th>
                   <th className="px-4 py-2 font-medium">{t('operaciones.almacen.col.estado')}</th>
@@ -222,7 +222,7 @@ export default function AlmacenPage() {
               <tbody className="divide-y divide-border">
                 {visibles.map((a) => (
                   <tr key={a.id}>
-                    <td className="demo-num px-4 py-2.5 font-medium text-ink">{a.etiqueta}</td>
+                    <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none demo-num px-4 py-2.5 font-medium text-ink">{a.etiqueta}</td>
                     <td className="px-4 py-2.5 text-muted">{a.descripcion}</td>
                     <td className="px-4 py-2.5 text-muted">{tipoActivoTexto(a.tipoActivo, t)}</td>
                     <td className="px-4 py-2.5 text-muted">{datosDelArticulo(a, t)}</td>
@@ -433,7 +433,7 @@ function PastillaTipo({ activa, onClick, label, cuenta }: { activa: boolean; onC
       onClick={onClick}
       // 26/10 · el chip del Dashboard; el activo en acento suave y no en negro
       // (`bg-ink`), un estilo que no existía en ningún otro módulo.
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] ${
+      className={`inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] fino:min-h-0 ${
         activa ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-transparent text-muted hover:text-ink'
       }`}
     >

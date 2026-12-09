@@ -218,7 +218,7 @@ export function ValidacionPanel({ campanaId }: { campanaId: string }) {
                         title={t('campanas.validacion.bajar.title')}
                         disabled={busyCr === cr.id}
                         onClick={() => setConfirmar(cr)}
-                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-error transition-colors hover:bg-error-soft disabled:opacity-50"
+                        className="inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded text-error fino:h-5 fino:w-5 transition-colors hover:bg-error-soft disabled:opacity-50"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>

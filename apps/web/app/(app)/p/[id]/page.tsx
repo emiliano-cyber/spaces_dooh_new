@@ -256,7 +256,7 @@ export default function PropuestaPublicaPage({ params }: { params: { id: string 
       <Card>
         <CardHeader><CardTitle>{t('propuestas.ficha.resumen')}</CardTitle></CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 lg:grid-cols-4">
             <Kpi icon={<Wallet className="h-4 w-4" />} tono="info" label={t('propuestas.ficha.kpi.total')} value={formatMonto(p.total, idioma)} />
             <Kpi icon={<Coins className="h-4 w-4" />} tono="success" label={t('propuestas.comun.neto')} value={formatMonto(p.neto, idioma)} />
             <Kpi icon={<Receipt className="h-4 w-4" />} tono="ambar" label={t('propuestas.comun.iva', { pct: ivaPct })} value={formatMonto(p.iva, idioma)} />
@@ -613,7 +613,7 @@ function Meta({ icon, label, value }: { icon?: React.ReactNode; label: string; v
       <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-muted">
         {icon}{label}
       </div>
-      <div className="mt-0.5 truncate text-[13px] font-medium text-ink" title={value}>{value}</div>
+      <div className="mt-0.5 break-words text-[13px] font-medium text-ink sm:truncate" title={value}>{value}</div>
     </div>
   )
 }
@@ -632,7 +632,7 @@ function Kpi({ icon, tono, label, value }: { icon: React.ReactNode; tono: string
       </span>
       <div className="min-w-0">
         <div className="text-[10px] font-medium uppercase tracking-wide text-muted">{label}</div>
-        <div className="demo-num truncate text-[16px] font-semibold text-ink">{value}</div>
+        <div className="demo-num whitespace-nowrap text-[16px] font-semibold text-ink">{value}</div>
       </div>
     </div>
   )

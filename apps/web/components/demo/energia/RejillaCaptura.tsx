@@ -55,7 +55,7 @@ export function RejillaCaptura({
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
-            <th className="px-2 py-2 text-left font-normal">{t('energia.predio-o-pantalla')}</th>
+            <th className="sticky left-0 z-[1] bg-surface sm:static px-2 py-2 text-left font-normal">{t('energia.predio-o-pantalla')}</th>
             {tablero.meses.map((m) => (
               <th key={m} className="px-2 py-2 text-right font-normal">
                 {etiquetaDeMes(m.slice(0, 7), idioma)}
@@ -67,7 +67,7 @@ export function RejillaCaptura({
         <tbody>
           {filas.map((f) => (
             <tr key={f.punto.clave} className="border-b border-border/60">
-              <td className="px-2 py-2 align-top">
+              <td className="sticky left-0 z-[1] bg-surface sm:static px-2 py-2 align-top">
                 <div className="text-ink">{f.punto.nombre}</div>
                 <div className="text-[11px] text-muted">
                   {f.punto.tipo === 'predio'
@@ -91,7 +91,7 @@ export function RejillaCaptura({
                     <span title={t('energia.rejilla.hueco')}>—</span>
                   ) : (
                     <div className="space-y-0.5">
-                      <div className="text-ink">{formatMonto(c.importe ?? 0, idioma)}</div>
+                      <div className="demo-num whitespace-nowrap text-ink">{formatMonto(c.importe ?? 0, idioma)}</div>
                       <div className="text-[11px] text-muted">
                         {numeroEnIdioma(c.kwh ?? 0, idioma, { maximumFractionDigits: 0 })} kWh
                       </div>
@@ -108,11 +108,11 @@ export function RejillaCaptura({
                           key={r.id}
                           type="button"
                           onClick={() => setPorBorrar(r)}
-                          className="group flex w-full items-center justify-end gap-1 bg-transparent text-[11px] normal-case text-muted hover:text-error focus-visible:text-error"
+                          className="group flex w-full items-center justify-end gap-1 bg-transparent text-[11px] normal-case text-muted hover:text-error focus-visible:text-error whitespace-nowrap min-h-[44px] fino:min-h-0"
                           title={t('energia.rejilla.borrar-este')}
                           aria-label={t('energia.rejilla.borrar-aria', { medidor: r.medidor ?? t('energia.sin-numero') })}
                         >
-                          <Trash2 className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                          <Trash2 className="h-3 w-3 shrink-0 opacity-100 transition-opacity fino:opacity-0 fino:group-hover:opacity-100 fino:group-focus-visible:opacity-100" />
                           {r.medidor ?? t('energia.sin-numero')}
                         </button>
                       ))}

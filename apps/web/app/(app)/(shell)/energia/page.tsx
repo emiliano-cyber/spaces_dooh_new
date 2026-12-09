@@ -174,8 +174,8 @@ export default function EnergiaPage() {
       {/* El periodo es un FILTRO de la rejilla y los indicadores, no un campo
           del recibo: dentro de la tarjeta de captura se leía como un formulario
           de cinco campos más dos fechas. Mismo `setRango` y mismos `id`. */}
-      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-        <span className="pb-2 text-[13px] font-medium text-ink">{t('compartidos.periodo.aria')}</span>
+      <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 sm:flex sm:flex-wrap">
+        <span className="col-span-2 text-[13px] font-medium text-ink sm:col-span-1 sm:pb-2">{t('compartidos.periodo.aria')}</span>
         <div>
           <label className="mb-1 block text-[11px] text-muted" htmlFor="desde">
             {t('compartidos.periodo.desde')}

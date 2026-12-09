@@ -299,9 +299,18 @@ describe('aislamiento (R2)', () => {
   })
 })
 
+// En fechas LIBRES: con Vallas encendida por omisión (v0.12.20) generar en
+// las fechas de «Navidad Coca» choca, con razón, con su reserva del sitio
+// entero (campanas-repo, VALLAS-VENTA fase 4) y da 409. Aquí se mide que la
+// marca viaje a la campaña, no la venta doble, que tiene sus propias pruebas.
+// Y cada caso en su tramo: la campaña que genera el primero se queda, y el
+// segundo chocaría con ella.
+const LIBRES = { fechaInicio: enDias(FIN + 1), fechaFin: enDias(FIN + 20) }
+const LIBRES_2 = { fechaInicio: enDias(FIN + 21), fechaFin: enDias(FIN + 40) }
+
 describe('generar la campaña copia la marca', () => {
   it('aprobada → la campaña nace con campanas.marca = la de la propuesta', async () => {
-    const p = await crear(ca, { marca: 'Pepsi', clienteId: alfa.clienteId }, alfa.sitioId)
+    const p = await crear(ca, { marca: 'Pepsi', clienteId: alfa.clienteId, ...LIBRES }, alfa.sitioId)
     expect(p.status, JSON.stringify(p.datos)).toBe(201)
     const item = p.datos.items[0].id
     expect((await ca.pedir(`/api/propuestas/items/${item}/`, { metodo: 'PATCH', cuerpo: { aprobado: true } })).status).toBe(200)
@@ -316,7 +325,7 @@ describe('generar la campaña copia la marca', () => {
   it('sin marca → la campaña queda en NULL (la regla usa el cliente)', async () => {
     // El sitio con contrato completo (el de `sembrarTenant`): sin contrato la
     // campaña no se genera (ADR 0003) y la prueba mediría otra cosa.
-    const p = await crear(ca, { clienteId: alfa.clienteId }, alfa.sitioId)
+    const p = await crear(ca, { clienteId: alfa.clienteId, ...LIBRES_2 }, alfa.sitioId)
     expect(p.status, JSON.stringify(p.datos)).toBe(201)
     const item = p.datos.items[0].id
     expect((await ca.pedir(`/api/propuestas/items/${item}/`, { metodo: 'PATCH', cuerpo: { aprobado: true } })).status).toBe(200)

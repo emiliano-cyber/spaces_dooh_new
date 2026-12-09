@@ -69,7 +69,7 @@ export function ItemNotificacion({
         onClick={() => onBorrar(n.id)}
         aria-label={t('shell.notificacion.borrar-aria', { titulo: v.titulo })}
         title={t('shell.notificacion.borrar-title')}
-        className="mt-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="inline-flex h-[44px] w-[44px] shrink-0 items-center fino:mt-1.5 fino:h-6 fino:w-6 justify-center rounded text-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <X className="h-3.5 w-3.5" />
       </button>

@@ -273,7 +273,7 @@ export function AltaSitioDialog({
             </div>
           )}
           {ve('iluminado') && (
-          <label className="flex items-center gap-2 text-[13px] text-ink">
+          <label className="flex items-center gap-2 text-[13px] text-ink min-h-[44px] fino:min-h-0">
             <input type="checkbox" checked={iluminado} onChange={(e) => setIluminado(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
             {t('comercial.alta.iluminacion')}
           </label>
@@ -297,7 +297,7 @@ export function AltaSitioDialog({
                   type="button"
                   onClick={() => setComercializacion(c)}
                   className={cn(
-                    'flex-1 rounded border px-3 py-2 text-[13px] font-medium transition-colors duration-150',
+                    'flex-1 rounded border px-3 py-2 text-[13px] font-medium transition-colors duration-150 min-h-[44px] fino:min-h-0',
                     comercializacion === c ? 'border-accent bg-[#f59e0b1a] text-ink' : 'border-border-strong text-muted hover:bg-surface-2',
                   )}
                 >
@@ -315,7 +315,7 @@ export function AltaSitioDialog({
             </Campo>
           )}
           {ve('network') && (
-          <label className="flex items-center gap-2 text-[13px] text-ink">
+          <label className="flex items-center gap-2 text-[13px] text-ink min-h-[44px] fino:min-h-0">
             <input type="checkbox" checked={enNetwork} onChange={(e) => setEnNetwork(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
             {t('comercial.alta.network')}
           </label>
