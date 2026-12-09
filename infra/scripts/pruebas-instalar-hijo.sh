@@ -512,8 +512,8 @@ limpiar
 escenario 'EYES · --solo-eyes: todo lo de --con-eyes, y la app recortada a Space Eyes'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR" --solo-eyes
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --solo-eyes
 codigo_es 0
 escrito_casa /etc/space-os/app.env '^SPACE_OS_EDICION=eyes$'
 escrito_casa /etc/space-os/app.env '^SPACE_EYE_KEY=se_[0-9a-f]{12}_[A-Za-z0-9_-]{40,}$'
@@ -525,8 +525,8 @@ limpiar
 escenario 'EYES · --con-eyes NO recorta la app: SPACE OS completo con su Space Eye'
 preparar
 fabricar_licencia p "$DOM"
-correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota -- \
-  --instancia p --dominio "$DOM" --licencia "$LICDIR" --con-eyes
+correr REGISTRY=registro.ejemplo/x PADRE_URL=https://padre.ejemplo.invalid FLOTA_TOKEN=t0ken-de-flota "${GOOGLE_ENV[@]}" -- \
+  --instancia p --dominio "$DOM" --licencia "$LICDIR" --email "$CORREO_DUENO" --con-eyes
 codigo_es 0
 escrito_casa /etc/space-os/app.env '^SPACE_OS_EDICION=$'
 limpiar
