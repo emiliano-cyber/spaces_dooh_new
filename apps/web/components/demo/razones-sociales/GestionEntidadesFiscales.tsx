@@ -271,7 +271,7 @@ export function GestionEntidadesFiscales({
                 onClick={() => alternarRol(c.rol)}
                 aria-pressed={puesto}
                 className={cn(
-                  'm-0 cursor-pointer rounded-full border px-2.5 py-1 text-[12px] transition-colors',
+                  'm-0 inline-flex min-h-[44px] cursor-pointer items-center rounded-full border px-3 py-1 text-[12px] transition-colors sm:min-h-0 sm:px-2.5',
                   puesto
                     ? 'border-accent bg-accent text-white'
                     : 'border-border-strong bg-surface text-ink hover:border-accent',

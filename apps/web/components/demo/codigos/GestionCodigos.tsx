@@ -299,7 +299,9 @@ export function GestionCodigos() {
             {codigos.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-3 text-muted">
-                  {t('codigos.lista.vacia')}
+                  <div className="sticky left-3 max-w-[calc(100vw-5rem)] sm:static sm:max-w-none">
+                    {t('codigos.lista.vacia')}
+                  </div>
                 </td>
               </tr>
             )}

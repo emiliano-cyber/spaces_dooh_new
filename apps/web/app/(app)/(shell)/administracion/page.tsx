@@ -163,7 +163,7 @@ function Usuarios({ onToast }: { onToast: (m: string) => void }) {
     ) : (
       <select value={u.rol} onChange={(e) => cambiarRol(u.id, e.target.value as RolDemo, u.nombre)}
         aria-label={t('admin.usuarios.rol-de', { nombre: u.nombre })}
-        className="h-8 rounded border border-border-strong bg-surface px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        className="h-[44px] rounded border border-border-strong bg-surface px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-8">
         {ROLES.map((r) => <option key={r.value} value={r.value}>{rolLabel(r.value, idioma)}</option>)}
       </select>
     )
@@ -181,7 +181,7 @@ function Usuarios({ onToast }: { onToast: (m: string) => void }) {
     return (
       <button type="button" onClick={() => toggle(u.id, u.activo, u.nombre)}
         title={u.activo ? t('admin.usuarios.pulsa-desactivar', { nombre: u.nombre }) : t('admin.usuarios.pulsa-activar', { nombre: u.nombre })}
-        className={cn('m-0 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-[12px] font-medium',
+        className={cn('m-0 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-0.5 text-[12px] font-medium sm:min-h-0 sm:px-2',
           'transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
           tono)}>
         <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', u.activo ? 'bg-success' : 'bg-muted')} />
@@ -192,7 +192,7 @@ function Usuarios({ onToast }: { onToast: (m: string) => void }) {
   }
   const controlPassword = (u: UsuarioDemo, esYo: boolean) => (
     <button type="button" onClick={() => setPasswordDe(u)}
-      className="m-0 inline-flex cursor-pointer items-center gap-1.5 rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      className="m-0 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded border border-border-strong bg-surface px-2 py-1 text-[12px] text-ink sm:min-h-0 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <KeyRound className="h-3.5 w-3.5 text-muted" /> {esYo ? t('admin.usuarios.cambiar-mia') : t('admin.usuarios.cambiar')}
     </button>
   )
@@ -202,7 +202,7 @@ function Usuarios({ onToast }: { onToast: (m: string) => void }) {
     <button type="button" onClick={() => setBorrarDe(u)}
       title={t('admin.usuarios.eliminar-a', { nombre: u.nombre })}
       aria-label={t('admin.usuarios.eliminar-a', { nombre: u.nombre })}
-      className="m-0 inline-flex cursor-pointer items-center gap-1.5 rounded border border-error bg-surface px-2 py-1 text-[12px] text-error hover:bg-error-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      className="m-0 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded border border-error bg-surface px-2 py-1 text-[12px] text-error sm:min-h-0 hover:bg-error-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <Trash2 className="h-3.5 w-3.5" /> {t('admin.usuarios.eliminar')}
     </button>
   )
@@ -900,14 +900,14 @@ function MatrizRoles() {
                   {/* Primera columna fija: en móvil la tabla se desplaza a
                       lo ancho y, sin esto, el nombre del módulo se iba con el
                       scroll y quedaban columnas de letras sin saber de qué. */}
-                  <th className="sticky left-0 z-10 bg-surface px-4 py-2 font-medium">{t('admin.matriz.col.modulo')}</th>
+                  <th className="sticky left-0 z-10 max-w-[7.5rem] bg-surface px-2 py-2 font-medium shadow-[4px_0_6px_-4px_rgba(0,0,0,.25)] sm:max-w-none sm:px-4 sm:shadow-none">{t('admin.matriz.col.modulo')}</th>
                   {data.roles.map((r) => <th key={r.rol} className="px-3 py-2 text-center font-medium">{idioma === 'es' ? r.label : rolLabel(r.rol as RolDemo, idioma)}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {data.modulos.map((mod) => (
                   <tr key={mod.key} className="border-b border-border last:border-0">
-                    <td className="sticky left-0 z-10 bg-surface px-4 py-2.5 align-top">
+                    <td className="sticky left-0 z-10 max-w-[7.5rem] bg-surface px-2 py-2.5 align-top shadow-[4px_0_6px_-4px_rgba(0,0,0,.25)] sm:max-w-none sm:px-4 sm:shadow-none">
                       <div className="font-medium text-ink">{etiquetaModulo(mod.key, mod.label, idioma, t)}</div>
                       {/* ADR 0010: qué áreas del producto abre esta casilla. La
                           matriz mostraba 8 módulos y parecía completa, pero
@@ -936,7 +936,7 @@ function MatrizRoles() {
                                     disabled={candado.enviando}
                                     onClick={() => alternar(mod.key, r.rol, c)}
                                     className={cn(
-                                      'm-0 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded border text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait',
+                                      'm-0 inline-flex h-[44px] w-[36px] cursor-pointer items-center justify-center rounded border text-[12px] font-semibold sm:h-5 sm:w-5 sm:text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait',
                                       activo ? 'border-accent bg-accent text-white' : 'border-dashed border-border-strong bg-surface text-muted hover:bg-surface-2',
                                     )}
                                   >
@@ -1154,7 +1154,7 @@ function Configuracion({ onToast }: { onToast: (m: string) => void }) {
       <nav aria-label={t('admin.cfg.secciones')} className="flex flex-wrap items-center gap-1.5">
         {FAMILIAS_CONFIG.map((f) => (
           <a key={f.id} href={`#${f.id}`}
-            className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[12px] text-ink no-underline transition-colors hover:border-border-strong hover:bg-surface-2">
+            className="inline-flex min-h-[44px] items-center rounded-full border border-border bg-surface px-3 py-0.5 text-[12px] text-ink no-underline sm:min-h-0 sm:px-2.5 transition-colors hover:border-border-strong hover:bg-surface-2">
             {t(f.label)}
           </a>
         ))}
@@ -1299,14 +1299,14 @@ function Configuracion({ onToast }: { onToast: (m: string) => void }) {
                   <button type="button" disabled={config.ivaTasas.length <= 1}
                     aria-label={t('admin.iva.quitar', { n: p })} title={t('admin.iva.quitar', { n: p })}
                     onClick={() => guardar({ ivaTasas: config.ivaTasas.filter((x) => x !== p) })}
-                    className="m-0 inline-flex cursor-pointer border-0 bg-transparent p-0 text-muted hover:text-error disabled:cursor-default disabled:opacity-30"><X className="h-3.5 w-3.5" /></button>
+                    className="m-0 inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-muted hover:text-error sm:h-auto sm:w-auto disabled:cursor-default disabled:opacity-30"><X className="h-3.5 w-3.5" /></button>
                 </span>
               ))}
               <div className="inline-flex items-center gap-1">
                 {/* P-L2-1 · en italiano «10,5»; lo que no se entiende se queda
                     en rojo en el campo y no se agrega ni se borra. */}
                 <EntradaCifra type="number" valor={nuevoIva} onCambio={setNuevoIva} placeholder="%"
-                  className="h-8 w-20 rounded border border-border-strong bg-surface px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="h-[44px] w-20 rounded border border-border-strong bg-surface px-2 text-[13px] sm:h-8 text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   decimales={2} minimo={0} maximo={100} />
                 <Button size="sm" variant="success" onClick={() => {
                   if (cifraIlegible(nuevoIva, idioma)) return
@@ -1325,12 +1325,12 @@ function Configuracion({ onToast }: { onToast: (m: string) => void }) {
                 <span key={p} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-2.5 py-1 text-[13px] text-ink">
                   <span className="demo-num">{p}</span>
                   <button type="button" aria-label={t('admin.plazos.quitar', { n: p })} title={t('admin.plazos.quitar', { n: p })}
-                    onClick={() => guardar({ plazosCobranza: config.plazosCobranza.filter((x) => x !== p) })} className="m-0 inline-flex cursor-pointer border-0 bg-transparent p-0 text-muted hover:text-error"><X className="h-3.5 w-3.5" /></button>
+                    onClick={() => guardar({ plazosCobranza: config.plazosCobranza.filter((x) => x !== p) })} className="m-0 inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-muted hover:text-error sm:h-auto sm:w-auto"><X className="h-3.5 w-3.5" /></button>
                 </span>
               ))}
               <div className="inline-flex items-center gap-1">
                 <EntradaCifra type="number" valor={nuevoPlazo} onCambio={setNuevoPlazo} placeholder={t('admin.plazos.dias')}
-                  className="h-8 w-20 rounded border border-border-strong bg-surface px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="h-[44px] w-20 rounded border border-border-strong bg-surface px-2 text-[13px] sm:h-8 text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   decimales={0} minimo={1} />
                 <Button size="sm" variant="success" onClick={() => {
                   if (cifraIlegible(nuevoPlazo, idioma)) return
@@ -1657,7 +1657,7 @@ function RazonSocialPrincipal({
           {entidades === undefined ? t('comun.cargando') : t('admin.fiscal.sin-razones')}
         </div>
       )}
-      <Link href="/razones-sociales" className="mt-1 inline-block text-[11px] font-medium text-accent hover:underline">
+      <Link href="/razones-sociales" className="mt-1 inline-flex min-h-[44px] items-center text-[11px] sm:inline-block sm:min-h-0 font-medium text-accent hover:underline">
         {t('admin.fiscal.agregar-editar')}
       </Link>
     </Campo>

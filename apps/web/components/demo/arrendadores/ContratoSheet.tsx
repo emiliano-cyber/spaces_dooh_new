@@ -217,7 +217,7 @@ export function ContratoSheet({
                   <button
                     type="button"
                     onClick={() => setPagadoraOpen(true)}
-                    className="text-[12px] text-accent underline-offset-2 hover:underline"
+                    className="inline-flex min-h-[44px] items-center text-[12px] text-accent underline-offset-2 hover:underline sm:min-h-0"
                   >
                     {t('arrendadores.ficha.cambiar')}
                   </button>
@@ -232,7 +232,7 @@ export function ContratoSheet({
                 href={`/spaces-dooh/contrato/${contrato.id}/`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-[12px] text-info hover:bg-surface-2"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-[12px] text-info sm:min-h-0 hover:bg-surface-2"
               >
                 <FileText className="h-3.5 w-3.5" /> {t('arrendadores.ficha.generar')}
               </a>
@@ -244,7 +244,7 @@ export function ContratoSheet({
                   target="_blank"
                   rel="noopener noreferrer"
                   download="contrato.pdf"
-                  className="inline-flex items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-[12px] text-info hover:bg-surface-2"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-border px-2.5 py-1.5 text-[12px] text-info sm:min-h-0 hover:bg-surface-2"
                 >
                   <FileText className="h-3.5 w-3.5" /> {t('arrendadores.ficha.ver-firmado')}
                 </a>

@@ -215,7 +215,7 @@ function FormularioProspecto({
               type="button"
               disabled={editando}
               onClick={() => set({ tipo: x, datos: {} })}
-              className={`rounded border px-3 py-1.5 text-sm ${
+              className={`min-h-[44px] rounded border px-3 py-1.5 text-sm sm:min-h-0 ${
                 valor.tipo === x ? 'border-accent bg-accent-soft text-ink' : 'border-border-strong text-muted'
               } disabled:opacity-60`}
             >
@@ -703,7 +703,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
         <div className="flex flex-wrap gap-1.5" role="tablist">
           {VISTAS.map((v) => (
             <button key={v.clave} role="tab" aria-selected={vista === v.clave} type="button" onClick={() => { setVista(v.clave); setNumPagina(1) }}
-              className={`rounded-full border px-3 py-1 text-[12px] transition-colors ${vista === v.clave ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-transparent text-muted hover:text-ink'}`}>
+              className={`min-h-[44px] rounded-full border px-3 py-1 text-[12px] transition-colors sm:min-h-0 ${vista === v.clave ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-transparent text-muted hover:text-ink'}`}>
               {t(v.label)} <span className="demo-num text-muted">{cuenta(v.clave)}</span>
             </button>
           ))}
@@ -755,7 +755,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
               ))
             )}
             {pagina && visibles.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-muted"><div className="sticky left-3 max-w-[calc(100vw-5rem)] sm:static sm:max-w-none">
                 {vista === 'curso'
                   ? t('clientes.captacion.vacia.curso')
                   : vista === 'revision'
@@ -763,7 +763,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
                     : vista === 'cerrados'
                       ? t('clientes.captacion.vacia.cerrados')
                       : t('clientes.captacion.vacia.todos')}
-              </td></tr>
+              </div></td></tr>
             )}
             {visibles.map((p) => {
               const vencido = p.siguientePasoFecha && p.siguientePasoFecha < hoy && !etapaCerrada(p.etapa)

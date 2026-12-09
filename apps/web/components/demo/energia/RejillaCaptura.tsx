@@ -91,7 +91,7 @@ export function RejillaCaptura({
                     <span title={t('energia.rejilla.hueco')}>—</span>
                   ) : (
                     <div className="space-y-0.5">
-                      <div className="text-ink">{formatMonto(c.importe ?? 0, idioma)}</div>
+                      <div className="demo-num whitespace-nowrap text-ink">{formatMonto(c.importe ?? 0, idioma)}</div>
                       <div className="text-[11px] text-muted">
                         {numeroEnIdioma(c.kwh ?? 0, idioma, { maximumFractionDigits: 0 })} kWh
                       </div>

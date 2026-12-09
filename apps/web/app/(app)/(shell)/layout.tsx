@@ -103,7 +103,7 @@ export default async function ShellLayout({ children }: { children: React.ReactN
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <BandaLicencia aviso={aviso} idioma={idiomaDeLaPeticion()} />
             <Topbar />
-            <main className="min-h-0 flex-1 overflow-y-auto bg-bg p-6">
+            <main className="min-h-0 flex-1 overflow-y-auto bg-bg p-3 sm:p-6">
               <AuthGate>{children}</AuthGate>
             </main>
           </div>

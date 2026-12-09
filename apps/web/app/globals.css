@@ -74,4 +74,9 @@ a {
   textarea {
     font-size: 16px !important;
   }
+  /* Y 44 px de alto: los `h-8`/`h-9` daban 28-32 px de blanco para el dedo. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select {
+    min-height: 44px;
+  }
 }

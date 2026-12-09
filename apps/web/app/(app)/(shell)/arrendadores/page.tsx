@@ -350,7 +350,7 @@ export default function ArrendadoresPage() {
           <button
             onClick={descargarVigentes}
             disabled={!contratos}
-            className="inline-flex items-center gap-1.5 rounded border border-border-strong px-2.5 py-1.5 text-[12px] font-medium text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-muted"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-border-strong px-2.5 py-1.5 text-[12px] font-medium text-ink sm:min-h-0 hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-muted"
             title={t('arrendadores.contratos.excel-title')}
           >
             <Download className="h-3.5 w-3.5" /> {t('arrendadores.contratos.excel')}
@@ -368,7 +368,7 @@ export default function ArrendadoresPage() {
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
-                    <th className="px-4 py-2 font-medium">{t('arrendadores.comun.arrendador')}</th>
+                    <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2 font-medium">{t('arrendadores.comun.arrendador')}</th>
                     <th className="px-4 py-2 font-medium">{t('arrendadores.contratos.sitio')}</th>
                     <th className="px-4 py-2 text-right font-medium">{t('arrendadores.comun.renta')}</th>
                     <th className="px-4 py-2 font-medium">{t('arrendadores.comun.cada-cuando')}</th>
@@ -391,7 +391,7 @@ export default function ArrendadoresPage() {
                         }}
                         className="cursor-pointer border-b border-border last:border-0 hover:bg-surface-2"
                       >
-                        <td className="px-4 py-2.5 text-ink">
+                        <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5 text-ink">
                           {c.arrendadorId ? nombreArr(c.arrendadorId) : <span className="text-muted">{t('arrendadores.comun.por-definir')}</span>}
                         </td>
                         <td className="px-4 py-2.5 text-muted">
@@ -792,7 +792,7 @@ function RazonesSocialesCard({
           <table className="w-full text-left text-[13px]">
             <thead>
               <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
-                <th className="px-4 py-2 font-medium">{t('arrendadores.comun.razon-social')}</th>
+                <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2 font-medium">{t('arrendadores.comun.razon-social')}</th>
                 <th className="px-4 py-2 font-medium">{t('arrendadores.comun.arrendador')}</th>
                 <th className="px-4 py-2 text-center font-medium">{t('arrendadores.comun.contratos')}</th>
                 <th className="px-4 py-2 text-center font-medium">{t('arrendadores.comun.predios')}</th>
@@ -803,7 +803,7 @@ function RazonesSocialesCard({
             <tbody className="divide-y divide-border">
               {todas.map((f) => (
                 <tr key={f.id}>
-                  <td className="px-4 py-2.5">
+                  <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5">
                     <div className="font-medium text-ink">{f.nombre}</div>
                     {f.rfc && <div className="demo-num text-[11px] text-muted">{f.rfc}</div>}
                   </td>
@@ -872,7 +872,7 @@ function RentabilidadCard({
             <table className="w-full text-[13px]">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted">
-                  <th className="px-4 py-2 font-medium">{t('arrendadores.comun.pantalla')}</th>
+                  <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2 font-medium">{t('arrendadores.comun.pantalla')}</th>
                   <th className="px-4 py-2 font-medium">{t('arrendadores.comun.arrendador')}</th>
                   <th className="px-4 py-2 text-right font-medium">{t('arrendadores.rentabilidad.ingreso')}</th>
                   <th className="px-4 py-2 text-right font-medium">{t('arrendadores.rentabilidad.renta')}</th>
@@ -882,7 +882,7 @@ function RentabilidadCard({
               <tbody>
                 {filas.map((m) => (
                   <tr key={m.sitioId} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2">
+                    <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2">
                       <div className="font-medium text-ink">{m.nombre}</div>
                       {!m.tieneContrato && <span className="text-[10px] text-muted">{t('arrendadores.rentabilidad.sin-contrato')}</span>}
                     </td>
@@ -895,7 +895,7 @@ function RentabilidadCard({
                   </tr>
                 ))}
                 <tr className="bg-surface-2/40 font-medium">
-                  <td className="px-4 py-2 text-ink" colSpan={2}>{t('campanas.comun.total')}</td>
+                  <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2 text-ink" colSpan={2}>{t('campanas.comun.total')}</td>
                   <td className="demo-num px-4 py-2 text-right text-ink">{formatMonto(totalIngreso, idioma)}</td>
                   <td className="demo-num px-4 py-2 text-right text-muted">{formatMonto(totalRenta, idioma)}</td>
                   <td className={cn('demo-num px-4 py-2 text-right', totalMargen < 0 ? 'text-error' : 'text-[#0f7a55]')}>{formatMonto(totalMargen, idioma)}</td>
@@ -997,7 +997,7 @@ function PropietariosCard({
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
-                    <th className="px-4 py-2 font-medium">{t('arrendadores.comun.arrendador')}</th>
+                    <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2 font-medium">{t('arrendadores.comun.arrendador')}</th>
                     <th className="px-4 py-2 font-medium">{t('inventario.wizard.rfc')}</th>
                     {/* El domicilio se enseña porque el CONTRATO lo exige: si no
                         se ve, nadie sabe que falta hasta que el documento sale
@@ -1006,7 +1006,7 @@ function PropietariosCard({
                     <th className="px-4 py-2 font-medium">{t('arrendadores.lista.contacto')}</th>
                     <th className="px-4 py-2 text-center font-medium">{t('arrendadores.comun.contratos')}</th>
                     <th className="px-4 py-2 text-center font-medium">{t('arrendadores.comun.predios')}</th>
-                    <th className="px-4 py-2" />
+                    <th className="sticky right-0 bg-surface px-4 py-2 sm:static" />
                   </tr>
                 </thead>
                 <tbody>
@@ -1025,7 +1025,7 @@ function PropietariosCard({
                     const nPredios = (predios ?? []).filter((p) => p.arrendadorId === a.id).length
                     return (
                       <tr key={a.id} className="border-b border-border last:border-0">
-                        <td className="px-4 py-2.5 font-medium text-ink">{a.nombre}</td>
+                        <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5 font-medium text-ink">{a.nombre}</td>
                         <td className="demo-num px-4 py-2.5 text-muted">
                           {editando === a.id ? (
                             <input
@@ -1070,7 +1070,7 @@ function PropietariosCard({
                         >
                           {nPredios}
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className="sticky right-0 bg-surface px-2 py-2.5 text-right sm:static sm:px-4">
                           <span className="inline-flex items-center justify-end gap-1.5">
                             {puedeCrear &&
                               (editando === a.id ? (
@@ -1102,7 +1102,7 @@ function PropietariosCard({
                                 onClick={() => setBaja({ id: a.id, nombre: a.nombre })}
                                 aria-label={t('arrendadores.baja.aria', { nombre: a.nombre })}
                                 title={t('arrendadores.baja.boton')}
-                                className="inline-flex items-center gap-1 rounded border border-border-strong px-2 py-1 text-[12px] text-muted hover:border-error hover:text-error"
+                                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded border border-border-strong px-2 py-1 text-[12px] text-muted sm:min-h-0 sm:min-w-0 hover:border-error hover:text-error"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>

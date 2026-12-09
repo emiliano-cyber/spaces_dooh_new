@@ -436,11 +436,11 @@ export function ContratoWizard({
             <p className="text-[13px] text-muted">{t('inventario.wizard.p1.intro')}</p>
             <div className="inline-flex rounded-md border border-border bg-surface p-0.5 text-[13px]">
               <button type="button" onClick={() => onModoArr('existente')}
-                className={cn('rounded px-3 py-1.5', modoArr === 'existente' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
+                className={cn('min-h-[44px] rounded px-3 py-1.5 sm:min-h-0', modoArr === 'existente' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
                 {t('inventario.wizard.existente')}
               </button>
               <button type="button" onClick={() => onModoArr('nuevo')}
-                className={cn('rounded px-3 py-1.5', modoArr === 'nuevo' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
+                className={cn('min-h-[44px] rounded px-3 py-1.5 sm:min-h-0', modoArr === 'nuevo' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
                 {t('inventario.wizard.nuevo')}
               </button>
             </div>
@@ -471,11 +471,11 @@ export function ContratoWizard({
               {prediosDelArr.length > 0 && (
                 <div className="mt-2 inline-flex rounded-md border border-border bg-surface p-0.5 text-[13px]">
                   <button type="button" onClick={() => setModoPredio('existente')}
-                    className={cn('rounded px-3 py-1.5', modoPredio === 'existente' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
+                    className={cn('min-h-[44px] rounded px-3 py-1.5 sm:min-h-0', modoPredio === 'existente' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
                     {t('inventario.wizard.predio-existente')}
                   </button>
                   <button type="button" onClick={() => { setModoPredio('nuevo'); setPredioId('') }}
-                    className={cn('rounded px-3 py-1.5', modoPredio === 'nuevo' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
+                    className={cn('min-h-[44px] rounded px-3 py-1.5 sm:min-h-0', modoPredio === 'nuevo' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
                     {t('inventario.wizard.predio-nuevo')}
                   </button>
                 </div>
@@ -623,11 +623,11 @@ export function ContratoWizard({
             </p>
             <div className="inline-flex rounded-md border border-border bg-surface p-0.5 text-[13px]">
               <button type="button" onClick={() => setModoPantalla('inventario')}
-                className={cn('rounded px-3 py-1.5', modoPantalla === 'inventario' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
+                className={cn('min-h-[44px] rounded px-3 py-1.5 sm:min-h-0', modoPantalla === 'inventario' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
                 {t('inventario.wizard.del-inventario')}
               </button>
               <button type="button" onClick={() => { setModoPantalla('nueva'); setSitioSelId('') }}
-                className={cn('rounded px-3 py-1.5', modoPantalla === 'nueva' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
+                className={cn('min-h-[44px] rounded px-3 py-1.5 sm:min-h-0', modoPantalla === 'nueva' ? 'bg-surface-2 font-medium text-ink' : 'text-muted')}>
                 {t('inventario.wizard.pantalla-nueva')}
               </button>
             </div>

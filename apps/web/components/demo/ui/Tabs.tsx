@@ -21,7 +21,7 @@ export function Tabs({
             key={t.value}
             value={t.value}
             className={cn(
-              '-mb-px shrink-0 whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-[13px] font-medium text-muted transition-colors duration-150',
+              '-mb-px min-h-[44px] shrink-0 whitespace-nowrap border-b-2 sm:min-h-0 border-transparent px-3 py-2 text-[13px] font-medium text-muted transition-colors duration-150',
               'hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink',
             )}
           >

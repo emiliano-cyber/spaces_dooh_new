@@ -307,7 +307,7 @@ function AgenciaRow({
 
   return (
     <tr className="hover:bg-surface-2">
-      <td className="px-4 py-2.5 font-medium text-ink">{agencia.nombre}</td>
+      <td className="min-w-[9rem] px-4 py-2.5 font-medium text-ink">{agencia.nombre}</td>
       <td className="px-4 py-2.5">
         <div className="flex items-center justify-end gap-2">
           {/* El «%» va pegado al campo: el número solo no decía en qué unidad
@@ -337,7 +337,7 @@ function AgenciaRow({
               disabled={busy || !cambiado}
               aria-hidden={!cambiado}
               tabIndex={cambiado ? undefined : -1}
-              className={cn(!cambiado && 'invisible')}
+              className={cn(!cambiado && 'hidden sm:invisible sm:inline-flex')}
               onClick={() => guardar({ comisionAgenciaPct: Number(comision) || 0 })}
             >
               {busy ? '…' : t('comun.guardar')}
@@ -412,7 +412,7 @@ function ClienteRow({
 
   return (
     <tr className="hover:bg-surface-2">
-      <td className="px-4 py-2.5 font-medium text-ink">{cliente.nombre}</td>
+      <td className="min-w-[9rem] px-4 py-2.5 font-medium text-ink">{cliente.nombre}</td>
       <td className="px-4 py-2.5">
         {puede ? (
           <select
