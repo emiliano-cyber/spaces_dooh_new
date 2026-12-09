@@ -18,6 +18,7 @@
 import { Request, Response } from 'express';
 import { promises as fs } from 'fs';
 import archiver from 'archiver';
+import sharp from 'sharp';
 import { pool } from '../config/database';
 import { carpetaDeFotos, deleteStored, leerStored } from '../services/photoStorage.service';
 
@@ -104,7 +105,7 @@ export async function resumen(_req: Request, res: Response) {
   let dias: number | null = null;
   if (d) {
     const reserva = Math.max(RESERVA_MIN_BYTES, d.total * RESERVA_FRACCION);
-    disponible = Math.max(0, d.libre - reserva);
+    disponible = Math.max(0, Math.floor(d.libre - reserva));
     usoPct = Math.round(((d.total - d.libre) / d.total) * 1000) / 10;
     dias = ritmoDia > 0 ? Math.floor(disponible / ritmoDia) : null;
   }
@@ -163,7 +164,7 @@ export async function descargarMes(req: Request, res: Response) {
   if (!MES_VALIDO.test(mes)) return res.status(400).json({ error: 'mes_invalido' });
 
   const [filas] = await pool.query<any[]>(
-    `SELECT p.id, p.storage_path, p.taken_at, p.source, p.width, p.height, p.file_size_bytes,
+    `SELECT p.id, p.storage_path, p.taken_at, p.source, p.width, p.height, p.file_size_bytes, p.display_rotation,
             DATE_FORMAT(CONVERT_TZ(p.taken_at, '+00:00', '${DESFASE_MX}'), '%Y-%m-%d') AS dia,
             DATE_FORMAT(CONVERT_TZ(p.taken_at, '+00:00', '${DESFASE_MX}'), '%H-%i-%s') AS hora,
             d.id AS device_id, d.name AS equipo, c.name AS campana
@@ -193,7 +194,13 @@ export async function descargarMes(req: Request, res: Response) {
     if (fallo || res.destroyed) break;
     const archivo = `${limpio(f.equipo)}_${f.device_id}/${f.dia}/${f.hora}_${f.id}.jpg`;
     try {
-      zip.append(await leerStored(f.storage_path), { name: archivo, date: new Date(f.taken_at) });
+      let jpeg = await leerStored(f.storage_path);
+      // La foto se guarda como sale del sensor y se gira AL MOSTRARLA
+      // (display_rotation). En el respaldo tiene que salir como se ve en el
+      // panel: una camara montada al reves daria un ZIP de fotos de cabeza.
+      const giro = Number(f.display_rotation) || 0;
+      if ([90, 180, 270].includes(giro)) jpeg = await sharp(jpeg).rotate(giro).jpeg({ quality: 92 }).toBuffer();
+      zip.append(jpeg, { name: archivo, date: new Date(f.taken_at) });
     } catch {
       faltantes++;
       continue;
