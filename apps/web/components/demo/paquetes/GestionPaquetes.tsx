@@ -264,7 +264,7 @@ export function GestionPaquetes() {
                     `title`, y en una pantalla táctil no se veían nunca. */}
                 <td className="max-w-[18rem] px-3 py-2.5" title={p.sitios.map(nombreDe).join(' · ')}>
                   <div className="demo-num text-ink">{t(p.sitios.length === 1 ? 'catalogos.paquetes.pantallas.uno' : 'catalogos.paquetes.pantallas.otros', { n: p.sitios.length })}</div>
-                  <div className="truncate text-[11px] text-muted">{p.sitios.map(nombreDe).join(' · ')}</div>
+                  <div className="line-clamp-2 text-[11px] text-muted">{p.sitios.map(nombreDe).join(' · ')}</div>
                 </td>
                 <td className="demo-num whitespace-nowrap px-3 py-2.5 text-right font-medium">{montoEntero(p.precioCerrado, idioma)}</td>
                 <td className="px-3 py-2.5">
@@ -284,7 +284,7 @@ export function GestionPaquetes() {
                   <button
                     type="button"
                     onClick={() => void alternarActivo(p)}
-                    className="text-[12px] font-medium text-info hover:underline"
+                    className="text-[12px] font-medium text-info hover:underline inline-flex items-center px-1 border-0 bg-transparent min-h-[44px] fino:min-h-0"
                     title={t('catalogos.paquetes.desactivar.title')}
                   >
                     {p.activo ? t('catalogos.paquetes.desactivar') : t('catalogos.paquetes.activar')}
@@ -335,7 +335,7 @@ export function GestionPaquetes() {
               aria-label={t('catalogos.paquetes.precio.aria')}
               decimales={0}
               idioma={idioma}
-              className={`${CAMPO} demo-num w-36 text-right`}
+              className={`${CAMPO} demo-num w-full text-right fino:w-36`}
               placeholder={t('catalogos.paquetes.precio.placeholder', { ejemplo: ejemploCifra('180,000', idioma) })}
               valor={nuevo.precioCerrado}
               onCambio={(crudo) => setNuevo({ ...nuevo, precioCerrado: crudo })}

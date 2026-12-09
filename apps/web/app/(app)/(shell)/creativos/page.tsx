@@ -654,7 +654,7 @@ function CampanaCard({
         {creativos.length === 0 ? (
           <p className="text-[12px] text-muted">{t('operaciones2.creativos.sin-creativos')}</p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:grid-cols-3">
             {creativos.map((cr) => (
               <div
                 key={cr.id}
@@ -725,7 +725,7 @@ function CampanaCard({
                   {esCreativoHtml(cr) && (
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1 bg-transparent text-[11px] font-medium text-info hover:underline"
+                      className="inline-flex items-center gap-1 bg-transparent text-[11px] font-medium text-info hover:underline min-h-[44px] fino:min-h-0"
                       onClick={() => setVerFuente(cr)}
                     >
                       <Eye className="h-3 w-3" /> {t('operaciones2.creativos.ver-html')}
@@ -842,7 +842,7 @@ function CampanaCard({
                       {aprobados.map((cr) => {
                         const veces = r.creativos.find((x) => x.creatividadId === cr.id)?.veces ?? 0
                         return (
-                          <label key={cr.id} className="flex cursor-pointer items-center justify-between gap-2">
+                          <label key={cr.id} className="flex cursor-pointer items-center justify-between gap-2 min-h-[44px] fino:min-h-0">
                             <div className="flex min-w-0 items-center gap-2">
                               <input
                                 type="checkbox"
@@ -1107,7 +1107,7 @@ function PendientesCreativosCard({
                 </Link>
               )}
               {p.accion === 'POR_APROBAR' && (
-                <Link href={`/campanas/${p.campanaId}`} className="text-[12px] font-medium text-info hover:underline">
+                <Link href={`/campanas/${p.campanaId}`} className="text-[12px] font-medium text-info hover:underline inline-flex items-center min-h-[44px] fino:min-h-0">
                   {t('operaciones2.creativos.pendientes.revisar')}
                 </Link>
               )}

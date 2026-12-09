@@ -173,7 +173,7 @@ export function ProgramacionPorFranja() {
                           onClick={() => void operar(null, [c.id])}
                           aria-label={t('catalogos.programacion.quitar.aria', { campana: nombreCampana(c), franja: f.nombre })}
                           title={t('catalogos.programacion.quitar.title')}
-                          className="text-muted hover:text-error disabled:opacity-50"
+                          className="text-muted hover:text-error disabled:opacity-50 -my-3 inline-flex h-[44px] w-[36px] items-center justify-center border-0 bg-transparent p-0 fino:my-0 fino:h-auto fino:w-auto"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -196,7 +196,7 @@ export function ProgramacionPorFranja() {
 
               {puede && ofrecibles.length > 0 && (
                 <details className="text-[12px]">
-                  <summary className="cursor-pointer select-none font-medium text-info">
+                  <summary className="cursor-pointer select-none font-medium text-info flex items-center min-h-[44px] fino:min-h-0">
                     {t('catalogos.programacion.programar-en', { franja: f.nombre })}
                     {sel.length ? t(sel.length === 1 ? 'catalogos.programacion.marcadas.uno' : 'catalogos.programacion.marcadas.otros', { n: sel.length }) : ''}
                   </summary>
@@ -204,7 +204,7 @@ export function ProgramacionPorFranja() {
                     {ofrecibles.map((c) => {
                       const hoy = c.franjaProgramadaId ? porId.get(c.franjaProgramadaId) : null
                       return (
-                        <label key={c.id} className="flex items-center gap-2 text-ink">
+                        <label key={c.id} className="flex items-center gap-2 text-ink min-h-[44px] fino:min-h-0">
                           <input
                             type="checkbox"
                             checked={sel.includes(c.id)}

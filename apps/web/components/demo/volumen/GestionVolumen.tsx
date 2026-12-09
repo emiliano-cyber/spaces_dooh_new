@@ -211,7 +211,7 @@ export function GestionVolumen() {
                 </tr>
                 {g.tramos.map((t, i) => (
                   <tr key={t.id}>
-                    <td className="px-3 py-2 pl-6 text-[12px] text-muted">{tx('catalogos.volumen.escalon', { n: i + 1 })}</td>
+                    <td className="px-3 py-2 pl-3 text-[12px] text-muted sm:pl-6">{tx('catalogos.volumen.escalon', { n: i + 1 })}</td>
                     <td className="demo-num whitespace-nowrap px-3 py-2 text-right text-ink">
                       {tx('catalogos.volumen.desde', {
                         cantidad: formatNumero(t.desdeCantidad, 0, idioma),
@@ -227,8 +227,9 @@ export function GestionVolumen() {
                         variant="ghost"
                         className="text-error hover:text-error"
                         title={tx('catalogos.volumen.eliminar.title')}
+                        aria-label={tx('catalogos.comun.eliminar')}
                       >
-                        <Trash2 className="h-3.5 w-3.5" /> {tx('catalogos.comun.eliminar')}
+                        <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{tx('catalogos.comun.eliminar')}</span>
                       </Button>
                     </td>
                   </tr>

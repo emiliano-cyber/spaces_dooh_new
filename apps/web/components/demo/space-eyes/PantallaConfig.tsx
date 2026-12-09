@@ -397,7 +397,11 @@ export function PantallaConfig({
   return (
     <section className="overflow-hidden rounded-md border border-border bg-surface">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-3">
-        <div className="min-w-0 flex-1">
+        {/* Vista móvil (09/12): con min-w-0 el título se quedaba en una columna
+            de 92 px junto al interruptor y la descripción ocupaba 9 renglones.
+            Con un piso de 14rem y el flex-wrap del padre, el interruptor baja a
+            su propio renglón cuando no caben los dos. */}
+        <div className="min-w-[14rem] flex-1">
           <h2 className="text-[14px] font-semibold text-ink">{t('spaceeyes.pantalla.titulo')}</h2>
           <p className="mt-0.5 text-[12px] text-muted">{t('spaceeyes.pconfig.descripcion')}</p>
         </div>
@@ -794,7 +798,10 @@ function Interruptor({
       aria-checked={activo}
       disabled={deshabilitado}
       onClick={() => onCambio(!activo)}
-      className="inline-flex items-center gap-2 text-[13px] text-ink disabled:pointer-events-none disabled:text-muted"
+      // Vista móvil (09/12): el interruptor con su etiqueta medía 18 px de
+      // alto; 44 en táctil. bg-transparent: sin preflight, un <button> sin
+      // fondo pinta el gris del navegador.
+      className="inline-flex min-h-[44px] items-center gap-2 bg-transparent text-[13px] text-ink disabled:pointer-events-none disabled:text-muted fino:min-h-0"
     >
       <span
         className={cn(

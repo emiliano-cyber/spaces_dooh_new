@@ -90,12 +90,12 @@ export default function ActividadPage() {
       >
         <div className="px-4 pb-4">
           {/* Filtros: fecha · hora · quién */}
-          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-surface-2 px-4 py-2">
-            <label className="flex items-center gap-1.5 text-[12px] text-muted">
+          <div className="mb-3 grid grid-cols-1 gap-y-2 rounded-md border border-border bg-surface-2 px-4 py-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-3">
+            <label className="grid grid-cols-[4rem_1fr] items-center gap-1.5 text-[12px] text-muted sm:flex">
               {t('admin.actividad.fecha')}
               <input type="date" value={fFecha} onChange={(e) => setFFecha(e.target.value)} className={selectCls} />
             </label>
-            <label className="flex items-center gap-1.5 text-[12px] text-muted">
+            <label className="grid grid-cols-[4rem_1fr] items-center gap-1.5 text-[12px] text-muted sm:flex">
               {t('admin.actividad.hora')}
               <select value={fHora} onChange={(e) => setFHora(e.target.value)} className={selectCls}>
                 <option value="">{t('admin.actividad.toda-hora')}</option>
@@ -104,7 +104,7 @@ export default function ActividadPage() {
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-1.5 text-[12px] text-muted">
+            <label className="grid grid-cols-[4rem_1fr] items-center gap-1.5 text-[12px] text-muted sm:flex">
               {t('admin.actividad.quien')}
               <select value={fUsuario} onChange={(e) => setFUsuario(e.target.value)} className={selectCls}>
                 <option value="">{t('admin.actividad.todos')}</option>

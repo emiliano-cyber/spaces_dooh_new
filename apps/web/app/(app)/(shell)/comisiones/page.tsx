@@ -361,7 +361,7 @@ function AgenciaRow({
                 type="button"
                 disabled={busy}
                 onClick={() => guardar({ negociacionValidada: false })}
-                className="text-[11px] text-muted hover:underline disabled:opacity-50"
+                className="text-[11px] text-muted hover:underline disabled:opacity-50 inline-flex items-center px-2 border-0 bg-transparent min-h-[44px] fino:min-h-0"
               >
                 {t('clientes.comisiones.quitar')}
               </button>
@@ -416,7 +416,7 @@ function ClienteRow({
       <td className="px-4 py-2.5">
         {puede ? (
           <select
-            className={selectCls}
+            className={`${selectCls} max-w-[10rem] sm:max-w-none`}
             value={cliente.agenciaId ?? ''}
             disabled={busy || agencias.length === 0}
             onChange={(e) => asignar(e.target.value)}

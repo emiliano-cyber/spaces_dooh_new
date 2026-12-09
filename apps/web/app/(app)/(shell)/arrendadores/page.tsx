@@ -451,7 +451,7 @@ export default function ArrendadoresPage() {
                             {c.estatus === 'INCOMPLETO' && (
                               <button
                                 type="button"
-                                className="rounded border border-border px-2 py-0.5 text-[11px] text-info hover:bg-surface-2"
+                                className="rounded border border-border px-2 py-0.5 text-[11px] text-info hover:bg-surface-2 inline-flex items-center justify-center min-h-[44px] min-w-[44px] fino:min-h-0 fino:min-w-0"
                                 onClick={(e) => {
                                   // La fila también abre el sheet; sin esto se
                                   // dispararían los dos manejadores.
@@ -1002,11 +1002,11 @@ function PropietariosCard({
                     {/* El domicilio se enseña porque el CONTRATO lo exige: si no
                         se ve, nadie sabe que falta hasta que el documento sale
                         con el hueco en blanco. */}
-                    <th className="px-4 py-2 font-medium">{t('arrendadores.comun.domicilio')}</th>
+                    <th className="min-w-[12rem] px-4 py-2 font-medium">{t('arrendadores.comun.domicilio')}</th>
                     <th className="px-4 py-2 font-medium">{t('arrendadores.lista.contacto')}</th>
                     <th className="px-4 py-2 text-center font-medium">{t('arrendadores.comun.contratos')}</th>
                     <th className="px-4 py-2 text-center font-medium">{t('arrendadores.comun.predios')}</th>
-                    <th className="sticky right-0 bg-surface px-4 py-2 sm:static" />
+                    <th className="px-4 py-2" />
                   </tr>
                 </thead>
                 <tbody>
@@ -1070,7 +1070,7 @@ function PropietariosCard({
                         >
                           {nPredios}
                         </td>
-                        <td className="sticky right-0 bg-surface px-2 py-2.5 text-right sm:static sm:px-4">
+                        <td className="px-4 py-2.5 text-right">
                           <span className="inline-flex items-center justify-end gap-1.5">
                             {puedeCrear &&
                               (editando === a.id ? (

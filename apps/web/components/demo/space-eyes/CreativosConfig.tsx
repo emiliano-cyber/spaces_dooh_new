@@ -343,7 +343,11 @@ export function CreativosConfig({
   return (
     <section className="overflow-hidden rounded-md border border-border bg-surface">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-3">
-        <div className="min-w-0 flex-1">
+        {/* Vista móvil (09/12): con min-w-0 el título se quedaba en una columna
+            de 92 px junto al interruptor y la descripción ocupaba 9 renglones.
+            Con un piso de 14rem y el flex-wrap del padre, el interruptor baja a
+            su propio renglón cuando no caben los dos. */}
+        <div className="min-w-[14rem] flex-1">
           <h2 className="text-[14px] font-semibold text-ink">{t('spaceeyes.creativos.titulo')}</h2>
           <p className="mt-0.5 text-[12px] text-muted">{t('spaceeyes.creativos.descripcion')}</p>
         </div>
@@ -530,7 +534,11 @@ export function CreativosConfig({
                           <div className="h-full bg-surface-2">{img}</div>
                         )}
                         {mitad && (
-                          <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[10px] text-white">
+                          // Vista móvil (09/12): en dos mitades de ~85 px las dos
+                          // fechas se pisaban. En táctil van en un renglón con
+                          // puntos suspensivos (la fecha completa se repite debajo
+                          // de la tarjeta); con ratón, como antes.
+                          <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-0.5 text-center text-[10px] text-white fino:whitespace-normal fino:px-0">
                             {pie}
                           </span>
                         )}
@@ -563,10 +571,14 @@ export function CreativosConfig({
                               foto desde la 034, y sin este enlace habria que
                               mirarlas una por una para juntar las de un
                               cliente. */}
+                          {/* Vista móvil (09/12): «Ver sus N comprobantes» y «Es de…»
+                              medían 17 px de alto; 44 en táctil. El segundo va
+                              con alto de línea y no con flex porque truncate
+                              necesita una caja block. */}
                           {!!c.fotos && (
                             <Link
                               href={`/space-eyes/galeria/?device_id=${equipoId}&creativo=${c.phash}`}
-                              className="mt-1 inline-block text-accent hover:underline"
+                              className="mt-1 inline-flex min-h-[44px] items-center text-accent hover:underline fino:inline-block fino:min-h-0"
                             >
                               {t(c.fotos === 1 ? 'spaceeyes.creativo.comprobantes.uno' : 'spaceeyes.creativo.comprobantes.otros', { n: c.fotos })}
                             </Link>
@@ -581,7 +593,7 @@ export function CreativosConfig({
                             <Link
                               href={`/space-eyes/galeria/?campaign_id=${c.campaign_id}`}
                               title={t('spaceeyes.creativo.es-de.ayuda', { bits: c.campana_bits ?? 0 })}
-                              className="mt-1 block truncate text-accent hover:underline"
+                              className="mt-1 block truncate leading-[44px] text-accent hover:underline fino:leading-[inherit]"
                             >
                               {t('spaceeyes.creativo.es-de', { campana: c.campana_anunciante || c.campana_nombre })}
                             </Link>
@@ -665,7 +677,10 @@ function Interruptor({
       aria-checked={activo}
       disabled={deshabilitado}
       onClick={() => onCambio(!activo)}
-      className="inline-flex items-center gap-2 text-[13px] text-ink disabled:pointer-events-none disabled:text-muted"
+      // Vista móvil (09/12): el interruptor con su etiqueta medía 18 px de
+      // alto; 44 en táctil. bg-transparent: sin preflight, un <button> sin
+      // fondo pinta el gris del navegador.
+      className="inline-flex min-h-[44px] items-center gap-2 bg-transparent text-[13px] text-ink disabled:pointer-events-none disabled:text-muted fino:min-h-0"
     >
       <span
         className={cn(
@@ -747,7 +762,9 @@ function DiasDelCreativo({
             ? t('spaceeyes.creativo.dia', { fecha: fecha(d.dia), n: d.apariciones, total: d.revisiones })
             : t('spaceeyes.creativo.dia.sin-foto', { fecha: fecha(d.dia) })
           if (!mini) {
-            return <span key={d.dia} title={pie} className="h-7 w-7 rounded-sm border border-border bg-surface-2" />
+            // Vista móvil (09/12): las miniaturas medían 25 px; 44 en táctil
+            // (la fila ya es flex-wrap). Con ratón vuelven a 28.
+            return <span key={d.dia} title={pie} className="h-[44px] w-[44px] rounded-sm border border-border bg-surface-2 fino:h-7 fino:w-7" />
           }
           return (
             <button
@@ -755,7 +772,7 @@ function DiasDelCreativo({
               type="button"
               title={pie}
               onClick={() => grande && onAmpliar?.(grande)}
-              className="h-7 w-7 overflow-hidden rounded-sm border border-border bg-surface-2 hover:border-border-strong"
+              className="h-[44px] w-[44px] overflow-hidden rounded-sm border border-border bg-surface-2 hover:border-border-strong fino:h-7 fino:w-7"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={mini} alt={pie} className="h-full w-full object-cover" />

@@ -196,7 +196,7 @@ export function GestionRejilla() {
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className={CABECERA}>
-              <th className={TH}>{t('catalogos.comun.nombre')}<Asterisco /></th>
+              <th className={cn(TH, 'sticky left-0 z-[1] bg-surface sm:static')}>{t('catalogos.comun.nombre')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.desde')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.hasta')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.rejilla.col.orden')}</th>
@@ -216,7 +216,7 @@ export function GestionRejilla() {
             )}
             {franjas.map((f) => (
               <tr key={f.id} className={f.activo ? '' : 'text-muted line-through'}>
-                <td className={cn(CELDA, f.activo && 'text-ink')}>{f.nombre}</td>
+                <td className={cn(CELDA, 'sticky left-0 z-[1] bg-surface sm:static', f.activo && 'text-ink')}>{f.nombre}</td>
                 <td className={cn(CELDA, 'demo-num')}>{f.horaInicio}</td>
                 <td className={cn(CELDA, 'demo-num')}>{f.horaFin}</td>
                 <td className={cn(CELDA, 'demo-num')}>{f.orden}</td>
@@ -236,8 +236,9 @@ export function GestionRejilla() {
                       variant="ghost"
                       className="text-error hover:text-error"
                       title={t('catalogos.rejilla.dar-de-baja.title')}
+                      aria-label={t('catalogos.comun.dar-de-baja')}
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> {t('catalogos.comun.dar-de-baja')}
+                      <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{t('catalogos.comun.dar-de-baja')}</span>
                     </Button>
                   )}
                 </td>
@@ -318,7 +319,7 @@ export function GestionRejilla() {
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className={CABECERA}>
-              <th className={TH}>{t('catalogos.comun.nombre')}<Asterisco /></th>
+              <th className={cn(TH, 'sticky left-0 z-[1] bg-surface sm:static')}>{t('catalogos.comun.nombre')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.desde')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.hasta')}<Asterisco /></th>
               <th className={TH}>{t('catalogos.comun.estado')}</th>
@@ -337,7 +338,7 @@ export function GestionRejilla() {
             )}
             {temporadas.map((t) => (
               <tr key={t.id} className={t.activo ? '' : 'text-muted line-through'}>
-                <td className={cn(CELDA, t.activo && 'text-ink')}>{t.nombre}</td>
+                <td className={cn(CELDA, 'sticky left-0 z-[1] bg-surface sm:static', t.activo && 'text-ink')}>{t.nombre}</td>
                 {/* dd/mm/aaaa como el resto de la app; llegaban en ISO. */}
                 <td className={cn(CELDA, 'demo-num whitespace-nowrap')}>{fechaCorta(t.desde, idioma)}</td>
                 <td className={cn(CELDA, 'demo-num whitespace-nowrap')}>{fechaCorta(t.hasta, idioma)}</td>
@@ -352,8 +353,9 @@ export function GestionRejilla() {
                       size="sm"
                       variant="ghost"
                       className="text-error hover:text-error"
+                      aria-label={tx('catalogos.comun.dar-de-baja')}
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> {tx('catalogos.comun.dar-de-baja')}
+                      <Trash2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">{tx('catalogos.comun.dar-de-baja')}</span>
                     </Button>
                   )}
                 </td>

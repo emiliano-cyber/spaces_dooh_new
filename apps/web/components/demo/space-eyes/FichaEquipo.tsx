@@ -295,7 +295,8 @@ export function FichaEquipo({
   if (error || !equipo) {
     return (
       <div className="w-full">
-        <Link href="/space-eyes" className="inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-ink">
+        {/* Vista móvil (09/12): «‹ Space Eyes» medía 18 px de alto; 44 en táctil. */}
+        <Link href="/space-eyes" className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] text-muted hover:text-ink fino:min-h-0">
           <ChevronLeft className="h-3.5 w-3.5" /> Space Eyes
         </Link>
         <div className="mt-4 flex items-start gap-2 rounded-md border border-[#dc262640] bg-error-soft p-3 text-[12px]">
@@ -314,7 +315,7 @@ export function FichaEquipo({
   return (
     <div className="mx-auto w-full max-w-[1800px] space-y-4">
       {/* Migas */}
-      <Link href="/space-eyes" className="inline-flex items-center gap-1.5 text-[12px] text-muted hover:text-ink">
+      <Link href="/space-eyes" className="inline-flex min-h-[44px] items-center gap-1.5 text-[12px] text-muted hover:text-ink fino:min-h-0">
         <ChevronLeft className="h-3.5 w-3.5" /> Space Eyes
       </Link>
 
@@ -755,7 +756,8 @@ export function FichaEquipo({
                 <div className="min-w-0">
                   <div className="truncate text-[13px] font-medium text-ink">{pantalla.nombre}</div>
                   <div className="text-[11px] tabular-nums text-muted">{equipo.codigoPantalla}</div>
-                  <Link href={`/comercial?sitio=${pantalla.id}`} className="text-[12px] font-medium text-accent hover:underline">
+                  {/* Vista móvil (09/12): «Abrir la ficha» medía 15 px de alto; 44 en táctil. */}
+                  <Link href={`/comercial?sitio=${pantalla.id}`} className="inline-flex min-h-[44px] items-center text-[12px] font-medium text-accent hover:underline fino:min-h-0">
                     {t('spaceeyes.ficha.abrir-ficha')}
                   </Link>
                 </div>
@@ -879,7 +881,8 @@ function Pestana({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-[12px] font-medium transition-colors',
+        // Vista móvil (09/12): pestaña a 44 px en táctil (medía 28).
+        'inline-flex h-[44px] items-center gap-1.5 whitespace-nowrap rounded-md border px-3 text-[12px] font-medium transition-colors fino:h-8',
         activa
           ? 'border-accent bg-accent-soft text-accent'
           : 'border-border-strong bg-surface text-ink hover:bg-surface-2',

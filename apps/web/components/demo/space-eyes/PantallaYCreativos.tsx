@@ -93,7 +93,10 @@ export function PantallaYCreativos({
       {/* ── Fallas ── */}
       <section className="overflow-hidden rounded-md border border-border bg-surface">
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-3">
-          <div className="min-w-0">
+          {/* Vista móvil (09/12): piso de 14rem para que el título no quede en
+              una columna estrecha junto a los controles; con el flex-wrap del
+              padre, los controles bajan a su propio renglón. */}
+          <div className="min-w-[14rem] flex-1">
             <h2 className="text-[14px] font-semibold text-ink">{soloFallas ? t('spaceeyes.pyc.historial') : t('spaceeyes.pantalla.titulo')}</h2>
             <p className="mt-0.5 text-[12px] text-muted">
               {t('spaceeyes.pyc.descripcion')}
@@ -244,7 +247,10 @@ export function PantallaYCreativos({
       {!soloFallas && (
       <section className="overflow-hidden rounded-md border border-border bg-surface">
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-3">
-          <div className="min-w-0">
+          {/* Vista móvil (09/12): piso de 14rem para que el título no quede en
+              una columna estrecha junto a los controles; con el flex-wrap del
+              padre, los controles bajan a su propio renglón. */}
+          <div className="min-w-[14rem] flex-1">
             <h2 className="text-[14px] font-semibold text-ink">{t('spaceeyes.pyc.creativos')}</h2>
             <p className="mt-0.5 text-[12px] text-muted">{t('spaceeyes.pyc.creativos.texto')}</p>
           </div>

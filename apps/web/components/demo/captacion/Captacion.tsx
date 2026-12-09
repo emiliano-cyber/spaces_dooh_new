@@ -283,7 +283,7 @@ function FormularioProspecto({
       </div>
 
       <Campo label={t('clientes.captacion.form.notas')}>
-        <textarea className={`${inputCls} h-20 py-2`} maxLength={2000} value={String(valor.datos.notas ?? '')}
+        <textarea className={`${inputCls.replace('h-9 ', '')} min-h-[5rem] py-2`} maxLength={2000} value={String(valor.datos.notas ?? '')}
           onChange={(e) => setDato('notas', e.target.value)} />
       </Campo>
 
@@ -735,7 +735,7 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
         <table className="w-full text-[13px]">
           <thead>
             <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted">
-              <th className="px-4 py-2.5 font-medium">{t('clientes.captacion.col.nombre')}</th>
+              <th className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5 font-medium">{t('clientes.captacion.col.nombre')}</th>
               <th className="px-4 py-2.5 font-medium">{t('clientes.captacion.col.tipo')}</th>
               <th className="px-4 py-2.5 font-medium">{t('clientes.captacion.col.etapa')}</th>
               <th className="px-4 py-2.5 font-medium">{t('clientes.captacion.col.siguiente')}</th>
@@ -774,10 +774,10 @@ export function Captacion({ tipoFijo, abrirId = null }: { tipoFijo?: TipoProspec
                 : 0
               return (
                 <tr key={p.id} className="cursor-pointer border-b border-border last:border-0 hover:bg-surface-2" onClick={() => void abrir(p.id)}>
-                  <td className="px-4 py-2.5 font-medium text-ink">{p.nombre}</td>
+                  <td className="sticky left-0 z-[1] min-w-[8.5rem] max-w-[9rem] bg-surface sm:static sm:min-w-0 sm:max-w-none px-4 py-2.5 font-medium text-ink">{p.nombre}</td>
                   <td className="px-4 py-2.5 text-muted">{t(CLAVE_TIPO_PROSPECTO[p.tipo])}</td>
                   <td className="px-4 py-2.5"><Etiqueta etapa={p.etapa} /></td>
-                  <td className="px-4 py-2.5 text-ink">
+                  <td className="min-w-[14rem] px-4 py-2.5 text-ink">
                     {p.siguientePaso ?? '—'}
                     {p.siguientePasoFecha && (
                       <span className="demo-num ml-1.5 inline-flex items-center gap-0.5 text-[12px] text-muted"><Clock className="h-3 w-3" />{formatFecha(p.siguientePasoFecha, idioma)}</span>

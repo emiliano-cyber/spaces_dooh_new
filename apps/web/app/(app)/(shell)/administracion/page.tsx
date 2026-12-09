@@ -893,7 +893,7 @@ function MatrizRoles() {
         ) : !data ? (
           <div className="px-4 py-6 text-[13px] text-muted">{t('admin.matriz.error')}</div>
         ) : (
-          <div className="overflow-x-auto border-t border-border">
+          <div className="overflow-x-auto border-t border-border max-sm:[mask-image:linear-gradient(to_right,#000_88%,transparent)]">
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border text-[11px] uppercase tracking-wide text-muted">
@@ -913,7 +913,7 @@ function MatrizRoles() {
                           matriz mostraba 8 módulos y parecía completa, pero
                           marcar `comercial` concede además Clientes, Propuestas
                           y Campañas — y nada lo decía. */}
-                      <AreasDelModulo modulo={mod.key} />
+                      <div className="hidden sm:block"><AreasDelModulo modulo={mod.key} /></div>
                     </td>
                     {data.roles.map((r) => {
                       const caps = CAPACIDADES.filter((c) => tiene(mod.key, r.rol, c))

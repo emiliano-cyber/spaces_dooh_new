@@ -102,8 +102,9 @@ export function Auditoria({ id }: { id: number }) {
             key={p.dias}
             type="button"
             onClick={() => setDias(p.dias)}
+            // Vista móvil (09/12): el periodo medía 22 px de alto; 44 en táctil.
             className={cn(
-              'rounded-md border px-2.5 py-1 text-[12px] transition-colors',
+              'min-h-[44px] rounded-md border px-2.5 py-1 text-[12px] transition-colors fino:min-h-0',
               dias === p.dias
                 ? 'border-accent bg-accent-soft text-accent'
                 : 'border-border bg-surface text-muted hover:text-fg',
@@ -323,8 +324,9 @@ function FilaCreativo({
         onClick={() => setAbierto((v) => !v)}
         disabled={!hayHoras}
         title={hayHoras ? undefined : t('spaceeyes.auditoria.horas.ninguna')}
+        // Vista móvil (09/12): la fila medía 28 px; 44 en táctil.
         className={cn(
-          'flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-left text-[12px]',
+          'flex min-h-[44px] w-full flex-wrap items-center gap-x-3 gap-y-1 bg-transparent px-3 py-2 text-left text-[12px] fino:min-h-0',
           hayHoras && 'hover:bg-surface-2',
         )}
       >

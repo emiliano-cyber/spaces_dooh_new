@@ -195,7 +195,10 @@ export function ListaEquipos() {
 
           {/* Filtros: el mismo segmentado de Inventario */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-md border border-border bg-surface p-0.5 text-[13px]">
+            {/* Vista móvil (09/12): los cuatro filtros en un inline-flex de 329 px
+                se aplastaban («En línea · 4» en tres renglones). En táctil van en
+                una rejilla de dos columnas a lo ancho; con ratón, como antes. */}
+            <div className="grid w-full grid-cols-2 gap-0.5 rounded-md border border-border bg-surface p-0.5 text-[13px] fino:inline-flex fino:w-auto fino:gap-0">
               <Pestana activa={filtro === 'todos'} onClick={() => setFiltro('todos')}>
                 {t('spaceeyes.lista.filtro.todos', { n: formatNumero(conEstado.length, 0, idioma) })}
               </Pestana>
@@ -318,8 +321,11 @@ function Pestana({
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded px-3 py-1.5 transition-colors duration-150',
-        activa ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
+        // Vista móvil (09/12): 44 px en táctil y centrado en su celda. Sin
+        // nowrap: «Se actualizan a mano · 2» no cabe en media fila de 360 px, y
+        // con dos columnas como mucho parte en dos renglones, no en tres.
+        'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded px-3 py-1.5 text-center transition-colors duration-150 fino:min-h-0 fino:justify-start fino:text-left',
+        activa ? 'bg-surface-2 font-medium text-ink' : 'bg-transparent text-muted hover:text-ink',
       )}
     >
       {children}
