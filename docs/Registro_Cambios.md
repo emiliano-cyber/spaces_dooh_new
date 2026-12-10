@@ -5,6 +5,13 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-10 · Fuera los avisos de «en proceso» de lo que ya está terminado
+
+- **Vallas:** ya no lleva la etiqueta «En proceso» en el menú ni el aviso de «este módulo todavía se está construyendo» arriba de la pantalla. El módulo está completo.
+- **Idiomas del servidor:** italiano y portugués ya no dicen «traducción en curso». Se midieron las dos traducciones: están completas (todas las pantallas y mensajes).
+- **Lo que se queda a propósito:** «Próximamente» junto a WhatsApp en Avisos, porque el envío por WhatsApp todavía no existe. Los «En proceso» de tickets, órdenes de trabajo e Imprenta son estados de trabajo, no avisos.
+- **Ejemplos para la DEMO:** `docs/datos/20261210_ejemplos_demo.sql` siembra pantallas, vallas, campañas, órdenes de imprenta y activos de almacén de ejemplo (y su vuelta atrás).
+
 ## 2026-12-09 · Space Eyes: almacenamiento, campañas automáticas y Raspberry de cabeza (v0.12.21)
 
 - **Lo que trae:** el paquete de Space Eyes que preparó Carlos (rama `paquete/space-eyes-9-dic`), integrado sobre la v0.12.20 con las vallas.

@@ -1,7 +1,7 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-12-08
+actualizado: 2026-12-10
 tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
   - apps/web/lib/entorno.ts
@@ -231,6 +231,14 @@ Decisión de forma en el [ADR 0052](../../docs/adr/0052-vallas-modulo-con-reglas
 > antes un vendedor que abría `/vallas` era devuelto a su inicio. La pantalla ya escondía
 > las altas con `usePuede('inventario','crear')`. Lo vigila `vallas.e2e.test.ts` (bloque
 > «Vallas en Comercial», con la matriz de la migración y sin filas a mano).
+
+> [!success] 2026-12-10 · «En proceso» RETIRADO: Vallas ya está completo
+> Pedido del dueño: quitar todo lo que diga «en proceso» si ya está terminado. Vallas vende
+> por valla, parte la imagen en Imprenta, sale en Network y va encendido por omisión desde
+> el 08/12, así que se quitó la insignia de la entrada del menú (`nav.ts`) y la pastilla y la
+> franja de aviso de la cabecera (`Vallas.tsx`). El mecanismo `NavItem.insignia` y la clave
+> `nav.insignia.en-proceso` se quedan, sin nadie que los use. `components/vallas/en-proceso.test.ts`
+> ahora fija lo contrario: que la marca no vuelva, en los cuatro idiomas. Lo de abajo es historia.
 
 > [!important] 2026-11-19 · «En proceso» en todas las instancias, y datos de ejemplo en la demo
 > Pedido del dueño: el módulo sale **tal como está** a todas las versiones, diciendo que

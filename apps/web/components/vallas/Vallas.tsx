@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { MapPin, Pencil, Plus, Trash2, ShieldAlert, ShieldCheck, Construction } from 'lucide-react'
+import { MapPin, Pencil, Plus, Trash2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/demo/ui/Button'
 import { Modal } from '@/components/demo/ui/Modal'
 import { Campo } from '@/components/demo/ui/Campo'
 import { CardColapsable } from '@/components/demo/ui/CardColapsable'
-import { FRANJA_AVISO, TONO } from '@/components/demo/admin/Chip'
-import { cn } from '@/lib/cn'
 import { usePuede, useSesionCtx } from '@/components/demo/shell/SesionContext'
 import { puedeEditarCompetencia } from '@/lib/roles'
 import { useSitios, formatMonto } from '@/lib/data/client'
@@ -45,7 +43,7 @@ import { TarjetaPlano, useMedida, type AccionesPlano } from './PlanoVallas'
 import { AltaSitioDialog } from '@/components/demo/comercial/AltaSitioDialog'
 
 // ============================================================================
-//  VALLAS (esqueleto, 19/11). Arriba, el PLANO por sitio (20/11,
+//  VALLAS (esqueleto el 19/11; completo y sin «en proceso» el 10/12). Arriba, el PLANO por sitio (20/11,
 //  `PlanoVallas.tsx`); luego cuatro tarjetas: las vallas (un número por
 //  cuadro), los grupos (un número por grupo y su modo), las marcas que
 //  compiten y «Verificar una marca», que corre todas las reglas de
@@ -107,21 +105,11 @@ export function VallasPantalla() {
   return (
     <div className="w-full space-y-4">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl text-ink">{t('nav.vallas')}</h1>
-          <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium', TONO.aviso)}>
-            {t('nav.insignia.en-proceso')}
-          </span>
-        </div>
+        {/* Sin «En proceso» desde el 10/12 (dueño): la etiqueta y el aviso
+            del esqueleto del 19/11 se quitaron al quedar completo el módulo.
+            `en-proceso.test.ts` fija que no vuelvan. */}
+        <h1 className="text-2xl text-ink">{t('nav.vallas')}</h1>
         <p className="mt-1 text-[13px] text-muted">{t('vallas.descripcion')}</p>
-      </div>
-      {/* «En proceso» (dueño, 19/11): el módulo sale a todas las instancias
-          como esqueleto. Se quita junto con la insignia del menú (`nav.ts`). */}
-      <div role="note" className={FRANJA_AVISO}>
-        <Construction className="mt-px h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-        <span>
-          <strong className="font-medium">{t('nav.insignia.en-proceso')}:</strong> {t('vallas.en-proceso.aviso')}
-        </span>
       </div>
       <TarjetaPlano vallas={vallas} grupos={grupos} acciones={acciones} />
       {editando && (
