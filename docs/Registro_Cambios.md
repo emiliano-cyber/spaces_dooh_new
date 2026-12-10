@@ -11,6 +11,7 @@ La entrada más reciente va arriba.
 - **Idiomas del servidor:** italiano y portugués ya no dicen «traducción en curso». Se midieron las dos traducciones: están completas (todas las pantallas y mensajes).
 - **Lo que se queda a propósito:** «Próximamente» junto a WhatsApp en Avisos, porque el envío por WhatsApp todavía no existe. Los «En proceso» de tickets, órdenes de trabajo e Imprenta son estados de trabajo, no avisos.
 - **Ejemplos para la DEMO:** `docs/datos/20261210_ejemplos_demo.sql` siembra pantallas, vallas, campañas, órdenes de imprenta y activos de almacén de ejemplo (y su vuelta atrás).
+- **Más ejemplos con imágenes, de 2023 a 2028:** `scripts/generar-ejemplos-demo.cjs` dibuja el arte de 30 campañas (10 de espectaculares, 10 de pantallas y 10 de vallas) y una foto de calle de cada sitio, y arma el SQL para la DEMO. Hay campañas terminadas, canceladas, por facturar, una activa hoy por tipo, confirmadas y en cotización; las fijas y las de vallas traen su orden de imprenta.
 
 ## 2026-12-09 · Space Eyes: almacenamiento, campañas automáticas y Raspberry de cabeza (v0.12.21)
 
