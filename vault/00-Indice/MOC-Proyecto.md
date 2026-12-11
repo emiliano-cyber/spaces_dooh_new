@@ -173,7 +173,8 @@ cobranza.
   cuando el `=` de la consulta va percent-encoded
 - [[auditoria-cuatro-rojo-20260820]] — auditoría de los cuatro ROJO del 20/08
 - [[_plantilla-diaria]] — plantilla del diario
-- [[07-Agentes/diario/2026-11-30]] — **última entrada**: avisos de Space Eye que no llegan por correo (se configuran en su propio panel, no en SPACE OS) y las vallas en la API de Network, diseñadas sin código ([[02-Backend/network-api]])
+- [[07-Agentes/diario/2026-12-11]] — **última entrada**: OutdoorStore (209.38.128.7, `os.space-os.io`), el primer outdoor, con acceso con Google usando el mismo cliente OAuth que g500
+- [[07-Agentes/diario/2026-11-30]] — avisos de Space Eye que no llegan por correo (se configuran en su propio panel, no en SPACE OS) y las vallas en la API de Network, diseñadas sin código ([[02-Backend/network-api]])
 - [[07-Agentes/diario/2026-11-26]] — el dominio del correo será el del correo que dejó el dueño, aplazado; planos de las vallas recorridos en local (3421) para acordar la vista, con la duda de la escala; estudio de formatos impresos y digitales ([[02-Backend/formatos-impreso-y-digital]])
 - [[07-Agentes/diario/2026-11-25]] — correo por Resend encendido en la DEMO y en g500 (una sola clave, remitente de pruebas `onboarding@resend.dev` hasta verificar dominio); `docker restart` no relee `app.env`, hay que recrear el contenedor
 - [[07-Agentes/diario/2026-11-19]] — recorrido en Chrome de `integra/18-11`; el creativo del cliente va solo a la pantalla que eligió (decisión del dueño, `fix/envio-cliente-solo-su-pantalla`); imprentas con sus requisitos y la proporción en la liga, recorridos sobre `spaces_hoy`

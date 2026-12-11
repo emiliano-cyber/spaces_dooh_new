@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-08
+actualizado: 2026-12-11
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-12-11 · **OutdoorStore (209.38.128.7, `os.space-os.io`) con acceso con Google**, mismo cliente OAuth que g500 · zona tomada: ninguna (servidor, lo corrió el dueño)
+> `/api/auth/metodos` → `"google":true`. Falta la prueba real en navegador y retirar `space-os-antes-google`. Detalle en [[2026-12-11]].
 
 > [!important] 2026-12-08 · **v0.12.19 empujada** (`integra/v0-12-19` = `3019edf3` en GitHub) · zona tomada: ninguna
 > Guía 33: hecho el §2 (push). Faltan PR + `ci.yml` + merge commit, etiqueta (§3), DEMO, `estable` y g500 (§4–§7.b), y la rama de Carlos (§8.b). Los corre una persona. Detalle en [[2026-12-08]].
