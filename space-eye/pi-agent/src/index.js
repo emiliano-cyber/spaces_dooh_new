@@ -22,7 +22,7 @@ const { Puente } = require('./puente');
 // la misma version, no hay forma de saber que corre cada sitio -y eso ya costo
 // caro en la flota: REVOLUCION 267 llevaba TRES versiones de atraso sin que el
 // dashboard lo delatara, porque el numero nunca cambiaba.
-const VERSION = '0.7.22';
+const VERSION = '0.7.23';
 const SERVIDOR_POR_OMISION = 'http://159.203.188.58:4000';
 
 const ahora = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -341,10 +341,27 @@ async function main() {
     if (enCurso.has(cmd.id)) return;
     enCurso.add(cmd.id);
     const t0 = Date.now();
+    // El vivo que habia antes de la foto, para volver a abrirlo al terminar.
+    // Antes se cortaba y no volvia: quien tomaba una foto desde el vivo se
+    // quedaba con la imagen congelada (Insurgentes, 14-dic-2026).
+    const vivoPrevio = transmision.reanudable();
+    let vivoReanudado = false;
+    const reanudarVivo = () => {
+      // ultimo = null: alguien cerro el vivo mientras se tomaba la foto.
+      if (!vivoPrevio || vivoReanudado || transmision.activa() || !transmision.ultimo) return;
+      vivoReanudado = true;
+      try {
+        transmision.iniciar(vivoPrevio.publishUrl, vivoPrevio.opts);
+        log('transmision reanudada despues de la foto');
+      } catch (e) {
+        log(`no pude reanudar la transmision: ${e.message}`);
+      }
+    };
     try {
       const payload = typeof cmd.payload === 'string' ? JSON.parse(cmd.payload || '{}') : (cmd.payload || {});
       // Un solo sensor: no se puede transmitir y fotografiar a la vez. La foto
-      // manda, porque es la funcion del negocio; la vista en vivo se corta.
+      // manda, porque es la funcion del negocio; la vista en vivo se corta y se
+      // reanuda en cuanto la camara queda libre.
       if (transmision.activa()) {
         transmision.detener('hay que tomar una foto');
         // Antes decia siempre «programada», tambien cuando alguien la pidio a
@@ -361,10 +378,17 @@ async function main() {
       // Encuadre y ajustes de imagen que fija el dashboard por equipo. Viajan en
       // la orden, igual que en los telefonos; antes se llamaba a tomarFoto() sin
       // nada y la Raspberry ignoraba el zoom por completo.
-      const jpeg = await camara.tomarFoto({
-        zoom: payload.camera_zoom,
-        ajustes: payload.camera_ajustes,
-      });
+      let jpeg;
+      try {
+        jpeg = await camara.tomarFoto({
+          zoom: payload.camera_zoom,
+          ajustes: payload.camera_ajustes,
+        });
+      } finally {
+        // La camara ya esta libre: el vivo vuelve antes de subir la foto, y
+        // mientras la foto esta "en curso" la vigilancia no se mete.
+        reanudarVivo();
+      }
       // Si la captura tuvo algo que contar -por ejemplo que no pudo promediar
       // cuadros y fue con un disparo simple-, tiene que llegar al dashboard: si
       // no, la foto sale con lineas y nadie sabe por que.
@@ -463,6 +487,7 @@ async function main() {
         }
       }
       case 'STOP_STREAM':
+        transmision.ultimo = null; // que no se reanude si hay una foto en curso
         transmision.detener('solicitado desde el dashboard');
         return api.resultadoComando(cmd.id, true);
       case 'UPDATE_APP': {

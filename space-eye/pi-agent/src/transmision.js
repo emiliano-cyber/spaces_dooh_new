@@ -149,6 +149,8 @@ class Transmision {
     if (!publishUrl) throw new Error('el servidor no indico a donde publicar');
     this.detener('reemplazada');
     const desde = Date.now();
+    // Para reanudar despues de una foto (ver `reanudable` y tomarYSubir).
+    this.ultimo = { publishUrl, opts };
 
     const ancho = Number(opts.ancho || this.cfg.ancho || 1280);
     const alto = Number(opts.alto || this.cfg.alto || 720);
@@ -258,6 +260,14 @@ class Transmision {
     const mbps = (bitrate / 1e6).toFixed(1);
     this.log(`transmision iniciada (${ancho}x${alto} @ ${fps} fps, ${mbps} Mbps ~ ${Math.round(bitrate / 8e6 * 60)} MB/min${ajustes.length ? ', con encuadre y color del sitio' : ''}${suave ? ', caudal parejo' : ''})`);
     return { ancho, alto, fps, bitrate, caudal_parejo: suave };
+  }
+
+  /**
+   * Lo necesario para volver a abrir el MISMO vivo (mismo destino y encuadre)
+   * despues de cortarlo para una foto. null si no hay vivo.
+   */
+  reanudable() {
+    return this.activa() && this.ultimo ? { ...this.ultimo } : null;
   }
 
   detener(motivo) {
