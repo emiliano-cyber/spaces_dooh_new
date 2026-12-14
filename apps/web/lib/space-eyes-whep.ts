@@ -36,6 +36,27 @@ function nuevoVisor(): string {
 
 const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
+/**
+ * Colchon del visor (14-dic-2026). La subida de algunos sitios pierde paquetes
+ * (Insurgentes: ~12 por segundo) y cada uno frena el video unos cientos de ms.
+ * Sin colchon el navegador pinta cada cuadro al llegar y el vivo se ve
+ * "trabado"; con 1 s de reserva lo reparte parejo, a cambio de 1 s mas de
+ * retraso. Los cuadros ya llevan su hora exacta desde el equipo (pi-agent
+ * 0.7.17+). `jitterBufferTarget` (ms) es el estandar; `playoutDelayHint` (s),
+ * el de Chrome viejo. El navegador que no los conozca los ignora.
+ */
+const COLCHON_MS = 1000
+function ponerColchon(receptor: RTCRtpReceiver | undefined): void {
+  if (!receptor) return
+  const r = receptor as RTCRtpReceiver & { jitterBufferTarget?: number | null; playoutDelayHint?: number }
+  try {
+    if (typeof r.jitterBufferTarget !== 'undefined') r.jitterBufferTarget = COLCHON_MS
+    else r.playoutDelayHint = COLCHON_MS / 1000
+  } catch {
+    /* navegador sin control del colchon: queda como antes */
+  }
+}
+
 /** Un encuadre para UNA vista o UNA foto, que no cambia el del sitio. */
 export interface EncuadreTemporal {
   zoom?: number
@@ -133,6 +154,7 @@ export class VisorWhep {
     // Solo recibimos: el panel nunca manda video ni audio.
     pc.addTransceiver('video', { direction: 'recvonly' })
     pc.ontrack = (evt) => {
+      ponerColchon(evt.receiver)
       const stream = evt.streams?.[0] ?? new MediaStream([evt.track])
       this.video.srcObject = stream
       this.video.muted = true
