@@ -45,7 +45,7 @@ const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
  * 0.7.17+). `jitterBufferTarget` (ms) es el estandar; `playoutDelayHint` (s),
  * el de Chrome viejo. El navegador que no los conozca los ignora.
  */
-const COLCHON_MS = 1000
+const COLCHON_MS = 1500
 function ponerColchon(receptor: RTCRtpReceiver | undefined): void {
   if (!receptor) return
   const r = receptor as RTCRtpReceiver & { jitterBufferTarget?: number | null; playoutDelayHint?: number }
@@ -76,6 +76,8 @@ export class VisorWhep {
   private clave: string | null = null
   private detenido = false
   private pidioInicio = false
+  private vigia: ReturnType<typeof setInterval> | null = null
+  private reconectando = false
 
   constructor(
     private readonly deviceId: number,
@@ -131,6 +133,61 @@ export class VisorWhep {
     } catch (e) {
       throw new Error(traducir(this.idioma, 'spaceeyes.whep.no-conectar', { motivo: e instanceof Error ? e.message : 'error' }))
     }
+    this.vigilar()
+  }
+
+  /**
+   * Reconexion sola (14-dic-2026). Si deja de llegar video -el equipo corto el
+   * vivo para tomar una foto y lo reabre, o el internet del sitio se cayo unos
+   * segundos- el servidor de medios suelta a este visor y la imagen se queda
+   * CONGELADA sin aviso. Se mira cada 2 s si siguen llegando bytes; con 6 s
+   * quietos se vuelve a conectar al mismo vivo (sin pedirle nada al equipo).
+   */
+  private vigilar(): void {
+    let anterior = -1
+    let quietos = 0
+    this.vigia = setInterval(async () => {
+      if (this.detenido || this.reconectando) return
+      const estado = this.pc?.connectionState
+      const bytes = await this.bytesRecibidos()
+      const caido = estado === 'failed' || estado === 'closed' || bytes === null
+      if (!caido && bytes === anterior) quietos++
+      else quietos = 0
+      anterior = bytes ?? -1
+      if (caido || quietos >= 3) {
+        quietos = 0
+        anterior = -1
+        await this.reconectar()
+      }
+    }, 2000)
+  }
+
+  private async reconectar(): Promise<void> {
+    this.reconectando = true
+    try {
+      const viejo = this.pc
+      this.pc = null
+      if (this.recurso) {
+        void fetch(this.recurso, { method: 'DELETE' }).catch(() => {})
+        this.recurso = null
+      }
+      try {
+        viejo?.close()
+      } catch {
+        /* ya cerrado */
+      }
+      // Hasta que el equipo vuelva a publicar (la foto tarda unos segundos).
+      if (this.clave && !(await this.esperarAlEquipo())) {
+        if (!this.detenido) this.alPerderse(traducir(this.idioma, 'spaceeyes.whep.perdida'))
+        return
+      }
+      if (this.detenido) return
+      await this.conectar()
+    } catch {
+      /* el siguiente turno del vigia lo vuelve a intentar */
+    } finally {
+      this.reconectando = false
+    }
   }
 
   private async esperarAlEquipo(): Promise<boolean> {
@@ -162,7 +219,8 @@ export class VisorWhep {
       this.video.play().catch(() => {})
     }
     pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'failed' && !this.detenido) {
+      // Lo cubre la reconexion (vigilar); solo se avisa si ya no hay vigia.
+      if (pc.iceConnectionState === 'failed' && !this.detenido && !this.vigia) {
         this.alPerderse(traducir(this.idioma, 'spaceeyes.whep.perdida'))
       }
     }
@@ -256,6 +314,10 @@ export class VisorWhep {
   }
 
   private cerrarLocal(alSalir = false): void {
+    if (this.vigia) {
+      clearInterval(this.vigia)
+      this.vigia = null
+    }
     if (this.recurso) {
       const r = this.recurso
       this.recurso = null
