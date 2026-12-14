@@ -33,6 +33,8 @@ const BITS_POR_PIXEL = 0.11;
 const FPS = 25;
 /** Los fps con los que se calcula el caudal: el mismo de siempre. */
 const FPS_DEL_CAUDAL = 15;
+/** Cuanto video atorado se guarda mientras la red se recupera (~40 s a 1.5 Mbps). */
+const COLA_MAX_BYTES = 8 * 1024 * 1024;
 
 /**
  * rpicam-vid: captura y codifica.
@@ -70,6 +72,10 @@ function argumentosCamara({ ancho, alto, fps, bitrate, ajustes = [], suave = tru
  * llega parejo. La clave cada 2 s en vez de cada 1 s deja mas bits para los
  * demas cuadros; el visor tarda a lo mucho 2 s en empezar a ver.
  *
+ * preset=ultrafast: el codificador mas ligero, para que a 25 fps no se quede
+ * atras. (Los cuadros que faltaban en Insurgentes eran de la red, no de esto:
+ * ver la lectura sin contrapresion en `iniciar`.)
+ *
  * Son opciones de libx264 (el codificador por software de la Pi 5). Las que no
  * entienda el codificador se ignoran; si rpicam-vid no acepta la bandera, la
  * transmision vuelve sola a como estaba (ver `iniciar`).
@@ -79,7 +85,7 @@ const CUADROS_DE_COLCHON = 3;
 function opcionesDeCaudalParejo(bitrate, fps) {
   const b = Math.round(Number(bitrate));
   const colchon = Math.round((b / (Number(fps) || 15)) * CUADROS_DE_COLCHON);
-  return `maxrate=${b};bufsize=${colchon};tune=zerolatency`;
+  return `maxrate=${b};bufsize=${colchon};tune=zerolatency;preset=ultrafast`;
 }
 
 /**
@@ -173,7 +179,22 @@ class Transmision {
 
     // Sin shell de por medio: la contrasena viaja como argumento, no por una
     // linea de comandos que habria que entrecomillar.
-    camara.stdout.pipe(ffmpeg.stdin);
+    //
+    // SIN contrapresion (14-dic-2026): con .pipe(), cuando la red del sitio
+    // perdia paquetes la subida se frenaba, el agente dejaba de leer a la
+    // camara y rpicam-vid TIRABA cuadros (Insurgentes: 16-20 de 25 por
+    // segundo). Como cada cuadro lleva la hora por su numero, los que faltaban
+    // descuadraban el video. Ahora se lee siempre y lo atorado se guarda en
+    // memoria; solo con mas de COLA_MAX_BYTES (red caida de verdad) se tira.
+    camara.stdout.on('data', (trozo) => {
+      if (ffmpeg.stdin.writableLength > COLA_MAX_BYTES) {
+        if (!this.tirando) { this.tirando = true; this.log('transmision: la red no da abasto; se tiran datos'); }
+        return;
+      }
+      this.tirando = false;
+      ffmpeg.stdin.write(trozo);
+    });
+    camara.stdout.on('end', () => { try { ffmpeg.stdin.end(); } catch { /* ya cerrado */ } });
     // Si ffmpeg muere primero, la tuberia da EPIPE: se ignora y se limpia abajo.
     camara.stdout.on('error', () => {});
     ffmpeg.stdin.on('error', () => {});

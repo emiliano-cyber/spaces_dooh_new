@@ -26,7 +26,7 @@ test('ffmpeg numera los cuadros parejos a los fps pedidos y NO usa la hora de ll
 
 test('caudal parejo: ningun cuadro pesa mas que ~3 promedio y la clave va cada 2 s', () => {
   const a = argumentosCamara({ ancho: 1280, alto: 720, fps: 15, bitrate: 1500000 });
-  assert.strictEqual(a[a.indexOf('--libav-video-codec-opts') + 1], 'maxrate=1500000;bufsize=300000;tune=zerolatency');
+  assert.strictEqual(a[a.indexOf('--libav-video-codec-opts') + 1], 'maxrate=1500000;bufsize=300000;tune=zerolatency;preset=ultrafast');
   assert.strictEqual(a[a.indexOf('--intra') + 1], '30');
   assert.ok(a.indexOf('--libav-video-codec-opts') < a.indexOf('-o'));
 });
@@ -35,5 +35,5 @@ test('sin caudal parejo (respaldo) queda como antes', () => {
   const a = argumentosCamara({ ancho: 1280, alto: 720, fps: 15, bitrate: 1500000, suave: false });
   assert.ok(!a.includes('--libav-video-codec-opts'));
   assert.strictEqual(a[a.indexOf('--intra') + 1], '15');
-  assert.strictEqual(opcionesDeCaudalParejo(1520640, 15), 'maxrate=1520640;bufsize=304128;tune=zerolatency');
+  assert.strictEqual(opcionesDeCaudalParejo(1520640, 15), 'maxrate=1520640;bufsize=304128;tune=zerolatency;preset=ultrafast');
 });
