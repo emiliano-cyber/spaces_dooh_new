@@ -33,8 +33,13 @@ const BITS_POR_PIXEL = 0.11;
 const FPS = 25;
 /** Los fps con los que se calcula el caudal: el mismo de siempre. */
 const FPS_DEL_CAUDAL = 15;
-/** Cuanto video atorado se guarda mientras la red se recupera (~40 s a 1.5 Mbps). */
-const COLA_MAX_BYTES = 8 * 1024 * 1024;
+/**
+ * Cuanto video atorado se guarda mientras la red se recupera: ~5 s a 1.5 Mbps.
+ * Mas que eso no sirve: tras un corte largo del internet del sitio (Insurgentes
+ * tuvo uno de 5 s) el vivo quedaria minutos atrasado. Pasado el tope se tira y
+ * la imagen se recompone en el siguiente cuadro completo (cada 2 s).
+ */
+const COLA_MAX_BYTES = 1024 * 1024;
 
 /**
  * rpicam-vid: captura y codifica.
