@@ -134,6 +134,8 @@ const ES_ENCUADRE_DE = /^devices\/(\d+)\//
 const AVISOS = /^avisos$/
 
 const LIBERAR_ESPACIO = /^almacenamiento\/respaldos\/\d{4}-\d{2}\/liberar$/
+// Borrar una campaña: lo puede quien edita campañas, y queda en la bitácora.
+const BORRAR_CAMPANA = /^campaigns\/(\d+)$/
 
 async function puerta(req: Request, ruta: string[]) {
   const lee = req.method === 'GET' || req.method === 'HEAD'
@@ -224,6 +226,9 @@ async function puerta(req: Request, ruta: string[]) {
     }
     if (!lee && r.ok && LIBERAR_ESPACIO.test(camino)) {
       await registrarAccion(g.usuario, 'Liberó espacio de fotos de Space Eyes', camino.split('/')[2] ?? '?')
+    }
+    if (req.method === 'DELETE' && r.ok && BORRAR_CAMPANA.test(camino)) {
+      await registrarAccion(g.usuario, 'Borró una campaña de Space Eyes', `campaña ${BORRAR_CAMPANA.exec(camino)?.[1] ?? '?'}`)
     }
     if (llaveDeCorreo && r.ok) {
       await registrarAccion(g.usuario, 'Cambió la llave de correo de los avisos de Space Eyes', 'avisos')
