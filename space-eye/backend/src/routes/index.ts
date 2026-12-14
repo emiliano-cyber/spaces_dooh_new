@@ -179,6 +179,7 @@ export function createRoutes() {
     campanasSpaceos.sincronizar);
   router.get('/api/campaigns/:id', requireUser, dashboard.getCampaign);
   router.put('/api/campaigns/:id', requireUser, requireRole('admin', 'operator'), soloEnV1, dashboard.actualizarCampana);
+  router.delete('/api/campaigns/:id', requireUser, requireRole('admin', 'operator'), soloEnV1, dashboard.borrarCampana);
   // La creatividad de referencia: la imagen contra la que se compara lo que
   // aparece en la pantalla. Sin ella una campana no se puede verificar ni buscar.
   router.post('/api/campaigns/:id/creative', requireUser, requireRole('admin', 'operator'), soloEnV1,
