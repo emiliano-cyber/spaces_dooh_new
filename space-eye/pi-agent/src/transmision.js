@@ -62,12 +62,17 @@ function argumentosCamara({ ancho, alto, fps, bitrate, ajustes = [] }) {
  * La camara produce los cuadros parejos, cada 66.7 ms, pero el codificador por
  * software a veces se atora 200-350 ms y luego suelta 3-5 cuadros de golpe: con
  * la hora de llegada quedaban pegados -0 ms entre ellos- y el navegador hacia
- * una pausa y un brinco. Medido en Insurgentes: 4 tirones en 25 s. Ahora se
- * numeran parejos a los fps pedidos (-framerate + genpts), que es el ritmo al
- * que rpicam-vid los saca (--framerate le pone tope a la exposicion); el
- * retraso de llegada lo absorbe el bufer del navegador. Probado contra el
- * servidor de medios con atorones de 300 ms: 7 huecos y 28 cuadros pegados en
- * 15 s antes, 0 y 0 despues.
+ * una pausa y un brinco. Medido en Insurgentes: 4 tirones en 25 s. Ahora cada
+ * cuadro lleva la hora que le toca por su NUMERO a los fps pedidos (bsf setts:
+ * N/fps segundos), que es el ritmo al que rpicam-vid los saca (--framerate le
+ * pone tope a la exposicion); el retraso de llegada lo absorbe el bufer del
+ * navegador. Probado contra el servidor de medios con el ffmpeg de Debian 13
+ * (el de la Pi) y atorones de 300 ms: 7 huecos y 28 cuadros pegados en 15 s
+ * antes, 0 y 0 despues.
+ *
+ * NO con `-framerate` + `-fflags +genpts` solo (0.7.16): en la Pi real el video
+ * llego con TODOS los cuadros en el instante 0 y el visor se quedaba quieto.
+ * setts escribe la hora a mano y no depende de lo que el lector de H.264 deduzca.
  *
  * Por omision ffmpeg analiza 5 MB / 5 s del video antes de conectar con el
  * servidor: eran varios segundos de espera con la pantalla en blanco. Como el
@@ -77,10 +82,11 @@ function argumentosCamara({ ancho, alto, fps, bitrate, ajustes = [] }) {
 function argumentosFfmpeg(publishUrl, fps = 15) {
   return [
     '-hide_banner', '-loglevel', 'warning',
-    '-fflags', '+genpts+nobuffer',
+    '-fflags', 'nobuffer',
     '-analyzeduration', '1000000', '-probesize', '200000',
     '-f', 'h264', '-framerate', String(fps), '-i', '-',
     '-c', 'copy',
+    '-bsf:v', `setts=ts=N/(${Number(fps) || 15}*TB)`,
     '-f', 'rtsp', '-rtsp_transport', 'tcp', '-pkt_size', '1200',
     publishUrl,
   ];

@@ -16,7 +16,10 @@ test('ffmpeg numera los cuadros parejos a los fps pedidos y NO usa la hora de ll
   assert.ok(!f.includes('-use_wallclock_as_timestamps'));
   assert.strictEqual(f[f.indexOf('-framerate') + 1], '15');
   assert.ok(f.indexOf('-framerate') < f.indexOf('-i'), '-framerate es de la ENTRADA');
-  assert.match(f[f.indexOf('-fflags') + 1], /genpts/);
+  // La hora la escribe setts por numero de cuadro: con genpts solo, en la Pi
+  // real llegaban todos en el instante 0 (0.7.16).
+  assert.strictEqual(f[f.indexOf('-bsf:v') + 1], 'setts=ts=N/(15*TB)');
+  assert.strictEqual(argumentosFfmpeg('rtsp://x/y', 20)[f.indexOf('-bsf:v') + 1], 'setts=ts=N/(20*TB)');
   assert.strictEqual(f[f.indexOf('-c') + 1], 'copy');
   assert.strictEqual(f[f.length - 1], 'rtsp://x/y');
 });
