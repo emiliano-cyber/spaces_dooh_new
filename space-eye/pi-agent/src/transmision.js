@@ -36,15 +36,11 @@ const BITS_POR_PIXEL = 0.11;
  * --intra = 1 fotograma clave por segundo: el navegador empieza a ver casi de
  * inmediato en vez de esperar al siguiente clave.
  *
- * --libav-format mpegts y NO h264 crudo (14-dic-2026). El H.264 crudo no lleva
- * la hora de cada cuadro y ffmpeg le ponia la hora a la que le LLEGABA
- * (-use_wallclock_as_timestamps). La camara produce los cuadros parejos, cada
- * 66.7 ms, pero el codificador por software a veces se atora 200-350 ms y luego
- * suelta 3-5 cuadros de golpe. Con la hora de llegada esos cuadros quedaban
- * pegados -0 ms entre ellos- y el navegador los mostraba como una pausa y un
- * brinco: medido en Insurgentes, 4 tirones en 25 s. MPEG-TS lleva la hora del
- * sensor en cada cuadro; el retraso de llegada lo absorbe el bufer del
- * navegador y el video corre parejo.
+ * --libav-format es obligatorio al escribir a la salida estandar: sin el,
+ * rpicam-vid no sabe con que formato envolver el video y aborta. Va H.264
+ * crudo: con mpegts (0.7.15) la Raspberry de Insurgentes nunca llego a
+ * publicar, sin dejar error en el servidor. La hora de cada cuadro la pone
+ * ffmpeg (ver argumentosFfmpeg).
  */
 function argumentosCamara({ ancho, alto, fps, bitrate, ajustes = [] }) {
   return [
@@ -53,25 +49,37 @@ function argumentosCamara({ ancho, alto, fps, bitrate, ajustes = [] }) {
     '--framerate', String(fps), '--intra', String(fps),
     '--bitrate', String(bitrate),
     ...ajustes,
-    '--codec', 'h264', '--libav-format', 'mpegts', '--inline',
+    '--codec', 'h264', '--libav-format', 'h264', '--inline',
     '-o', '-',
   ];
 }
 
 /**
- * ffmpeg: solo reempaqueta el MPEG-TS a RTSP, con las horas que trae (-c copy).
+ * ffmpeg: solo reempaqueta el H.264 a RTSP (-c copy).
+ *
+ * LA HORA DE CADA CUADRO (14-dic-2026). El H.264 crudo no la trae. Antes se le
+ * ponia la hora a la que le LLEGABA a ffmpeg (-use_wallclock_as_timestamps).
+ * La camara produce los cuadros parejos, cada 66.7 ms, pero el codificador por
+ * software a veces se atora 200-350 ms y luego suelta 3-5 cuadros de golpe: con
+ * la hora de llegada quedaban pegados -0 ms entre ellos- y el navegador hacia
+ * una pausa y un brinco. Medido en Insurgentes: 4 tirones en 25 s. Ahora se
+ * numeran parejos a los fps pedidos (-framerate + genpts), que es el ritmo al
+ * que rpicam-vid los saca (--framerate le pone tope a la exposicion); el
+ * retraso de llegada lo absorbe el bufer del navegador. Probado contra el
+ * servidor de medios con atorones de 300 ms: 7 huecos y 28 cuadros pegados en
+ * 15 s antes, 0 y 0 despues.
  *
  * Por omision ffmpeg analiza 5 MB / 5 s del video antes de conectar con el
  * servidor: eran varios segundos de espera con la pantalla en blanco. Como el
  * formato ya se le dice y hay un fotograma clave por segundo, con analizar
  * mucho menos le sobra.
  */
-function argumentosFfmpeg(publishUrl) {
+function argumentosFfmpeg(publishUrl, fps = 15) {
   return [
     '-hide_banner', '-loglevel', 'warning',
-    '-fflags', 'nobuffer',
+    '-fflags', '+genpts+nobuffer',
     '-analyzeduration', '1000000', '-probesize', '200000',
-    '-f', 'mpegts', '-i', '-',
+    '-f', 'h264', '-framerate', String(fps), '-i', '-',
     '-c', 'copy',
     '-f', 'rtsp', '-rtsp_transport', 'tcp', '-pkt_size', '1200',
     publishUrl,
@@ -120,7 +128,7 @@ class Transmision {
       { stdio: ['ignore', 'pipe', 'pipe'] });
     this.camara = camara;
 
-    const ffmpeg = spawn('ffmpeg', argumentosFfmpeg(publishUrl), { stdio: ['pipe', 'ignore', 'pipe'] });
+    const ffmpeg = spawn('ffmpeg', argumentosFfmpeg(publishUrl, fps), { stdio: ['pipe', 'ignore', 'pipe'] });
     this.ffmpeg = ffmpeg;
 
     // Sin shell de por medio: la contrasena viaja como argumento, no por una
