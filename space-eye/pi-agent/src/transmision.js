@@ -42,16 +42,40 @@ const BITS_POR_PIXEL = 0.11;
  * publicar, sin dejar error en el servidor. La hora de cada cuadro la pone
  * ffmpeg (ver argumentosFfmpeg).
  */
-function argumentosCamara({ ancho, alto, fps, bitrate, ajustes = [] }) {
+function argumentosCamara({ ancho, alto, fps, bitrate, ajustes = [], suave = true }) {
   return [
     '-t', '0', '-n',
     '--width', String(ancho), '--height', String(alto),
-    '--framerate', String(fps), '--intra', String(fps),
+    '--framerate', String(fps), '--intra', String(suave ? fps * CLAVE_CADA_S : fps),
     '--bitrate', String(bitrate),
     ...ajustes,
     '--codec', 'h264', '--libav-format', 'h264', '--inline',
+    ...(suave ? ['--libav-video-codec-opts', opcionesDeCaudalParejo(bitrate, fps)] : []),
     '-o', '-',
   ];
+}
+
+/**
+ * CAUDAL PAREJO (14-dic-2026). Medido en Insurgentes: el cuadro completo
+ * (clave) pesaba 145 KB y los demas 5 KB, 30 veces menos. La subida del sitio
+ * tardaba 400-500 ms en mandar cada clave y, una vez por segundo, el video se
+ * quedaba quieto y luego soltaba 5-6 cuadros de golpe: "se ve trabado".
+ *
+ * El tope del codificador (VBV: maxrate + bufsize) no deja que ningun cuadro
+ * pese mas que ~3 cuadros promedio, asi que la clave sale en ~40 KB y el caudal
+ * llega parejo. La clave cada 2 s en vez de cada 1 s deja mas bits para los
+ * demas cuadros; el visor tarda a lo mucho 2 s en empezar a ver.
+ *
+ * Son opciones de libx264 (el codificador por software de la Pi 5). Las que no
+ * entienda el codificador se ignoran; si rpicam-vid no acepta la bandera, la
+ * transmision vuelve sola a como estaba (ver `iniciar`).
+ */
+const CLAVE_CADA_S = 2;
+const CUADROS_DE_COLCHON = 3;
+function opcionesDeCaudalParejo(bitrate, fps) {
+  const b = Math.round(Number(bitrate));
+  const colchon = Math.round((b / (Number(fps) || 15)) * CUADROS_DE_COLCHON);
+  return `maxrate=${b};bufsize=${colchon};tune=zerolatency`;
 }
 
 /**
@@ -106,9 +130,10 @@ class Transmision {
     return !!(this.camara || this.ffmpeg);
   }
 
-  iniciar(publishUrl, opts = {}) {
+  iniciar(publishUrl, opts = {}, { suave = true } = {}) {
     if (!publishUrl) throw new Error('el servidor no indico a donde publicar');
     this.detener('reemplazada');
+    const desde = Date.now();
 
     const ancho = Number(opts.ancho || this.cfg.ancho || 1280);
     const alto = Number(opts.alto || this.cfg.alto || 720);
@@ -130,7 +155,7 @@ class Transmision {
     // fotografiar, que es justo lo que el visor tiene que servir para decidir.
     const ajustes = Array.isArray(opts.ajustesArgs) ? opts.ajustesArgs : [];
 
-    const camara = spawn('rpicam-vid', argumentosCamara({ ancho, alto, fps, bitrate, ajustes }),
+    const camara = spawn('rpicam-vid', argumentosCamara({ ancho, alto, fps, bitrate, ajustes, suave }),
       { stdio: ['ignore', 'pipe', 'pipe'] });
     this.camara = camara;
 
@@ -162,6 +187,13 @@ class Transmision {
     const alMorir = (quien) => (codigo) => {
       if (!esVigente() || !this.activa()) return;
       this.log(`transmision: ${quien} termino (codigo ${codigo})${this.ultimoError ? ' — ' + this.ultimoError : ''}`);
+      // La camara no acepto el caudal parejo (una rpicam-vid sin la bandera, o
+      // un codificador que la rechaza): se vuelve a como estaba en vez de dejar
+      // el visor en negro. Solo si murio al arrancar; despues es otra cosa.
+      if (suave && quien === 'la camara' && Date.now() - desde < 8000) {
+        this.log('transmision: reintento sin el tope de caudal');
+        try { this.iniciar(publishUrl, opts, { suave: false }); return; } catch { /* sigue abajo */ }
+      }
       this.detener('proceso terminado');
     };
     camara.on('exit', alMorir('la camara'));
@@ -181,8 +213,8 @@ class Transmision {
     }, DURACION_MAX_MS);
 
     const mbps = (bitrate / 1e6).toFixed(1);
-    this.log(`transmision iniciada (${ancho}x${alto} @ ${fps} fps, ${mbps} Mbps ~ ${Math.round(bitrate / 8e6 * 60)} MB/min${ajustes.length ? ', con encuadre y color del sitio' : ''})`);
-    return { ancho, alto, fps, bitrate };
+    this.log(`transmision iniciada (${ancho}x${alto} @ ${fps} fps, ${mbps} Mbps ~ ${Math.round(bitrate / 8e6 * 60)} MB/min${ajustes.length ? ', con encuadre y color del sitio' : ''}${suave ? ', caudal parejo' : ''})`);
+    return { ancho, alto, fps, bitrate, caudal_parejo: suave };
   }
 
   detener(motivo) {
@@ -198,4 +230,4 @@ class Transmision {
   }
 }
 
-module.exports = { Transmision, argumentosCamara, argumentosFfmpeg };
+module.exports = { Transmision, argumentosCamara, argumentosFfmpeg, opcionesDeCaudalParejo };
