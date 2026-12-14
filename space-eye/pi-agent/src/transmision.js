@@ -29,6 +29,10 @@ const DURACION_MAX_MS = 4 * 60 * 1000;
 // 0.11 bpp deja 720p a 15 fps en ~1.5 Mbps, de sobra para decidir si la pantalla
 // muestra el creativo correcto, que es para lo unico que sirve el visor.
 const BITS_POR_PIXEL = 0.11;
+/** Cuadros por segundo del vivo (antes 15: el movimiento se veia trabado). */
+const FPS = 25;
+/** Los fps con los que se calcula el caudal: el mismo de siempre. */
+const FPS_DEL_CAUDAL = 15;
 
 /**
  * rpicam-vid: captura y codifica.
@@ -127,7 +131,7 @@ class Transmision {
   }
 
   activa() {
-    return !!(this.camara || this.ffmpeg);
+    return !!(this.camara || this.ffmpeg || this.reintento);
   }
 
   iniciar(publishUrl, opts = {}, { suave = true } = {}) {
@@ -137,13 +141,18 @@ class Transmision {
 
     const ancho = Number(opts.ancho || this.cfg.ancho || 1280);
     const alto = Number(opts.alto || this.cfg.alto || 720);
-    const fps = Number(opts.fps || this.cfg.fps || 15);
+    const fps = Number(opts.fps || this.cfg.fps || FPS);
 
     // Se calcula a partir del tamano para que cambiar la resolucion no deje el
     // caudal descuadrado. Se puede fijar a mano con "stream": { "bitrate": N }
     // en config.json si un sitio necesita otra cosa.
+    //
+    // A 25 fps (14-dic-2026) el caudal es el MISMO que a 15: se calcula como si
+    // fueran 15. Mas cuadros por el mismo caudal = movimiento fluido sin gastar
+    // mas datos, y sin pasarse de la subida del sitio (en Insurgentes, ~2-3
+    // Mbps: lo que causaba los tirones).
     const bitrate = Math.round(
-      Number(opts.bitrate || this.cfg.bitrate) || ancho * alto * fps * BITS_POR_PIXEL
+      Number(opts.bitrate || this.cfg.bitrate) || ancho * alto * FPS_DEL_CAUDAL * BITS_POR_PIXEL
     );
 
     // Encuadre y color: los MISMOS que va a tener la foto. Los calcula el modulo
@@ -190,9 +199,17 @@ class Transmision {
       // La camara no acepto el caudal parejo (una rpicam-vid sin la bandera, o
       // un codificador que la rechaza): se vuelve a como estaba en vez de dejar
       // el visor en negro. Solo si murio al arrancar; despues es otra cosa.
+      //
+      // Y la causa mas comun no es esa: es la camara ocupada por una toma de la
+      // vigilancia que empezo justo antes. Por eso el reintento espera un poco.
       if (suave && quien === 'la camara' && Date.now() - desde < 8000) {
-        this.log('transmision: reintento sin el tope de caudal');
-        try { this.iniciar(publishUrl, opts, { suave: false }); return; } catch { /* sigue abajo */ }
+        this.log('transmision: reintento en 2 s sin el tope de caudal');
+        this.detener(null);
+        this.reintento = setTimeout(() => {
+          this.reintento = null;
+          try { this.iniciar(publishUrl, opts, { suave: false }); } catch (e) { this.log(`transmision: no pude reintentar: ${e.message}`); }
+        }, 2000);
+        return;
       }
       this.detener('proceso terminado');
     };
@@ -219,6 +236,9 @@ class Transmision {
 
   detener(motivo) {
     if (this.temporizador) { clearTimeout(this.temporizador); this.temporizador = null; }
+    // Un reintento pendiente se cancela si alguien detiene o reemplaza el vivo
+    // (motivo null = lo detiene el propio reintento, que si debe seguir).
+    if (motivo && this.reintento) { clearTimeout(this.reintento); this.reintento = null; }
     const procesos = [this.camara, this.ffmpeg].filter(Boolean);
     this.camara = null;
     this.ffmpeg = null;

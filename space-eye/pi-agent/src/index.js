@@ -22,7 +22,7 @@ const { Puente } = require('./puente');
 // la misma version, no hay forma de saber que corre cada sitio -y eso ya costo
 // caro en la flota: REVOLUCION 267 llevaba TRES versiones de atraso sin que el
 // dashboard lo delatara, porque el numero nunca cambiaba.
-const VERSION = '0.7.18';
+const VERSION = '0.7.19';
 const SERVIDOR_POR_OMISION = 'http://159.203.188.58:4000';
 
 const ahora = () => new Date().toISOString().replace('T', ' ').slice(0, 19);
@@ -313,7 +313,13 @@ async function main() {
   }
 
   const enCurso = new Set();
-  const transmision = new Transmision(log, cfg.stream || {});
+  // Lo que le pasa a la vista en vivo tambien va al servidor: hasta la 0.7.18 se
+  // quedaba solo en el equipo, y "el visor dice conectando" no tenia explicacion
+  // desde el panel (14-dic-2026).
+  const transmision = new Transmision((m) => {
+    log(m);
+    if (/termino|reintento|no pude/.test(m)) api.log('warning', 'stream', String(m).slice(0, 500)).catch(() => {});
+  }, cfg.stream || {});
 
   // Vigilancia del loop de la pantalla. Con un solo sensor no se puede mirar
   // mientras se atiende una foto o una transmision, asi que se le da la forma de
@@ -443,6 +449,11 @@ async function main() {
             zoom: payload.camera_zoom,
             ajustes: payload.camera_ajustes,
           });
+          // La vigilancia puede estar a media toma: con la camara ocupada,
+          // rpicam-vid muere al arrancar y el visor se queda en "conectando".
+          // Las fotos ya esperaban (esperarCamara); el vivo no. Por eso el
+          // primer vivo despues de reiniciar funcionaba y el segundo no.
+          await vigilancia.esperarCamara();
           const info = transmision.iniciar(payload.publish_url, { ...payload, ajustesArgs });
           return api.resultadoComando(cmd.id, true, info);
         } catch (e) {
