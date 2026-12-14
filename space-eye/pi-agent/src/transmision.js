@@ -30,6 +30,54 @@ const DURACION_MAX_MS = 4 * 60 * 1000;
 // muestra el creativo correcto, que es para lo unico que sirve el visor.
 const BITS_POR_PIXEL = 0.11;
 
+/**
+ * rpicam-vid: captura y codifica.
+ *
+ * --intra = 1 fotograma clave por segundo: el navegador empieza a ver casi de
+ * inmediato en vez de esperar al siguiente clave.
+ *
+ * --libav-format mpegts y NO h264 crudo (14-dic-2026). El H.264 crudo no lleva
+ * la hora de cada cuadro y ffmpeg le ponia la hora a la que le LLEGABA
+ * (-use_wallclock_as_timestamps). La camara produce los cuadros parejos, cada
+ * 66.7 ms, pero el codificador por software a veces se atora 200-350 ms y luego
+ * suelta 3-5 cuadros de golpe. Con la hora de llegada esos cuadros quedaban
+ * pegados -0 ms entre ellos- y el navegador los mostraba como una pausa y un
+ * brinco: medido en Insurgentes, 4 tirones en 25 s. MPEG-TS lleva la hora del
+ * sensor en cada cuadro; el retraso de llegada lo absorbe el bufer del
+ * navegador y el video corre parejo.
+ */
+function argumentosCamara({ ancho, alto, fps, bitrate, ajustes = [] }) {
+  return [
+    '-t', '0', '-n',
+    '--width', String(ancho), '--height', String(alto),
+    '--framerate', String(fps), '--intra', String(fps),
+    '--bitrate', String(bitrate),
+    ...ajustes,
+    '--codec', 'h264', '--libav-format', 'mpegts', '--inline',
+    '-o', '-',
+  ];
+}
+
+/**
+ * ffmpeg: solo reempaqueta el MPEG-TS a RTSP, con las horas que trae (-c copy).
+ *
+ * Por omision ffmpeg analiza 5 MB / 5 s del video antes de conectar con el
+ * servidor: eran varios segundos de espera con la pantalla en blanco. Como el
+ * formato ya se le dice y hay un fotograma clave por segundo, con analizar
+ * mucho menos le sobra.
+ */
+function argumentosFfmpeg(publishUrl) {
+  return [
+    '-hide_banner', '-loglevel', 'warning',
+    '-fflags', 'nobuffer',
+    '-analyzeduration', '1000000', '-probesize', '200000',
+    '-f', 'mpegts', '-i', '-',
+    '-c', 'copy',
+    '-f', 'rtsp', '-rtsp_transport', 'tcp', '-pkt_size', '1200',
+    publishUrl,
+  ];
+}
+
 class Transmision {
   constructor(log, cfg = {}) {
     this.log = log;
@@ -68,37 +116,11 @@ class Transmision {
     // fotografiar, que es justo lo que el visor tiene que servir para decidir.
     const ajustes = Array.isArray(opts.ajustesArgs) ? opts.ajustesArgs : [];
 
-    // --intra = 1 fotograma clave por segundo: el navegador empieza a ver casi
-    // de inmediato en vez de esperar al siguiente clave.
-    // --libav-format es obligatorio al escribir a la salida estandar: sin el,
-    // rpicam-vid no sabe con que formato envolver el video y aborta.
-    const camara = spawn('rpicam-vid', [
-      '-t', '0', '-n',
-      '--width', String(ancho), '--height', String(alto),
-      '--framerate', String(fps), '--intra', String(fps),
-      '--bitrate', String(bitrate),
-      ...ajustes,
-      '--codec', 'h264', '--libav-format', 'h264', '--inline',
-      '-o', '-',
-    ], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const camara = spawn('rpicam-vid', argumentosCamara({ ancho, alto, fps, bitrate, ajustes }),
+      { stdio: ['ignore', 'pipe', 'pipe'] });
     this.camara = camara;
 
-    const ffmpeg = spawn('ffmpeg', [
-      '-hide_banner', '-loglevel', 'warning',
-      '-fflags', 'nobuffer',
-      // Sin esto el H.264 crudo llega sin marcas de tiempo y el video se ve a
-      // tirones en el navegador.
-      '-use_wallclock_as_timestamps', '1',
-      // Por omision ffmpeg analiza 5 MB / 5 s del video antes de conectar con el
-      // servidor: eran varios segundos de espera con la pantalla en blanco. Como
-      // el formato ya se le dice (-f h264) y hay un fotograma clave por segundo,
-      // con analizar mucho menos le sobra.
-      '-analyzeduration', '1000000', '-probesize', '200000',
-      '-f', 'h264', '-i', '-',
-      '-c', 'copy',
-      '-f', 'rtsp', '-rtsp_transport', 'tcp', '-pkt_size', '1200',
-      publishUrl,
-    ], { stdio: ['pipe', 'ignore', 'pipe'] });
+    const ffmpeg = spawn('ffmpeg', argumentosFfmpeg(publishUrl), { stdio: ['pipe', 'ignore', 'pipe'] });
     this.ffmpeg = ffmpeg;
 
     // Sin shell de por medio: la contrasena viaja como argumento, no por una
@@ -162,4 +184,4 @@ class Transmision {
   }
 }
 
-module.exports = { Transmision };
+module.exports = { Transmision, argumentosCamara, argumentosFfmpeg };
