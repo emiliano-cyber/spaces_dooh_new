@@ -128,7 +128,7 @@ async function ordenTraeGiro(commandId?: number | null): Promise<boolean> {
  * Cuanto habria que girar ESTA foto al mostrarla (photo_rotation). No se toca
  * el archivo. No se gira si la app ya la entrego derecha: ver ordenTraeGiro.
  */
-async function giroAlMostrar(deviceId: number, commandId?: number | null, source?: string | null): Promise<number> {
+export async function giroAlMostrar(deviceId: number, commandId?: number | null, source?: string | null): Promise<number> {
   try {
     // Las fotos de la VIGILANCIA (evidencia de falla, creativo nuevo, prueba
     // de campaña) ya salen del equipo giradas con la orientacion del vivo
