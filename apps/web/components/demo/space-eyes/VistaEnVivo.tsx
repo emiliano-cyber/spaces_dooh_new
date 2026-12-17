@@ -19,9 +19,11 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/cn'
+import { formatNumero } from '@/lib/formato-numero'
 import { Button } from '@/components/demo/ui/Button'
 import { seApi, ErrorSE, textoDeError } from '@/lib/data/space-eyes-se'
 import { VisorWhep, type EncuadreTemporal } from '@/lib/space-eyes-whep'
+import { lugarDelPunto, mideEnPunto, puntoDelClic, type VistaPintada } from '@/lib/space-eyes-punto'
 import { useIdioma } from '@/lib/i18n/contexto'
 import { traducir, type ClaveTexto } from '@/lib/i18n/diccionario'
 import type { Idioma } from '@/lib/i18n/idiomas'
@@ -52,6 +54,8 @@ const REVISION_MS = 12_000
 // Respiro para que la cámara se suelte antes de reabrir (probado en Space Eye).
 const RESPIRO_REABRIR_MS = 1_200
 const RETARDO_CONTROL_MS = 150
+// Reabrir la vista cuesta unos segundos: se espera a que el control se quede quieto.
+const RETARDO_LUZ_MS = 800
 
 export interface VistaEnVivoProps {
   equipo: { id: number; nombre: string; appVersion?: string | null; online: boolean }
@@ -85,7 +89,11 @@ export interface VistaEnVivoProps {
 type Ajustes = Record<string, unknown> & {
   centro_x?: number
   centro_y?: number
-  brillo?: number
+  /** Exposición de la Raspberry, en pasos de diafragma: −1 es la mitad de luz. */
+  ev?: number
+  /** Punto del cuadro completo donde la Raspberry mide la luz (0..1). */
+  medicion_x?: number | null
+  medicion_y?: number | null
   enfoque_fijo?: boolean
   enfoque_x?: number
   enfoque_y?: number
@@ -127,6 +135,10 @@ function agenteSinVivo(version: string): boolean {
   return mayor < 1 || (mayor === 1 && Number(m[2]) < 1)
 }
 
+// El punto de medición como texto, para comparar sin enredarse con null.
+const puntoDe = (a: Ajustes) =>
+  a.medicion_x == null || a.medicion_y == null ? '' : `${num(a.medicion_x, 0)}|${num(a.medicion_y, 0)}`
+
 function leerAjustes(v: DispositivoSE['camera_ajustes']): Ajustes {
   try {
     const a = typeof v === 'string' ? JSON.parse(v || 'null') : v
@@ -148,6 +160,10 @@ function cuerpoAjustes(a: Ajustes): Ajustes | null {
     delete c.obturador
     delete c.ganancia
   }
+  // `brillo` ya no se usa: en la Raspberry sumaba blanco sobre la foto ya hecha
+  // (se veía como un velo encima) y los demás equipos nunca lo leyeron. Se quita
+  // al guardar para que no se quede uno de antes sin control que lo mueva.
+  delete c.brillo
   Object.keys(c).forEach((k) => {
     if (c[k] === null || c[k] === undefined) delete c[k]
   })
@@ -191,9 +207,9 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
   const [lente, setLente] = useState<Lente>('main')
   const [zoom, setZoom] = useState(0)
   const [ajustes, setAjustes] = useState<Ajustes>({})
-  const [guardado, setGuardado] = useState({ lente: 'main' as Lente, zoom: 0, cx: 0.5, cy: 0.5, brillo: 0 })
+  const [guardado, setGuardado] = useState({ lente: 'main' as Lente, zoom: 0, cx: 0.5, cy: 0.5, ev: 0, punto: '', mx: null as number | null, my: null as number | null })
   // Con qué encuadre salió ESTA transmisión: contra eso se calcula la vista previa.
-  const [enStream, setEnStream] = useState({ zoom: 0, cx: 0.5, cy: 0.5, brillo: 0 })
+  const [enStream, setEnStream] = useState({ zoom: 0, cx: 0.5, cy: 0.5, ev: 0, punto: '' })
   // Solo en vivo (teléfonos), como en el original: no se guardan.
   const [exposicion, setExposicion] = useState(0)
   const [balance, setBalance] = useState<Balance>('auto')
@@ -203,6 +219,8 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
 
   const version = String(dispositivo?.app_version ?? equipo.appVersion ?? '')
   const esRelay = /^(pi|pc)-agent/i.test(version)
+  // Solo la Raspberry deja mover la luz: la cámara de una PC la lleva su firmware.
+  const esPi = /^pi-agent/i.test(version)
   const porServidor = dispositivo?.vivo_por_servidor === true || esRelay
   const sinVivo = agenteSinVivo(version)
   const vivo = estado === 'vivo'
@@ -222,7 +240,7 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
         setLente(l)
         setZoom(z)
         setAjustes(a)
-        setGuardado({ lente: l, zoom: z, cx: num(a.centro_x, 0.5), cy: num(a.centro_y, 0.5), brillo: num(a.brillo, 0) })
+        setGuardado({ lente: l, zoom: z, cx: num(a.centro_x, 0.5), cy: num(a.centro_y, 0.5), ev: num(a.ev, 0), punto: puntoDe(a), mx: a.medicion_x ?? null, my: a.medicion_y ?? null })
         setEnfoqueFijo(a.enfoque_fijo === true)
         setRotacion(rot)
         setRotacionGuardada(rot)
@@ -282,13 +300,17 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
       ...a,
       ...(v.exposicion !== 0 ? { exposicion: v.exposicion } : {}),
       ...(v.balance !== 'auto' ? { balance: v.balance } : {}),
+      // Quitar el punto guardado hay que DECIRLO: el servidor encima estos
+      // ajustes sobre los del sitio, y callarlo dejaría el de antes.
+      ...(g.punto && !puntoDe(v.ajustes) ? { medicion_x: null, medicion_y: null } : {}),
     }
     const movido =
       v.lente !== g.lente ||
       Math.abs(v.zoom - g.zoom) > 0.001 ||
       Math.abs(num(v.ajustes.centro_x, 0.5) - g.cx) > 0.001 ||
       Math.abs(num(v.ajustes.centro_y, 0.5) - g.cy) > 0.001 ||
-      Math.abs(num(v.ajustes.brillo, 0) - g.brillo) > 0.001 ||
+      Math.abs(num(v.ajustes.ev, 0) - g.ev) > 0.001 ||
+      puntoDe(v.ajustes) !== g.punto ||
       v.exposicion !== 0 ||
       v.balance !== 'auto'
     if (!movido) return undefined
@@ -326,11 +348,13 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
       }
       const cliente = new VisorWhep(id, videoRef.current, perdida, idioma)
       clienteRef.current = cliente
+      let pedido: EncuadreTemporal | undefined
       try {
         // Si el visor esta en otro lente o mas cerca que el encuadre guardado, la
         // camara se abre ASI para esta vista, sin cambiar el del sitio. Con el
         // encuadre guardado no se manda nada y el equipo abre como siempre.
-        await cliente.iniciar(encuadreDeAhora())
+        pedido = encuadreDeAhora()
+        await cliente.iniciar(pedido)
       } catch (e) {
         if (!esVigente()) return
         clienteRef.current = null
@@ -350,12 +374,19 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
       }
       if (!esVigente()) return
 
-      const a = vivoRef.current.ajustes
+      // Con qué salió de verdad: lo que se pidió para esta vista o, si no se
+      // pidió nada o ya la tenía abierta otra persona, lo guardado del sitio.
+      // Contando lo guardado siempre, la vista previa se aplicaba OTRA vez
+      // encima de una imagen que ya venía así de la cámara.
+      const propio = pedido && !cliente.compartida ? pedido : null
+      const g = guardadoRef.current
+      const pedidos = (propio?.ajustes ?? {}) as Ajustes
       setEnStream({
-        zoom: guardadoRef.current.zoom,
-        brillo: guardadoRef.current.brillo,
-        cx: num(a.centro_x, 0.5),
-        cy: num(a.centro_y, 0.5),
+        zoom: propio ? num(propio.zoom, g.zoom) : g.zoom,
+        ev: propio ? num(pedidos.ev, 0) : g.ev,
+        punto: propio ? puntoDe(pedidos) : g.punto,
+        cx: propio ? num(pedidos.centro_x, 0.5) : g.cx,
+        cy: propio ? num(pedidos.centro_y, 0.5) : g.cy,
       })
       setEstado('vivo')
       if (cliente.compartida && !opciones.reabriendo) {
@@ -429,12 +460,41 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
     Math.abs(zoom - guardado.zoom) > 0.001 ||
     Math.abs(num(ajustes.centro_x, 0.5) - guardado.cx) > 0.001 ||
     Math.abs(num(ajustes.centro_y, 0.5) - guardado.cy) > 0.001 ||
-    Math.abs(num(ajustes.brillo, 0) - guardado.brillo) > 0.001
+    Math.abs(num(ajustes.ev, 0) - guardado.ev) > 0.001 ||
+    puntoDe(ajustes) !== guardado.punto
   const cambioLente = lente !== guardado.lente
   const encuadreCambiado = cambioLente || cambioRecorte
 
-  const moverAjuste = (campo: 'centro_x' | 'centro_y' | 'brillo', valor: number) =>
+  const moverAjuste = (campo: 'centro_x' | 'centro_y' | 'ev', valor: number) =>
     setAjustes((a) => ({ ...a, [campo]: valor }))
+
+  /**
+   * La luz de la Raspberry, como en los teléfonos: cambia la EXPOSICIÓN de la
+   * cámara, no la imagen ya hecha. `rpicam-vid` no la puede mover en marcha, así
+   * que al soltar el control la vista se reabre sola con la luz nueva. Mientras
+   * tanto se ve una vista previa. No guarda nada: eso lo hace «Fijar encuadre».
+   */
+  const moverLuz = (v: number) => {
+    moverAjuste('ev', v)
+    reabrirConLuz()
+  }
+  // Medir en un punto es lo del toque en el celular; sin punto, la medición normal.
+  const medirEn = (p: { x: number; y: number } | null) => {
+    const r = (v: number) => Math.round(v * 100) / 100
+    setAjustes((a) => ({ ...a, medicion_x: p ? r(p.x) : null, medicion_y: p ? r(p.y) : null }))
+    reabrirConLuz()
+  }
+  const reabrirConLuz = () => {
+    clearTimeout(debounceRef.current.luz)
+    debounceRef.current.luz = setTimeout(() => void verConLuz(), RETARDO_LUZ_MS)
+  }
+  const verConLuz = async () => {
+    if (!clienteRef.current || iniciandoRef.current) return
+    await reabrirVisor(false)
+    if (clienteRef.current?.compartida) {
+      toast.info(t('spaceeyes.vivo.ver-asi.compartida', { quien: clienteRef.current.compartidaCon ?? t('spaceeyes.vivo.otra-persona.may') }))
+    }
+  }
 
   const moverZoom = (v: number) => {
     setZoom(v)
@@ -442,19 +502,23 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
   }
 
   const descartarEncuadre = () => {
+    clearTimeout(debounceRef.current.luz)
     setZoom(guardado.zoom)
     setLente(guardado.lente)
-    setAjustes((a) => ({ ...a, centro_x: guardado.cx, centro_y: guardado.cy, brillo: guardado.brillo }))
+    setAjustes((a) => ({ ...a, centro_x: guardado.cx, centro_y: guardado.cy, ev: guardado.ev, medicion_x: guardado.mx, medicion_y: guardado.my }))
+    // La luz movida ya está en la cámara: hay que reabrir con la del sitio.
+    if (vivo && (Math.abs(enStream.ev - guardado.ev) > 0.001 || enStream.punto !== guardado.punto)) void verConLuz()
     // En los teléfonos el zoom ya viajó a la cámara: hay que pedirle que vuelva.
     if (!esRelay && vivo) control({ action: 'zoom', value: guardado.zoom })
   }
 
   const aplicarEncuadre = async () => {
     if (reencuadrando) return
+    clearTimeout(debounceRef.current.luz)
     const reabrir = vivo && (cambioLente || (esRelay && cambioRecorte))
     try {
       await seApi(`devices/${id}/camera`, { method: 'PUT', body: { lens: lente, zoom, ajustes: cuerpoAjustes(ajustes) } })
-      const nuevo = { lente, zoom, cx: num(ajustes.centro_x, 0.5), cy: num(ajustes.centro_y, 0.5), brillo: num(ajustes.brillo, 0) }
+      const nuevo = { lente, zoom, cx: num(ajustes.centro_x, 0.5), cy: num(ajustes.centro_y, 0.5), ev: num(ajustes.ev, 0), punto: puntoDe(ajustes), mx: ajustes.medicion_x ?? null, my: ajustes.medicion_y ?? null }
       guardadoRef.current = nuevo
       setGuardado(nuevo)
     } catch (e) {
@@ -539,8 +603,20 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
 
   // Tocar el video enfoca ahí; con el enfoque fijo, ese punto pasa a ser el del sitio.
   const tocarVideo = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!vivo || esRelay || !puedeOperar) return
+    if (!vivo || !puedeOperar) return
     const r = e.currentTarget.getBoundingClientRect()
+    if (esPi) {
+      if (reencuadrando || luzAMano) return
+      if (!mideEnPunto(version)) {
+        toast.info(t('spaceeyes.vivo.punto.actualiza'))
+        return
+      }
+      const v = vistaPintada()
+      const p = v && puntoDelClic(v, e.clientX - r.left, e.clientY - r.top)
+      if (p) medirEn(p)
+      return
+    }
+    if (esRelay) return
     const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width))
     const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
     control({ action: enfoqueFijo ? 'lock_focus' : 'focus', x, y })
@@ -594,8 +670,8 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
     }
   }
 
-  // ─── Estilo del video: giro + vista previa del recorte y del brillo ──────
-  const estiloVideo = (): React.CSSProperties => {
+  // ─── Estilo del video: giro + vista previa del recorte y de la luz ───────
+  const calcularVista = () => {
     const escalaGiro = rotacion === 90 || rotacion === 270 ? 4 / 3 : 1
     let escala = 1
     let tx = 0
@@ -628,14 +704,44 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
         tx = (0.5 - cx) * 100 * fx
         ty = (0.5 - cy) * 100 * fy
       }
-      const delta = Math.min(1, Math.max(-1, num(ajustes.brillo, 0))) - Math.min(1, Math.max(-1, enStream.brillo))
-      if (Math.abs(delta) >= 0.001) brillo = Math.min(1.6, Math.max(0.4, 1 + delta * 0.6))
+      // Un paso de diafragma es el doble de luz; el filtro multiplica valores
+      // ya con gamma, de ahí el 2.2.
+      const delta = num(ajustes.ev, 0) - enStream.ev
+      if (Math.abs(delta) >= 0.001) brillo = Math.min(2.6, Math.max(0.35, 2 ** (delta / 2.2)))
     }
+    return { escala: escalaGiro * escala, tx, ty, brillo }
+  }
+  const estiloVideo = (): React.CSSProperties => {
+    const { escala, tx, ty, brillo } = calcularVista()
     return {
-      transform: `rotate(${rotacion}deg) scale(${(escalaGiro * escala).toFixed(4)}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`,
+      transform: `rotate(${rotacion}deg) scale(${escala.toFixed(4)}) translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%)`,
       ...(brillo !== 1 ? { filter: `brightness(${brillo.toFixed(3)})` } : {}),
     }
   }
+
+  // Cómo está pintado el video ahora mismo, para ir del toque al cuadro y volver.
+  const vistaPintada = (): VistaPintada | null => {
+    const v = videoRef.current
+    if (!v) return null
+    const lado = 1 - Math.min(0.9, Math.max(0, enStream.zoom))
+    const esquina = (c: number) => Math.min(1 - lado, Math.max(0, c - lado / 2))
+    return {
+      ancho: v.clientWidth,
+      alto: v.clientHeight,
+      videoAncho: v.videoWidth,
+      videoAlto: v.videoHeight,
+      giro: rotacion,
+      ...calcularVista(),
+      recorte: { x: esquina(enStream.cx), y: esquina(enStream.cy), lado },
+    }
+  }
+  // Con el obturador a mano la cámara no hace caso ni de la exposición ni del punto.
+  const luzAMano = num(ajustes.obturador, 0) > 0
+  const hayPunto = puntoDe(ajustes) !== ''
+  const vistaAhora = vivo && esPi && hayPunto ? vistaPintada() : null
+  const marca = vistaAhora
+    ? lugarDelPunto(vistaAhora, { x: num(ajustes.medicion_x, 0.5), y: num(ajustes.medicion_y, 0.5) })
+    : null
 
   const puedeIniciar = puedeOperar && porServidor && !sinVivo && estado === 'apagado' && dispositivo != null
 
@@ -704,7 +810,7 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
         className={cn(
           'relative flex max-h-[70vh] w-full select-none items-center justify-center overflow-hidden bg-[#111]',
           embebida ? 'aspect-[16/10] max-h-[70vh] w-full' : 'aspect-[4/3] max-h-[70vh] w-full',
-          vivo && !esRelay && puedeOperar && 'cursor-crosshair',
+          vivo && (!esRelay || (esPi && !luzAMano)) && puedeOperar && 'cursor-crosshair',
         )}
         onClick={tocarVideo}
       >
@@ -776,6 +882,16 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
               </>
             )}
           </div>
+        ) : null}
+
+        {marca ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute z-10 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded border-2 border-[#facc15]"
+            style={{ left: marca.x, top: marca.y }}
+          >
+            <Sun className="h-4 w-4 text-[#facc15]" />
+          </span>
         ) : null}
 
         {/* Disparador sobre el video: arriba a la derecha en el teléfono, al centro del costado en pantallas grandes */}
@@ -859,23 +975,26 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
                   />
                   <span className="w-12 text-right text-[11px] tabular-nums">{Math.round(zoom * 100)}%</span>
                 </label>
-                <label className="flex items-center gap-3" title={t('spaceeyes.comun.brillo')}>
+                {esPi ? (
+                <label className="flex items-center gap-3" title={t('spaceeyes.comun.exposicion')}>
                   <Sun className="h-4 w-4 shrink-0 text-white/80" />
                   <input
                     type="range"
-                    min={-1}
-                    max={1}
-                    step={0.05}
-                    value={num(ajustes.brillo, 0)}
-                    onChange={(e) => moverAjuste('brillo', Number(e.target.value))}
+                    min={-3}
+                    max={3}
+                    step={0.1}
+                    value={num(ajustes.ev, 0)}
+                    disabled={luzAMano}
+                    onChange={(e) => moverLuz(Number(e.target.value))}
                     className={deslizador}
-                    aria-label={t('spaceeyes.comun.brillo')}
+                    aria-label={t('spaceeyes.comun.exposicion')}
                   />
                   <span className="w-12 text-right text-[11px] tabular-nums">
-                    {num(ajustes.brillo, 0) > 0 ? '+' : ''}
-                    {Math.round(num(ajustes.brillo, 0) * 100)}%
+                    {num(ajustes.ev, 0) > 0 ? '+' : ''}
+                    {formatNumero(num(ajustes.ev, 0), 1, idioma)}
                   </span>
                 </label>
+                ) : null}
                 <div className={cn('flex items-center gap-3', zoom < 0.05 && 'pointer-events-none opacity-40')}>
                   <Move className="h-4 w-4 shrink-0 text-white/80" />
                   <input
@@ -932,6 +1051,19 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
                     {enfoqueFijo ? t('spaceeyes.vivo.enfoque-fijo') : t('spaceeyes.vivo.fijar-enfoque')}
                   </button>
                 </>
+              ) : null}
+
+              {puedeOperar && esPi && hayPunto ? (
+                <button
+                  type="button"
+                  onClick={() => medirEn(null)}
+                  disabled={reencuadrando}
+                  className={cn(ctlBoton, ctlSuave)}
+                  title={t('spaceeyes.vivo.punto.quitar.ayuda')}
+                >
+                  <Sun className="h-3.5 w-3.5" />
+                  {t('spaceeyes.vivo.punto.quitar')}
+                </button>
               ) : null}
 
               <div className="flex shrink-0 items-center overflow-hidden rounded bg-white/15 backdrop-blur-sm">
