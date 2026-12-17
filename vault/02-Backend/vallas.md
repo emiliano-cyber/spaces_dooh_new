@@ -1159,6 +1159,9 @@ la impresa pasa en los dos) y `tarifaProporcionalDeVallas` en `venta.test.ts`
   imprimen, aunque la campaña sea HÍBRIDA y tenga orden. El pendiente de creativo
   (`pendientes-creativo-repo.ts`) sí las sigue contando: cada valla digital
   necesita su imagen.
+- **El cuadro de la valla** (`Vallas.tsx`): en una pantalla digital ofrece «Pantalla en
+  DOOHmain» y **no** la tarifa propia de la valla (mensual o por catorcena), que ahí
+  no se usa. Hallado en el recorrido en Chrome del 17/12.
 - **Cuadros automáticos** (`cuadros-de-sitio.ts`): siguen solo para sitios VALLA, a
   propósito: las vallas de una pantalla digital se dan de alta a mano.
 
