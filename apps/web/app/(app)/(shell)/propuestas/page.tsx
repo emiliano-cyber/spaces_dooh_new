@@ -943,7 +943,15 @@ function NuevaPropuestaDialog({
       vivo = false
     }
   }, [vallasEncendidas, fechaInicio, fechaFin])
-  const ocupadasDe = (s: any) => vallasOcupadas({ sitioId: s.id, vallas: vyg.vallas, ocupaciones: ocupVallas })
+  // VALLAS-DIGITALES (17/12) · en una pantalla digital la valla se comparte por
+  // spots: solo está «ocupada» cuando la llenan `totalSpots` campañas.
+  const ocupadasDe = (s: any) =>
+    vallasOcupadas({
+      sitioId: s.id,
+      vallas: vyg.vallas,
+      ocupaciones: ocupVallas,
+      capacidad: s.tipoMedio === 'PANTALLA_DIGITAL' ? (s.totalSpots != null ? Number(s.totalSpots) : null) : 1,
+    })
   // VALLAS-CATORCENA (26/11) · la unidad del renglón de vallas: mes o catorcena.
   const unidadVallasDe = (s: any) => {
     const u = cfgDe(s).unidad

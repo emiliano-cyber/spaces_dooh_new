@@ -14,6 +14,7 @@ import { netosDelSnapshot } from '@/lib/neto-de-linea'
 import { AppError } from './errores'
 import { diaComparable } from './fechas'
 import { vallasActivas } from '@/lib/entorno'
+import { capacidadDe } from './network-disponibilidad'
 
 // ============================================================================
 //  lib/server/campanas-repo.ts — Clientes, campañas, reservas + flujos
@@ -630,39 +631,51 @@ export class PropuestaCampanaError extends Error {}
 
 /**
  * VALLAS-VENTA fase 4 · la primera valla de la reserva `reservaId` que ya
- * ocupa OTRA campaña en fechas que se solapan; o `valla: null` si la otra
- * reserva no sabe sus vallas (ocupa el sitio entero). Vivas = no canceladas y,
+ * está LLENA en fechas que se solapan; o `valla: null` si la llenan reservas
+ * que no saben sus vallas (ocupan el sitio entero). Vivas = no canceladas y,
  * si son tentativas, sin vencer (el mismo criterio que el plano,
  * `reservasVivasEnSitiosConVallas`). Con el cliente de la transacción: la
  * reserva recién insertada solo existe ahí.
+ *
+ * VALLAS-DIGITALES (dueño, 17/12) · «llena» depende de `capacidad`: una valla
+ * impresa admite UNA campaña (capacidad 1, la regla de siempre); la de una
+ * pantalla digital se comparte por spots, como la pantalla (ADR 0008), y
+ * admite `total_spots` campañas distintas a la vez. Hasta el 17/12 se usaba la
+ * regla de las impresas para todo, y la SEGUNDA campaña en una pantalla
+ * digital con vallas daba 409 aunque le sobraran spots.
  */
 async function choqueDeVallas(
   client: PoolClient,
   reservaId: string,
-): Promise<{ valla: string | null; sitio: string; campana: string } | null> {
+  capacidad: number,
+): Promise<{ valla: string | null; sitio: string; campana: string; ocupan: number } | null> {
   const r = await client.query(
-    `select (select v.numero from reserva_vallas mia join vallas v on v.id = mia.valla_id and v.tenant_id = mia.tenant_id
-              where mia.reserva_id = yo.id and mia.tenant_id = yo.tenant_id
-                and (not exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id)
-                     or exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id and x.valla_id = mia.valla_id))
-              order by v.numero limit 1) as valla,
-            exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id) as otra_sabe,
-            s.nombre as sitio, c.nombre as campana
+    `select v.numero as valla, s.nombre as sitio,
+            count(distinct otra.campana_id)::int as ocupan,
+            min(c.nombre) as campana,
+            bool_and(exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id)) as todas_saben
        from reservas yo
+       join reserva_vallas mia on mia.reserva_id = yo.id and mia.tenant_id = yo.tenant_id
+       join vallas v on v.id = mia.valla_id and v.tenant_id = mia.tenant_id
        join reservas otra on otra.sitio_id = yo.sitio_id and otra.tenant_id = yo.tenant_id
                          and otra.campana_id <> yo.campana_id
                          and otra.estatus <> 'CANCELADA'
                          and (otra.estatus <> 'TENTATIVA' or otra.expira_en is null or otra.expira_en > now())
                          and otra.fecha_inicio <= yo.fecha_fin and otra.fecha_fin >= yo.fecha_inicio
+                         and (not exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id)
+                              or exists (select 1 from reserva_vallas x where x.reserva_id = otra.id and x.tenant_id = otra.tenant_id and x.valla_id = mia.valla_id))
        join campanas c on c.id = otra.campana_id and c.tenant_id = otra.tenant_id
        join sitios s on s.id = yo.sitio_id and s.tenant_id = yo.tenant_id
-      where yo.id = $1`,
-    [reservaId],
+      where yo.id = $1
+      group by v.numero, s.nombre
+     having count(distinct otra.campana_id) >= $2
+      order by v.numero
+      limit 1`,
+    [reservaId, capacidad],
   )
-  for (const f of r.rows) {
-    if (f.valla) return { valla: f.otra_sabe ? f.valla : null, sitio: f.sitio, campana: f.campana }
-  }
-  return null
+  const f = r.rows[0]
+  if (!f) return null
+  return { valla: f.todas_saben ? f.valla : null, sitio: f.sitio, campana: f.campana, ocupan: Number(f.ocupan) }
 }
 
 // Set de sitios APROBADOS de una propuesta (para el guard de integridad).
@@ -923,8 +936,21 @@ export async function generarCampanaDesdePropuesta(
         ).rows[0]?.n ?? 0,
       )
       if (vallasPropias > 0) {
-        await client.query('select 1 from sitios where id = $1 for update', [it.sitio_id])
-        const choque = await choqueDeVallas(client, reservaNueva.rows[0].id)
+        const pantalla = (
+          await client.query('select tipo_medio::text as tipo, total_spots from sitios where id = $1 for update', [it.sitio_id])
+        ).rows[0]
+        // VALLAS-DIGITALES (17/12) · la capacidad de cada valla es la de su
+        // pantalla: 1 en una impresa, `total_spots` en una digital, y sin tope
+        // (no se comprueba) en una digital sin `total_spots`. La MISMA función
+        // que la disponibilidad de Network, para que las dos no puedan contar
+        // distinto.
+        const capacidad = capacidadDe(pantalla?.tipo ?? null, pantalla?.total_spots != null ? Number(pantalla.total_spots) : null)
+        const choque = capacidad == null ? null : await choqueDeVallas(client, reservaNueva.rows[0].id, capacidad)
+        if (choque && capacidad != null && capacidad > 1) {
+          throw new PropuestaCampanaError(
+            `La valla ${choque.valla ?? '—'} de "${choque.sitio}" ya no tiene spots en esas fechas (${choque.ocupan}/${capacidad} campañas). Quítala de la propuesta o cambia las fechas.`,
+          )
+        }
         if (choque) {
           throw new PropuestaCampanaError(
             choque.valla

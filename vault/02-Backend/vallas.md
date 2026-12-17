@@ -1064,6 +1064,33 @@ Lo que NO las recibe: las organizaciones que siembran a mano los scripts de demo
   repetirse y respetando una categoría propia con el mismo nombre.
 - `lib/test/alta-organizacion.e2e.test.ts`: una organización nueva nace con las 12.
 
+## Vallas digitales (17/12) — VALLAS-DIGITALES
+
+> [!important] Decisiones del dueño (Emiliano, 17/12), las cuatro recomendadas
+> 1. Cada valla digital es **su propia pantalla de DOOHmain** (su loop y su imagen).
+> 2. Se cobra **por spots**, con la cadena digital (rejilla/franja, calculadora), también al elegir vallas.
+> 3. **Se comparte** hasta llenar los spots y el cupo de clientes, como una pantalla (ADR 0008).
+> 4. La competencia de marcas **avisa igual** que en las impresas.
+
+Una «valla digital» es una valla cuyo sitio es `PANTALLA_DIGITAL`. Hasta el 17/12 todo
+el módulo usaba la regla de las impresas, y la **segunda campaña en la misma pantalla
+digital con vallas daba 409** al generarse: `choqueDeVallas` trataba cada valla como
+exclusiva aunque a la pantalla le sobraran spots.
+
+**La capacidad de una valla es la de su pantalla** (`capacidadDe`,
+`lib/server/network-disponibilidad.ts`): 1 en una impresa, `total_spots` en una
+digital, y sin tope en una digital sin `total_spots`. La usan los tres sitios que
+deciden si una valla está libre, para que no puedan contar distinto:
+
+| Dónde | Qué hace |
+|---|---|
+| `choqueDeVallas` (`lib/server/campanas-repo.ts`) | Al generar la campaña, choca solo si la valla ya tiene `capacidad` campañas distintas en esas fechas. Mensaje propio para la digital: «ya no tiene spots en esas fechas (n/total campañas)» |
+| `libresConVallas` (`lib/server/network-disponibilidad.ts`) | Network: cada valla con su capacidad; un conjunto (sitio entero, grupo) está libre el día en que CADA valla lo está |
+| `vallasOcupadas` (`lib/vallas/venta.ts`) | La propuesta deja de ofrecer una valla solo cuando está llena |
+
+Pruebas: `lib/test/vallas-digitales.e2e.test.ts` (rojo demostrado sobre `main`: 3 de 4 en
+409) y los casos «DIGITAL» de `venta.test.ts` y `network-disponibilidad.test.ts`.
+
 ## Preguntas abiertas al dueño
 
 Resueltas el 19/11: ~~¿bloquea o avisa?~~ (avisa) · ~~¿alcance?~~ (el sitio) ·

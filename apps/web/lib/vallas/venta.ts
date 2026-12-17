@@ -163,14 +163,35 @@ export function opcionesDeVenta(e: { sitioId: string; vallas: Valla[]; grupos: G
 export function vallasOcupadas(e: {
   sitioId: string
   vallas: Valla[]
-  ocupaciones: { sitioId: string; campanaNombre: string; vallaIds?: string[] | null }[]
+  ocupaciones: { sitioId: string; campanaNombre: string; campanaId?: string; vallaIds?: string[] | null }[]
+  /**
+   * VALLAS-DIGITALES (dueño, 17/12) · cuántas campañas distintas caben en una
+   * valla a la vez: 1 en una impresa (la regla de siempre), `total_spots` en
+   * la de una pantalla digital, que se comparte por spots. `null` = sin tope:
+   * nunca está llena. La misma cuenta que `choqueDeVallas` en el servidor.
+   */
+  capacidad?: number | null
 }): Map<string, string> {
+  const capacidad = e.capacidad === undefined ? 1 : e.capacidad
+  if (capacidad == null) return new Map()
   const delSitio = vallasVendibles(e.vallas, e.sitioId).map((v) => v.id)
-  const out = new Map<string, string>()
+  const porValla = new Map<string, Map<string, string>>()
   for (const o of e.ocupaciones) {
     if (o.sitioId !== e.sitioId) continue
     const ids = o.vallaIds?.length ? o.vallaIds : delSitio
-    for (const id of ids) if (delSitio.includes(id) && !out.has(id)) out.set(id, o.campanaNombre)
+    for (const id of ids) {
+      if (!delSitio.includes(id)) continue
+      if (!porValla.has(id)) porValla.set(id, new Map())
+      porValla.get(id)!.set(o.campanaId ?? o.campanaNombre, o.campanaNombre)
+    }
+  }
+  const out = new Map<string, string>()
+  for (const id of delSitio) {
+    const campanas = porValla.get(id)
+    // Impresa: se nombra la PRIMERA que la ocupa (lo de siempre). Digital: las
+    // que la llenan entre todas.
+    if (campanas && campanas.size >= capacidad)
+      out.set(id, capacidad === 1 ? [...campanas.values()][0] : [...campanas.values()].join(', '))
   }
   return out
 }

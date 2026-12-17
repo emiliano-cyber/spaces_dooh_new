@@ -5,6 +5,13 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-17 · Vallas en pantallas digitales: se comparten por spots
+
+- **Lo que fallaba:** en una pantalla digital con vallas, la segunda campaña en las mismas fechas no se podía generar («la valla ya está ocupada»), aunque a la pantalla le sobraran spots.
+- **Ahora:** una valla de una pantalla digital se comparte como la pantalla: caben tantas campañas a la vez como spots tiene. Cuando se llena, el aviso lo dice con la cuenta («ya no tiene spots en esas fechas (2/2 campañas)»).
+- **Las vallas impresas no cambian:** siguen siendo de una campaña a la vez.
+- **Lo mismo en la propuesta y en Network:** una valla digital solo deja de ofrecerse cuando ya está llena.
+
 ## 2026-12-10 · Fuera los avisos de «en proceso» de lo que ya está terminado
 
 - **Vallas:** ya no lleva la etiqueta «En proceso» en el menú ni el aviso de «este módulo todavía se está construyendo» arriba de la pantalla. El módulo está completo.

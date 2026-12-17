@@ -164,3 +164,20 @@ describe('por catorcena (26/11)', () => {
     expect(opcionesDeVenta({ sitioId: 'S1', vallas: CAT, grupos: GCAT, unidad: 'catorcenal' })[0].tarifa).toBe(14_000)
   })
 })
+
+describe('vallasOcupadas en una pantalla DIGITAL (VALLAS-DIGITALES, 17/12)', () => {
+  const ocup = [
+    { sitioId: 'S1', campanaId: 'a', campanaNombre: 'Sprite', vallaIds: ['V-4'] },
+    { sitioId: 'S1', campanaId: 'b', campanaNombre: 'Fanta', vallaIds: ['V-4', 'V-5'] },
+  ]
+  it('con capacidad 3, dos campañas no llenan ninguna valla', () => {
+    expect(vallasOcupadas({ sitioId: 'S1', vallas: VALLAS, ocupaciones: ocup, capacidad: 3 }).size).toBe(0)
+  })
+  it('NEGATIVO · con capacidad 2, la valla que tiene dos campañas se llena, y se nombran las dos', () => {
+    const m = vallasOcupadas({ sitioId: 'S1', vallas: VALLAS, ocupaciones: ocup, capacidad: 2 })
+    expect([...m]).toEqual([['V-4', 'Sprite, Fanta']])
+  })
+  it('sin tope (null) nunca está ocupada', () => {
+    expect(vallasOcupadas({ sitioId: 'S1', vallas: VALLAS, ocupaciones: ocup, capacidad: null }).size).toBe(0)
+  })
+})

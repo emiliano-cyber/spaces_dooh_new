@@ -102,7 +102,14 @@ export function capacidadDe(tipoMedio: string | null, totalSpots: number | null)
 //  las vallas que tiene en `reserva_vallas` y, si no tiene NINGUNA (reserva de
 //  antes de las vallas, o de `reservar()`), ocupa el sitio ENTERO. Si aquí se
 //  usara otra regla, la app ofrecería vallas que el alta luego rechaza.
-//  Cada valla es exclusiva (capacidad 1), como una estática.
+//  Una valla impresa es exclusiva (capacidad 1), como una estática.
+//
+//  VALLAS-DIGITALES (dueño, 17/12) · la valla de una pantalla DIGITAL se
+//  comparte por spots, como la pantalla: su capacidad es `total_spots`
+//  (`capacidadDe`), la misma que usa `choqueDeVallas`. Un conjunto de vallas
+//  (el sitio entero, un grupo) está libre el día en que CADA UNA lo está: con
+//  capacidad 1 es lo mismo que «ninguna reserva toca ninguna», pero con más
+//  capacidad no — dos campañas en dos vallas distintas no llenan ninguna.
 
 export interface ReservaDeSitio extends ReservaOcupa {
   /** Las vallas que ocupa. Vacío = el sitio entero. */
@@ -117,6 +124,21 @@ export interface LibresConVallas {
   grupos: Map<string, Periodo[]>
 }
 
+/** Los días que están libres en las DOS listas de periodos (ordenadas, sin solapes). */
+function intersectar(a: Periodo[], b: Periodo[]): Periodo[] {
+  const out: Periodo[] = []
+  let i = 0
+  let j = 0
+  while (i < a.length && j < b.length) {
+    const ini = a[i].desde > b[j].desde ? a[i].desde : b[j].desde
+    const fin = a[i].hasta < b[j].hasta ? a[i].hasta : b[j].hasta
+    if (ini <= fin) out.push({ desde: ini, hasta: fin })
+    if (a[i].hasta < b[j].hasta) i++
+    else j++
+  }
+  return out
+}
+
 function ocupaAlguna(r: ReservaDeSitio, ids: Set<string>): boolean {
   return r.vallaIds.length === 0 || r.vallaIds.some((id) => ids.has(id))
 }
@@ -126,9 +148,15 @@ export function libresConVallas(
   hasta: string,
   vallas: { id: string; grupoId: string | null }[],
   reservas: ReservaDeSitio[],
+  capacidad: number | null = 1,
 ): LibresConVallas {
-  const libresDe = (ids: Set<string>) =>
-    periodosLibres(desde, hasta, reservas.filter((r) => ocupaAlguna(r, ids)), 1)
+  const libresDeUna = (id: string) =>
+    periodosLibres(desde, hasta, reservas.filter((r) => ocupaAlguna(r, new Set([id]))), capacidad)
+  const porValla = new Map(vallas.map((v) => [v.id, libresDeUna(v.id)]))
+  const libresDe = (ids: Set<string>): Periodo[] =>
+    ids.size === 0
+      ? periodosLibres(desde, hasta, reservas.filter((r) => ocupaAlguna(r, ids)), capacidad)
+      : [...ids].map((id) => porValla.get(id) ?? libresDeUna(id)).reduce(intersectar)
 
   const porGrupo = new Map<string, Set<string>>()
   for (const v of vallas) {
