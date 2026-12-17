@@ -40,6 +40,27 @@
         </button>
       </div>
 
+      <!-- Elegir y borrar. Arriba de la rejilla y no flotando encima: en el
+           telefono no hay sitio para una barra sobre las fotos. -->
+      <div class="flex flex-wrap items-center gap-2 mb-4 px-3 py-2 bg-white border border-neutral-200 rounded-lg"
+           x-show="photos.length > 0">
+        <button @click="elegirPagina()" class="se-btn se-btn-secundario text-sm">
+          <span x-text="todaLaPagina ? 'Quitar las de esta página' : 'Elegir las de esta página'"></span>
+        </button>
+        <template x-if="cuantasElegidas > 0">
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
+            <span class="text-xs text-neutral-500"
+                  x-text="cuantasElegidas === 1 ? '1 foto elegida' : (cuantasElegidas + ' fotos elegidas')"></span>
+            <button @click="quitarEleccion()" class="se-btn se-btn-secundario text-sm">Quitar la selección</button>
+            <!-- En rojo y el ultimo, a proposito: borrar no se deshace. -->
+            <button @click="borrarElegidas()" :disabled="borrando"
+              class="se-btn text-sm bg-red-600 hover:bg-red-700 text-white disabled:opacity-50">
+              <span x-text="borrando ? ('Eliminando ' + borradoProgreso) : 'Eliminar las elegidas'"></span>
+            </button>
+          </div>
+        </template>
+      </div>
+
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
         <template x-for="photo in photos" :key="photo.id">
           <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden">
@@ -47,6 +68,15 @@
               <img :src="photo.thumbnail_path" @click="openLightbox(photo)"
                    :style="giroDeFoto(photo) ? `transform: rotate(${giroDeFoto(photo)}deg)` : ''"
                    class="w-full h-full object-contain cursor-pointer hover:opacity-90" :alt="'Photo ' + photo.id">
+              <!-- La casilla se ve SIEMPRE si la foto esta elegida, y al pasar
+                   por encima si no: de otro modo no habria forma de saber que
+                   se puede elegir. -->
+              <button @click.stop="alternarElegida(photo.id)"
+                :title="elegidas[photo.id] ? 'Quitar esta foto de la selección' : 'Elegir esta foto'"
+                :class="elegidas[photo.id] ? 'opacity-100 bg-blue-600 text-white' : 'opacity-0 group-hover:opacity-100 bg-white/90 text-neutral-700'"
+                class="absolute top-2 left-2 rounded p-1.5 transition-opacity border border-neutral-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              </button>
               <button @click.stop="deletePhoto(photo.id)" title="Eliminar fotografía"
                 class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 bg-red-600/90 hover:bg-red-700 text-white rounded p-1.5 transition-opacity">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-7 0v11a2 2 0 002 2h4a2 2 0 002-2V7"/></svg>
