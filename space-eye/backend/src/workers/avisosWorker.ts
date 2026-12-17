@@ -21,7 +21,37 @@ import cron from 'node-cron';
 import { pool } from '../config/database';
 import { redis } from '../config/redis';
 import { anotarEnvio, configDeAvisos, GRAVES } from '../controllers/avisos.controller';
-import { correoDeFallas, destinatariosDe, enviarCorreo } from '../services/correo.service';
+import sharp from 'sharp';
+import { Adjunto, correoDeFallas, destinatariosDe, enviarCorreo } from '../services/correo.service';
+import { leerStored } from '../services/photoStorage.service';
+
+/**
+ * Las fotos de evidencia que van DENTRO del correo. A lo mas cuatro (un correo
+ * con veinte fotos no se abre en el telefono) y reducidas a 1024 px: la
+ * original de la camara pesa megas y el correo tiene que bajar con datos.
+ * Una foto que no se puede leer no detiene el aviso: sale sin ella.
+ */
+const FOTOS_MAX = 4;
+async function fotosDe(fallas: any[]): Promise<{ adjuntos: Adjunto[]; ids: Set<number> }> {
+  const adjuntos: Adjunto[] = [];
+  const ids = new Set<number>();
+  for (const f of fallas) {
+    if (adjuntos.length >= FOTOS_MAX) break;
+    const ruta = f.evidencia || f.evidencia_mini;
+    if (!ruta) continue;
+    try {
+      const original = await leerStored(ruta);
+      const contenido = await sharp(original).rotate()
+        .resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 75 }).toBuffer();
+      adjuntos.push({ nombre: `falla-${f.id}.jpg`, contenido, cid: `falla-${f.id}` });
+      ids.add(Number(f.id));
+    } catch (err: any) {
+      console.warn(`[avisosWorker] sin foto para la falla ${f.id}: ${err?.message || err}`);
+    }
+  }
+  return { adjuntos, ids };
+}
 
 const HUECOS = GRAVES.map(() => '?').join(', ');
 
@@ -48,8 +78,10 @@ async function unaVuelta() {
   if (!para.length) return;
 
   const [filas] = await pool.query<any[]>(
-    `SELECT f.id, f.device_id, d.name AS equipo, f.tipo, f.fila, f.gabinete, f.detectada_en
+    `SELECT f.id, f.device_id, d.name AS equipo, f.tipo, f.fila, f.gabinete, f.confianza, f.nota,
+            f.detectada_en, p.storage_path AS evidencia, p.thumbnail_path AS evidencia_mini
        FROM pantalla_fallas f JOIN devices d ON d.id = f.device_id
+       LEFT JOIN photos p ON p.id = f.photo_id
       WHERE f.aviso_en IS NULL AND f.estado = 'abierta' AND f.tipo IN (${HUECOS})
       ORDER BY f.device_id, f.detectada_en`, [...GRAVES]);
   if (!(filas as any[]).length) return;
@@ -66,10 +98,13 @@ async function unaVuelta() {
     const primera = Math.min(...fallas.map((f) => new Date(f.detectada_en).getTime()));
     if (Date.now() - primera < espera) continue;
 
-    const { asunto, html } = correoDeFallas(fallas[0].equipo || `Equipo ${fallas[0].device_id}`, fallas);
     const ids = fallas.map((f) => f.id);
+    let asunto = `fallas de ${fallas[0].equipo || `Equipo ${fallas[0].device_id}`}`;
     try {
-      const salida = await enviarCorreo({ para, asunto, html });
+      const fotos = await fotosDe(fallas);
+      const correo = correoDeFallas(fallas[0].equipo || `Equipo ${fallas[0].device_id}`, fallas, fotos.ids);
+      asunto = correo.asunto;
+      const salida = await enviarCorreo({ para, asunto, html: correo.html, adjuntos: fotos.adjuntos });
       // Se marcan DESPUES de que salio: si Resend falla, el siguiente minuto lo
       // reintenta en vez de perder el aviso.
       await pool.query(`UPDATE pantalla_fallas SET aviso_en = NOW() WHERE id IN (${ids.map(() => '?').join(',')})`, ids);

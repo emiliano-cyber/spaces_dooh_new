@@ -73,7 +73,17 @@ export function destinatariosDe(texto: string): string[] {
     .filter((d) => /^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(d));
 }
 
-export async function enviarCorreo(opts: { para: string[]; asunto: string; html: string }): Promise<Salida> {
+/**
+ * Una imagen que viaja DENTRO del correo (`<img src="cid:...">`), no como
+ * enlace: las fotos de Space Eye piden sesion, asi que un enlace a la foto
+ * llegaria roto a quien lo abre desde el telefono, que es justo donde se lee
+ * un aviso de madrugada.
+ */
+export type Adjunto = { nombre: string; contenido: Buffer; cid: string };
+
+export async function enviarCorreo(opts: {
+  para: string[]; asunto: string; html: string; adjuntos?: Adjunto[];
+}): Promise<Salida> {
   if (!opts.para.length) throw new Error('sin_destinatarios');
   const cuenta = await cuentaDeCorreo();
   if (!cuenta.llave || !cuenta.remitente) {
@@ -82,11 +92,27 @@ export async function enviarCorreo(opts: { para: string[]; asunto: string; html:
     console.warn(`[correo] Texto:\n${soloTexto(opts.html)}`);
     return 'registrado';
   }
-  const r = await fetch('https://api.resend.com/emails', {
+  const mandar = (conFotos: boolean) => fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${cuenta.llave}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: cuenta.remitente, to: opts.para, subject: opts.asunto, html: opts.html }),
+    body: JSON.stringify({
+      from: cuenta.remitente, to: opts.para, subject: opts.asunto,
+      html: conFotos ? opts.html : sinFotos(opts.html),
+      ...(conFotos && opts.adjuntos?.length ? {
+        attachments: opts.adjuntos.map((a) => ({
+          filename: a.nombre, content: a.contenido.toString('base64'), content_id: a.cid,
+        })),
+      } : {}),
+    }),
   });
+  let r = await mandar(true);
+  // Si Resend rechaza las fotos (tamano, formato), el aviso sale igual sin
+  // ellas: una pantalla apagada sin foto avisa; un correo que no sale, no.
+  // Solo con 400/422: un 401 o un 403 es de la cuenta y repetirlo no lo arregla.
+  if (!r.ok && opts.adjuntos?.length && (r.status === 400 || r.status === 422)) {
+    console.warn(`[correo] Resend rechazo las fotos (${r.status}); se manda sin ellas`);
+    r = await mandar(false);
+  }
   if (!r.ok) {
     // El cuerpo de Resend dice QUE esta mal (dominio sin verificar, direccion
     // invalida); sin el, el panel solo podria ensenar un numero.
@@ -94,6 +120,11 @@ export async function enviarCorreo(opts: { para: string[]; asunto: string; html:
     throw new Error(`Resend ${r.status}: ${detalle.slice(0, 300)}`);
   }
   return 'enviado';
+}
+
+/** Quita las fotos incrustadas para el reintento sin adjuntos. */
+function sinFotos(html: string): string {
+  return html.replace(/<!--foto-->[\s\S]*?<!--\/foto-->/g, '');
 }
 
 function soloTexto(html: string): string {
@@ -113,7 +144,7 @@ export function esc(v: unknown): string {
  * que lo que se ve bien en el navegador puede llegar deshecho.
  */
 export function plantilla(titulo: string, cuerpo: string, pie?: string): string {
-  return `<!doctype html><html><body style="margin:0;padding:24px;background:#f5f5f5;
+  return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#f5f5f5;
   font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#171717">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
     <table role="presentation" width="560" cellpadding="0" cellspacing="0"
@@ -136,30 +167,73 @@ export function panelBase(): string {
   return (env.PANEL_BASE_URL || env.PUBLIC_BASE_URL).replace(/\/+$/, '');
 }
 
-export function fecha(v: any): string {
-  return new Date(v).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+/**
+ * A donde lleva «Ver en el panel». Con PANEL_BASE_URL puesto (una instancia de
+ * SPACE OS: https://<instancia>/spaces-dooh/space-eyes) va a la pantalla de
+ * Fallas de SPACE OS, que es la que usa la gente; sin el, al panel propio de
+ * Space Eye. Antes iba siempre al propio, que en una instancia nadie abre.
+ */
+export function enlaceFallas(deviceId?: number | string): string {
+  if (env.PANEL_BASE_URL) return `${panelBase()}/fallas/`;
+  const q = deviceId != null ? `?device_id=${encodeURIComponent(String(deviceId))}` : '';
+  return `${panelBase()}/fallas.html${q}`;
 }
 
-export function correoDeFallas(equipo: string, fallas: any[]): { asunto: string; html: string } {
+/** «Toda la pantalla» o el gabinete, como lo dice la tabla de fallas. */
+function zonaDe(f: any): string {
+  if (f.gabinete) return `Gabinete ${f.gabinete}`;
+  if (f.fila != null) return `Fila ${Number(f.fila) + 1}`;
+  return f.tipo === 'sin_imagen' ? 'La cámara' : 'Toda la pantalla';
+}
+
+/**
+ * Con la zona de Mexico fija: el contenedor va en UTC, y sin ella una pantalla
+ * apagada a las 2:15 p.m. llegaba en el correo como «8:15 p.m.».
+ */
+export function fecha(v: any): string {
+  return new Date(v).toLocaleString('es-MX', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Mexico_City',
+  });
+}
+
+/**
+ * El aviso de falla. Lleva lo mismo que el renglon de la tabla de Fallas -que,
+ * donde, cuando, con que seguridad- y la FOTO con la que el equipo la detecto,
+ * para que quien lo lee sepa si es de verdad sin abrir el panel. `fotos` dice
+ * que fallas traen su foto adjunta (cid `falla-<id>`).
+ */
+export function correoDeFallas(equipo: string, fallas: any[], fotos: Set<number> = new Set()): { asunto: string; html: string } {
   const titulo = fallas.length === 1
     ? `${equipo}: ${nombreDe(fallas[0].tipo, fallas[0].fila).toLowerCase()}`
     : `${equipo}: ${fallas.length} fallas`;
-  const renglones = fallas.map((f) => `
-    <tr>
-      <td style="padding:8px 0;border-top:1px solid #e5e5e5;font-size:14px">
-        <strong>${esc(nombreDe(f.tipo, f.fila))}</strong>${f.gabinete ? ` · gabinete ${esc(f.gabinete)}` : ''}
-      </td>
-      <td style="padding:8px 0;border-top:1px solid #e5e5e5;font-size:13px;color:#737373;text-align:right;white-space:nowrap">
-        ${esc(fecha(f.detectada_en))}
-      </td>
-    </tr>`).join('');
+  const dato = (etiqueta: string, valor: string) => `
+        <tr><td style="padding:3px 12px 3px 0;font-size:13px;color:#737373;white-space:nowrap;vertical-align:top">${etiqueta}</td>
+            <td style="padding:3px 0;font-size:14px">${valor}</td></tr>`;
+  const bloques = fallas.map((f) => {
+    const confianza = Number(f.confianza);
+    return `
+    <div style="padding:16px 0;border-top:1px solid #e5e5e5">
+      <p style="margin:0 0 8px;font-size:15px;font-weight:600;color:#b91c1c">${esc(nombreDe(f.tipo, f.fila))}</p>
+      <table role="presentation" cellpadding="0" cellspacing="0">
+        ${dato('Equipo', esc(equipo))}
+        ${dato('Zona', esc(zonaDe(f)))}
+        ${dato('Detectada', esc(fecha(f.detectada_en)))}
+        ${confianza > 0 ? dato('Seguridad', `${Math.round(confianza * 100)}%`) : ''}
+        ${f.nota ? dato('Nota', esc(f.nota)) : ''}
+      </table>
+      ${fotos.has(Number(f.id)) ? `<!--foto-->
+      <p style="margin:12px 0 4px;font-size:13px;color:#737373">Lo que vio la cámara al detectarla:</p>
+      <img src="cid:falla-${Number(f.id)}" alt="Evidencia de la falla" width="512"
+           style="display:block;width:100%;max-width:512px;height:auto;border-radius:8px;border:1px solid #e5e5e5"><!--/foto-->` : ''}
+    </div>`;
+  }).join('');
   const html = plantilla(titulo, `
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.6">El equipo <strong>${esc(equipo)}</strong>
-      detectó esto al revisar su pantalla:</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${renglones}</table>
+    <p style="margin:0 0 8px;font-size:14px;line-height:1.6">El equipo <strong>${esc(equipo)}</strong>
+      detectó esto al revisar su pantalla y sigue sin arreglarse:</p>
+    ${bloques}
     <p style="margin:20px 0 0;font-size:14px">
-      <a href="${panelBase()}/fallas.html?device_id=${encodeURIComponent(fallas[0].device_id)}"
+      <a href="${enlaceFallas(fallas[0].device_id)}"
          style="display:inline-block;padding:10px 16px;background:#0a66ff;color:#fff;border-radius:8px;
-                text-decoration:none">Ver la evidencia</a></p>`);
+                text-decoration:none">Ver en el panel</a></p>`);
   return { asunto: `Space Eye — ${titulo}`, html };
 }
