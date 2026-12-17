@@ -242,7 +242,7 @@ export function ProgramacionDoohmain({ campanaId, clave }: { campanaId: string; 
         <button
           type="button"
           onClick={() => setLectura((n) => n + 1)}
-          className="min-h-[44px] text-[11px] font-medium text-info hover:underline fino:min-h-0"
+          className="min-h-[44px] bg-transparent text-[11px] font-medium text-info hover:underline fino:min-h-0"
         >
           {t('campanas.doohmain.actualizar')}
         </button>

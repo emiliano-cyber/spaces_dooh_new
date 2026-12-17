@@ -1480,7 +1480,7 @@ function NuevaPropuestaDialog({
             : t('propuestas.alta.subtitulo.nueva')
       }
       footer={
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* El error del servidor manda; si no lo hay, se avisa del problema de
               validación local antes de que el usuario pulse un botón inerte. */}
           {error ? <span className="text-[12px] text-error">{error}</span> : errFormulario ? (
@@ -1503,7 +1503,7 @@ function NuevaPropuestaDialog({
               })}
             </span>
           )}
-          <div className="flex gap-2">
+          <div className="flex gap-2 whitespace-nowrap">
             <Button variant="secondary" size="sm" onClick={() => onClose()}>{t('comun.cancelar')}</Button>
             <Button variant="success" size="sm" disabled={!valido || guardando} onClick={guardar}>
               {guardando
@@ -1751,7 +1751,7 @@ function NuevaPropuestaDialog({
                   s.exhibicion === 'digital' ||
                   s.exhibicion === 'rotativo'
                 return (
-                  <label key={s.id} className="flex cursor-pointer items-center justify-between gap-2 border-b border-border px-3 py-1.5 text-[12px] last:border-0 hover:bg-surface-2">
+                  <label key={s.id} className="flex cursor-pointer min-h-[44px] items-center justify-between gap-2 border-b border-border px-3 py-1.5 text-[12px] fino:min-h-0 last:border-0 hover:bg-surface-2">
                     <span className="flex min-w-0 items-center gap-2">
                       <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} className="h-4 w-4 shrink-0 accent-[var(--accent)]" />
                       <span className="truncate text-ink">{s.nombre}</span>
@@ -2059,7 +2059,7 @@ function NuevaPropuestaDialog({
                               ? String(cv.periodicidad ?? '').toLowerCase()
                               : periodicidadLabel(cv.periodicidad, '', idioma).toLowerCase()}
                           </span>
-                          <span className="ml-auto">
+                          <span className="ml-auto whitespace-nowrap">
                             {t('propuestas.alta.renta.pactada', {
                               predio: cv.predioId ? t('propuestas.alta.renta.pactada.predio') : '',
                               costo: formatMonto(mes, idioma),

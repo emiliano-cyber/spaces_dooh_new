@@ -340,7 +340,7 @@ export function FichaEquipo({
               <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-ink">{equipo.empresa}</span>
             )}
             {pantalla ? (
-              <Link href={`/comercial?sitio=${pantalla.id}`} className="inline-flex items-center gap-1.5 hover:text-ink">
+              <Link href={`/comercial?sitio=${pantalla.id}`} className="inline-flex min-h-[44px] items-center gap-1.5 hover:text-ink fino:min-h-0">
                 <Monitor className="h-3.5 w-3.5" strokeWidth={1.7} />
                 {pantalla.nombre}
               </Link>
