@@ -1,5 +1,41 @@
 [
   {
+    "version": "v0.12.22",
+    "fecha": "2026-12-17",
+    "items": [
+      {
+        "tipo": "NUEVO",
+        "texto": "Las vallas de una pantalla digital se venden por spots, como la pantalla: varias campañas pueden ir en la misma valla a la vez hasta llenar sus spots. Cada valla digital tiene su propia pantalla en DOOHmain, y al elegir algunas vallas de la pantalla se cobra la parte proporcional de su tarifa.",
+        "en": "Billboards on a digital screen are sold by spots, like the screen itself: several campaigns can share the same billboard at once until its spots are full. Each digital billboard has its own DOOHmain screen, and choosing some of the screen’s billboards charges the proportional part of its rate.",
+        "it": "I cartelloni di uno schermo digitale si vendono a spot, come lo schermo: più campagne possono stare sullo stesso cartellone insieme finché ci sono spot liberi. Ogni cartellone digitale ha il suo schermo in DOOHmain e, scegliendo solo alcuni cartelloni, si paga la parte proporzionale della tariffa."
+      },
+      {
+        "tipo": "NUEVO",
+        "texto": "En Space Eyes puedes borrar una campaña desde su tarjeta, y queda en la bitácora. Una campaña automática que se borra ya no se vuelve a crear sola.",
+        "en": "In Space Eyes you can delete a campaign from its card, and it is logged. An automatic campaign that is deleted is no longer recreated on its own.",
+        "it": "In Space Eyes puoi eliminare una campagna dalla sua scheda, e resta nel registro. Una campagna automatica eliminata non si ricrea più da sola."
+      },
+      {
+        "tipo": "AJUSTADO",
+        "texto": "La vista en vivo de Space Eyes va más pareja, aguanta la red mala y se reconecta sola si la imagen se congela. La luz de la cámara se ajusta como en el celular: tocas la pantalla del espectacular y mueves el sol.",
+        "en": "The Space Eyes live view runs smoother, copes with a poor network and reconnects on its own if the picture freezes. The camera light is adjusted like on a phone: tap the billboard screen and move the sun.",
+        "it": "La visione dal vivo di Space Eyes è più fluida, regge la rete scarsa e si riconnette da sola se l’immagine si blocca. La luce della fotocamera si regola come sul telefono: tocchi lo schermo del cartellone e sposti il sole."
+      },
+      {
+        "tipo": "CORREGIDO",
+        "texto": "Space Eyes ya no gira de más las fotos que llegan derechas, que hacían ver un mismo anuncio como creativo nuevo y creaban campañas repetidas.",
+        "en": "Space Eyes no longer over-rotates photos that arrive upright, which made the same ad look like a new creative and created duplicate campaigns.",
+        "it": "Space Eyes non ruota più di troppo le foto che arrivano dritte, che facevano sembrare lo stesso annuncio un creativo nuovo e creavano campagne doppie."
+      },
+      {
+        "tipo": "AJUSTADO",
+        "texto": "En el celular, Propuestas, Vallas, la ficha de campaña, Imprenta, Network y Space Eyes tienen botones del tamaño del dedo y los importes ya no se parten.",
+        "en": "On phones, Proposals, Billboards, the campaign page, Print shop, Network and Space Eyes have finger-sized buttons, and amounts no longer break across lines.",
+        "it": "Sul telefono, Proposte, Cartelloni, la scheda della campagna, Tipografia, Network e Space Eyes hanno pulsanti a misura di dito e gli importi non si spezzano più."
+      }
+    ]
+  },
+  {
     "version": "v0.12.21",
     "fecha": "2026-12-09",
     "items": [
