@@ -5,6 +5,12 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-17 · Se ve bien en el celular lo nuevo de hoy
+
+- **Botones y casillas de tamaño de dedo** en Propuestas (vallas, lista de sitios, Lista/Mapa), el plano de Vallas, la programación de DOOHmain de la campaña, Imprenta, Network, Operaciones y Space Eyes (ficha del equipo, ajustes de imagen, campañas, En vivo y el aviso de almacenamiento).
+- **Textos que ya no se parten mal:** el nombre del sitio completo, el «$» pegado a su cifra y ningún renglón del plano empieza con «·».
+- **Con ratón todo se ve igual que antes.**
+
 ## 2026-12-17 · Space Eyes: fotos derechas, borrar campañas, vivo parejo y luz como en el celular (paquete de Carlos)
 
 - **Fotos de cabeza y campañas repetidas:** el servidor ya no gira de más las fotos que llegan derechas, que hacían ver un mismo anuncio como creativo nuevo.
