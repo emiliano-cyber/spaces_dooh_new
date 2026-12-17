@@ -2059,10 +2059,11 @@ function NuevaPropuestaDialog({
                               ? String(cv.periodicidad ?? '').toLowerCase()
                               : periodicidadLabel(cv.periodicidad, '', idioma).toLowerCase()}
                           </span>
-                          <span className="ml-auto whitespace-nowrap">
-                            {t('propuestas.alta.renta.pactada', {
+                          {/* Solo el importe va sin partir: la frase entera sin partir se salia de la caja a 360 px. */}
+                          <span className="ml-auto">
+                            {interpolarNodos(t('propuestas.alta.renta.pactada'), {
                               predio: cv.predioId ? t('propuestas.alta.renta.pactada.predio') : '',
-                              costo: formatMonto(mes, idioma),
+                              costo: <span className="whitespace-nowrap">{formatMonto(mes, idioma)}</span>,
                             })}
                           </span>
                         </div>

@@ -379,7 +379,7 @@ function FormValla({
             <input type="number" min={0} step="0.01" inputMode="decimal" value={alto} onChange={(e) => setAlto(e.target.value)} className={ENTRADA} />
           </Campo>
         </div>
-        {!valla && <p className="text-[11px] text-muted">{t('vallas.campo.numero.sugerido', { n: sugerido })}</p>}
+        {!valla && <p className="text-[12px] text-muted">{t('vallas.campo.numero.sugerido', { n: sugerido })}</p>}
         <Campo label={t('vallas.campo.dobla')}>
           <select value={dobla} onChange={(e) => setDobla(e.target.value as Dobla | '')} className={ENTRADA}>
             <option value="">{t('vallas.campo.dobla.no')}</option>

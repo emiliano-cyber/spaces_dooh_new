@@ -768,7 +768,7 @@ function FechaEspecial({ p, puedeCrear }: { p: Priorizada<OrdenVista>; puedeCrea
               type="button"
               disabled={guardando}
               onClick={() => guardar(null)}
-              className="min-h-[44px] bg-transparent font-medium text-info hover:underline disabled:opacity-50 fino:min-h-0"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center bg-transparent font-medium text-info hover:underline disabled:opacity-50 fino:min-h-0 fino:min-w-0"
             >
               {t('operaciones.imprenta.fecha-especial.quitar')}
             </button>
