@@ -1,7 +1,7 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-12-10
+actualizado: 2026-12-17
 tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
   - apps/web/lib/entorno.ts
@@ -1090,6 +1090,30 @@ deciden si una valla está libre, para que no puedan contar distinto:
 
 Pruebas: `lib/test/vallas-digitales.e2e.test.ts` (rojo demostrado sobre `main`: 3 de 4 en
 409) y los casos «DIGITAL» de `venta.test.ts` y `network-disponibilidad.test.ts`.
+
+### Cada valla digital, su pantalla de DOOHmain
+
+`vallas.doohmain_pantalla` (migración `20261217_vallas_pantalla_doohmain.sql`, ROJO R3
+aprobado SOLO para local; aplicada a `spaces_hoy`). Se captura en el cuadro de la
+valla («Pantalla en DOOHmain»), que solo aparece si el sitio es digital; la regla de
+nombre es la de `sitios.doohmain_pantalla` (recortado, 1 a 120, vacío = NULL).
+
+Al publicar (`leerPlan` en `lib/server/doohmain.ts`, la MISMA consulta que la vista
+previa):
+
+- **Ninguna valla de la reserva tiene pantalla propia** → se publica por el sitio,
+  como siempre (ficha → mapa → pantalla por omisión).
+- **Alguna la tiene** → una fila por valla, con su imagen (`reserva_vallas.
+  creatividad_id`) o, si no tiene, lo asignado a la reserva. La etiqueta es
+  «CLAVE · número de valla».
+- **Una valla sin pantalla propia en una reserva que sí las usa** sale «sin
+  pantalla» (`valla sin pantalla DOOHmain propia`) y **no** cae a la del sitio: caer
+  mandaría la imagen de una valla a la pantalla de todas.
+- Los huecos (sin creativo aprobado) se cuentan por valla.
+
+Pruebas: los casos «la pantalla de DOOHmain de cada valla» de
+`vallas-digitales.e2e.test.ts` (rojo demostrado: 5 de 5 sin el cambio) y los de
+valla de `lib/server/doohmain.pantalla.test.ts`.
 
 ## Preguntas abiertas al dueño
 

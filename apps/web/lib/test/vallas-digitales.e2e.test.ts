@@ -116,3 +116,92 @@ describe('una pantalla digital con vallas se comparte por spots', () => {
     expect(await campanasDe('Impresa B')).toBe(0)
   })
 })
+
+// ─── Cada valla digital es su propia pantalla de DOOHmain (dueño, 17/12) ────
+//  Se mira la vista previa (`GET /api/campanas/:id/programacion-doohmain`),
+//  que sale de la MISMA consulta que publica (`leerPlan`). El arnés tiene
+//  `DOOHMAIN_DEFAULT_SCREEN = pantalla_de_prueba` y el mapa vacío.
+const CLAVE = 'VALLAS-DIG-001'
+
+describe('la pantalla de DOOHmain de cada valla', () => {
+  beforeEach(async () => {
+    await poolTest().query('update vallas set doohmain_pantalla = null where tenant_id = $1', [org.id])
+  })
+
+  it('se captura en la valla sin los espacios de los extremos; vacío la quita', async () => {
+    const r = await dueno.pedir(`/api/vallas/${V['D-1']}/`, { metodo: 'PATCH', cuerpo: { doohmainPantalla: '  adv_101  ' } })
+    expect(r.status, JSON.stringify(r.datos)).toBe(200)
+    expect(r.datos.doohmainPantalla).toBe('adv_101')
+    expect((await dueno.pedir(`/api/vallas/${V['D-1']}/`, { metodo: 'PATCH', cuerpo: { doohmainPantalla: '   ' } })).datos.doohmainPantalla).toBeNull()
+  })
+
+  it('NEGATIVO · un nombre de más de 120 caracteres → 400 con mensaje, y la base no acepta espacios', async () => {
+    const r = await dueno.pedir(`/api/vallas/${V['D-1']}/`, { metodo: 'PATCH', cuerpo: { doohmainPantalla: 'x'.repeat(121) } })
+    expect(r.status).toBe(400)
+    expect(r.datos.error).toMatch(/DOOHmain/)
+    await expect(poolTest().query(`update vallas set doohmain_pantalla = ' adv' where id = $1`, [V['D-1']])).rejects.toThrow(
+      /vallas_doohmain_pantalla_ck/,
+    )
+  })
+
+  /** Campaña con una reserva del sitio que sabe sus dos vallas; D-1 con su propia imagen. */
+  async function campanaConVallas(): Promise<{ id: string; lata: string; botella: string }> {
+    const c = await poolTest().query(
+      `insert into campanas (nombre, cliente_id, tipo_campana, fecha_inicio, fecha_fin, estado_comercial, tenant_id)
+       values ('Pantalla por valla', $1, 'DOOH', '2027-01-01', '2027-01-31', 'CONFIRMADA', $2) returning id`,
+      [org.clienteId, org.id],
+    )
+    const id = c.rows[0].id
+    const cr = async (nombre: string) =>
+      (
+        await poolTest().query(
+          `insert into creatividades (campana_id, nombre, archivo_url, formato, estatus_validacion, tenant_id)
+           values ($1, $2, 'data:image/png;base64,iVBORw0KGgo=', 'png', 'VALIDADA', $3) returning id`,
+          [id, nombre, org.id],
+        )
+      ).rows[0].id as string
+    const lata = await cr('Lata')
+    const botella = await cr('Botella')
+    const r = await poolTest().query(
+      `insert into reservas (campana_id, sitio_id, fecha_inicio, fecha_fin, precio, estatus, spots_reservados, creativos, tenant_id)
+       values ($1, $2, '2027-01-01', '2027-01-31', 45000, 'CONFIRMADA', 1, $3::jsonb, $4) returning id`,
+      [id, org.sitioId, JSON.stringify([{ creatividadId: botella, veces: 1 }]), org.id],
+    )
+    await poolTest().query(
+      `insert into reserva_vallas (tenant_id, reserva_id, valla_id, creatividad_id) values ($1, $2, $3, $4), ($1, $2, $5, null)`,
+      [org.id, r.rows[0].id, V['D-1'], lata, V['D-2']],
+    )
+    return { id, lata, botella }
+  }
+  const vistaPrevia = async (id: string) => {
+    const r = await dueno.pedir(`/api/campanas/${id}/programacion-doohmain/`)
+    expect(r.status, JSON.stringify(r.datos)).toBe(200)
+    return r.datos
+  }
+
+  it('sin pantalla en ninguna valla, se publica por el sitio como siempre', async () => {
+    const { id } = await campanaConVallas()
+    const v = await vistaPrevia(id)
+    expect(v.filas.map((f: any) => [f.sitio, f.screen, f.creativoNombre])).toEqual([[CLAVE, 'pantalla_de_prueba', 'Botella']])
+  })
+
+  it('con pantalla en cada valla, una fila por valla: su pantalla y su imagen (o la de la reserva)', async () => {
+    await poolTest().query(`update vallas set doohmain_pantalla = 'adv_101' where id = $1`, [V['D-1']])
+    await poolTest().query(`update vallas set doohmain_pantalla = 'adv_102' where id = $1`, [V['D-2']])
+    const { id } = await campanaConVallas()
+    const v = await vistaPrevia(id)
+    expect(v.filas.map((f: any) => [f.sitio, f.screen, f.destino, f.creativoNombre])).toEqual([
+      [`${CLAVE} · D-1`, 'adv_101', 'doohmain', 'Lata'],
+      [`${CLAVE} · D-2`, 'adv_102', 'doohmain', 'Botella'],
+    ])
+    expect(v.sinCreativo).toEqual([])
+  })
+
+  it('NEGATIVO · una valla sin pantalla propia en un sitio que sí las usa sale «sin pantalla», no cae a la del sitio', async () => {
+    await poolTest().query(`update vallas set doohmain_pantalla = 'adv_101' where id = $1`, [V['D-1']])
+    const { id } = await campanaConVallas()
+    const v = await vistaPrevia(id)
+    const d2 = v.filas.find((f: any) => f.sitio === `${CLAVE} · D-2`)
+    expect(d2).toMatchObject({ screen: null, destino: 'sin_pantalla' })
+  })
+})

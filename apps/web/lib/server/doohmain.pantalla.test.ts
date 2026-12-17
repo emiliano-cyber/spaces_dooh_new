@@ -22,7 +22,10 @@ vi.mock('node:child_process', () => ({
 
 let filas: any[] = []
 vi.mock('./db', () => ({
-  q: vi.fn(async (sql: string) => (sql.includes('not exists') ? [] : filas)),
+  // La de los huecos es la única que empieza por la clave del sitio; la del
+  // plan lleva `not exists` desde VALLAS-DIGITALES (17/12), así que ese texto
+  // ya no sirve para distinguirlas.
+  q: vi.fn(async (sql: string) => (sql.trim().startsWith('select s.clave_interna') ? [] : filas)),
   q1: vi.fn(async (sql: string) =>
     sql.includes('from campanas')
       ? { id: 'c1', folio: 'PR-1', nombre: 'Campaña', cliente_id: 'k', fecha_inicio: '2026-10-01', fecha_fin: '2026-10-31' }
@@ -57,6 +60,20 @@ describe('la pantalla de DOOHmain', () => {
     const r = await publicarCampanaEnDoohmain('c1')
     expect(r.map((x) => x.screen)).toEqual(['DEL-MAPA', 'POR-OMISION'])
     expect(llamadas.map(pantallaDe)).toEqual(['DEL-MAPA', 'POR-OMISION'])
+  })
+
+  it('VALLAS-DIGITALES · una fila de valla va a la pantalla de la valla, con la valla en el nombre', async () => {
+    filas = [fila('CON-MAPA', { doohmain_pantalla: 'DE-LA-FICHA', valla_numero: 'D-1', valla_pantalla: 'DE-LA-VALLA' })]
+    const [r] = await publicarCampanaEnDoohmain('c1')
+    expect(r).toMatchObject({ screen: 'DE-LA-VALLA', sitio: 'CON-MAPA · D-1' })
+    expect(pantallaDe(llamadas[0])).toBe('DE-LA-VALLA')
+  })
+
+  it('NEGATIVO · una fila de valla sin pantalla propia NO cae a la ficha, ni al mapa, ni a la de omisión', async () => {
+    filas = [fila('CON-MAPA', { doohmain_pantalla: 'DE-LA-FICHA', valla_numero: 'D-2', valla_pantalla: null })]
+    const [r] = await publicarCampanaEnDoohmain('c1')
+    expect(r).toMatchObject({ ok: false, screen: null, error: 'valla sin pantalla DOOHmain propia' })
+    expect(llamadas).toHaveLength(0)
   })
 
   it('una pantalla de otro CMS no llama al SDK, aunque tenga ficha y mapa', async () => {

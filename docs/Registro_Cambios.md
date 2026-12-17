@@ -11,6 +11,8 @@ La entrada más reciente va arriba.
 - **Ahora:** una valla de una pantalla digital se comparte como la pantalla: caben tantas campañas a la vez como spots tiene. Cuando se llena, el aviso lo dice con la cuenta («ya no tiene spots en esas fechas (2/2 campañas)»).
 - **Las vallas impresas no cambian:** siguen siendo de una campaña a la vez.
 - **Lo mismo en la propuesta y en Network:** una valla digital solo deja de ofrecerse cuando ya está llena.
+- **Cada valla digital puede tener su pantalla de DOOHmain:** en el cuadro de la valla aparece «Pantalla en DOOHmain» cuando el sitio es digital. Si se llena, esa valla recibe su propia imagen al publicar. Si ninguna valla la tiene, todo se publica por el sitio, como antes.
+- **Hace falta actualizar la base de datos** (una columna nueva). Por ahora solo se aplicó en la base local de pruebas; en la DEMO y en los servidores la aplica una persona al instalar la versión.
 
 ## 2026-12-10 · Fuera los avisos de «en proceso» de lo que ya está terminado
 
