@@ -851,7 +851,7 @@ function Secundaria({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[12px] transition-colors',
+        'inline-flex h-[44px] items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[12px] transition-colors fino:h-8',
         activa ? 'bg-surface-2 text-ink' : 'text-muted hover:bg-surface-2 hover:text-ink',
         disabled && 'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted',
       )}

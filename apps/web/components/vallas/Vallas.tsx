@@ -389,12 +389,12 @@ function FormValla({
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
+          <span className="mt-1 block text-[12px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
         </Campo>
         {sitioDigital && (
           <Campo label={t('vallas.form.pantalla-doohmain')}>
             <input value={pantallaDooh} maxLength={120} onChange={(e) => setPantallaDooh(e.target.value)} className={ENTRADA} />
-            <span className="mt-1 block text-[11px] text-muted">{t('vallas.form.pantalla-doohmain-ayuda')}</span>
+            <span className="mt-1 block text-[12px] text-muted">{t('vallas.form.pantalla-doohmain-ayuda')}</span>
           </Campo>
         )}
         <Campo label={t('vallas.form.hueco')}>

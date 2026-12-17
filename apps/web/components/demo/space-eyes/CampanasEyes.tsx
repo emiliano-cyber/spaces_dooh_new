@@ -708,7 +708,7 @@ function TarjetaCampana({
           <button
             type="button"
             onClick={() => setBitacora((v) => !v)}
-            className="text-[12px] text-accent hover:underline"
+            className="min-h-[44px] bg-transparent text-left text-[12px] text-accent hover:underline fino:min-h-0"
           >
             {t('spaceeyes.auditoria.campana.titulo')}
           </button>
@@ -771,7 +771,7 @@ function Dato({
     <div className="min-w-0">
       <div className="text-[11px] text-muted">{titulo}</div>
       {enlace ? (
-        <Link href={enlace} title={ayuda} className="demo-num block truncate font-medium text-accent hover:underline">
+        <Link href={enlace} title={ayuda} className="demo-num block truncate py-[13px] font-medium leading-[18px] text-accent hover:underline fino:py-0 fino:leading-normal">
           {texto}
         </Link>
       ) : (

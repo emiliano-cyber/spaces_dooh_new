@@ -1499,7 +1499,7 @@ function NuevaPropuestaDialog({
                 </>
               )}
               {interpolarNodos(t('propuestas.alta.pie.total'), {
-                total: <b className="demo-num text-ink">{formatMonto(total, idioma)}</b>,
+                total: <b className="demo-num whitespace-nowrap text-ink">{formatMonto(total, idioma)}</b>,
               })}
             </span>
           )}
@@ -1719,12 +1719,12 @@ function NuevaPropuestaDialog({
             primero al pulsar el texto. */}
         <Campo como="div" className="relative" label={t('propuestas.alta.sitios', { n: sel.size })} obligatorio falta={ob.falta('sitios')}>
           {/* Switch de vista, a la altura de la etiqueta como antes */}
-          <div className="absolute -top-1 right-0">
+          <div className="mb-2 flex justify-end fino:absolute fino:-top-1 fino:right-0 fino:mb-0">
             <div className="inline-flex overflow-hidden rounded-md border border-border-strong text-[11px]">
               <button
                 type="button"
                 onClick={() => { setVistaSitios('lista'); setZona(null) }}
-                className={`inline-flex items-center gap-1 px-2 py-1 font-medium transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-1 px-3 py-1 font-medium transition-colors fino:min-h-0 fino:px-2 ${
                   vistaSitios === 'lista' ? 'bg-accent text-white' : 'text-muted hover:bg-surface-2'
                 }`}
               >
@@ -1733,7 +1733,7 @@ function NuevaPropuestaDialog({
               <button
                 type="button"
                 onClick={() => setVistaSitios('mapa')}
-                className={`inline-flex items-center gap-1 border-l border-border-strong px-2 py-1 font-medium transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-1 border-l border-border-strong px-3 py-1 font-medium transition-colors fino:min-h-0 fino:px-2 ${
                   vistaSitios === 'mapa' ? 'bg-accent text-white' : 'text-muted hover:bg-surface-2'
                 }`}
               >
@@ -1831,7 +1831,7 @@ function NuevaPropuestaDialog({
                   s.exhibicion === 'digital' || s.exhibicion === 'rotativo'
                 return (
                   <div key={s.id} className="flex flex-wrap items-center gap-2 border-b border-border pb-2 text-[12px] last:border-0 last:pb-0">
-                    <span className="min-w-0 flex-1 truncate font-medium text-ink">{s.nombre}</span>
+                    <span className="min-w-0 basis-full truncate font-medium text-ink sm:basis-0 sm:flex-1">{s.nombre}</span>
                     {c.vallaIds && (
                       <ListaVallasVenta
                         opciones={opcionesVallasDe(s)}
@@ -2050,9 +2050,9 @@ function NuevaPropuestaDialog({
                       const cv = contratoVigenteDe(s)!
                       const mes = Math.round((cv.montoRenta ?? 0) * factorMensual(cv.periodicidad))
                       return (
-                        <div className="flex w-full items-center gap-2 rounded bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
+                        <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
                           <span className="font-medium">{t('propuestas.alta.renta.titulo')}</span>
-                          <span className="text-ink">
+                          <span className="whitespace-nowrap text-ink">
                             {/* Ola 5: en ingles, la etiqueta traducida; en español, el dato crudo de siempre. */}
                             {formatMonto(cv.montoRenta ?? 0, idioma)}{' '}
                             {idioma === 'es'
@@ -2070,7 +2070,7 @@ function NuevaPropuestaDialog({
                     })()}
                     {/* v0.12.3 · una pantalla PROPIA no tiene renta que pedir. */}
                     {s.propio && (
-                      <div className="flex w-full items-center gap-2 rounded bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
+                      <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
                         <span className="font-medium">{t('propuestas.alta.propia')}</span>
                         <span className="ml-auto">{t('propuestas.alta.propia.texto')}</span>
                       </div>
@@ -2509,10 +2509,10 @@ function ListaVallasVenta({
   const idsDe = (o: (typeof opciones)[number]) => (o.tipo === 'grupo' ? o.vallaIds : [o.vallaId])
   return (
     <fieldset className="order-last basis-full rounded border border-border bg-surface-2 p-2">
-      <legend className="px-1 text-[11px] text-muted">
+      <legend className="float-left mb-1 w-full px-1 text-[11px] text-muted">
         {t(porSpots ? 'propuestas.alta.vallas.cuales-spots' : unidad === 'catorcenal' ? 'propuestas.alta.vallas.cuales-catorcena' : 'propuestas.alta.vallas.cuales')}
       </legend>
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
+      <div className="clear-left flex flex-wrap gap-x-4 gap-y-1">
         {opciones.map((o) => {
           const ids = idsDe(o)
           const marcada = ids.every((id) => set.has(id))
@@ -2520,7 +2520,7 @@ function ListaVallasVenta({
           // marcada (cambiaron las fechas), se deja desmarcar y se avisa.
           const ocupa = ids.map((id) => ocupadas.get(id)).find(Boolean)
           return (
-            <label key={ids.join('+')} className={`inline-flex items-center gap-1.5 text-[12px] ${ocupa ? (marcada ? 'text-danger' : 'text-muted') : 'text-ink'}`}>
+            <label key={ids.join('+')} className={`inline-flex min-h-[44px] items-center gap-1.5 text-[12px] fino:min-h-0 ${ocupa ? (marcada ? 'text-danger' : 'text-muted') : 'text-ink'}`}>
               <input
                 type="checkbox"
                 checked={marcada}
