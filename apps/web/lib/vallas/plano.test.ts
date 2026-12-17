@@ -605,3 +605,40 @@ describe('ocupación por valla', () => {
     expect(s.filas[0].bloques.flatMap((b) => b.cuadros).map((c) => c.estado)).toEqual(['ocupada', 'ocupada'])
   })
 })
+
+// VALLAS-DIGITALES (dueño, 17/12) · en una pantalla DIGITAL la valla se comparte
+// por spots: el cuadro dice cuántos spots lleva ocupados de los del sitio y solo
+// sale «ocupada» cuando se llena. La capacidad llega con el sitio
+// (`capacidad` = total_spots en una digital; sin ella, la regla de las impresas).
+describe('plano de una pantalla DIGITAL', () => {
+  const DOS = [valla({ id: 'a', numero: 'D-1', sitioId: 'S1' }), valla({ id: 'b', numero: 'D-2', sitioId: 'S1' })]
+  const cuadros = (capacidad: number | null | undefined, ocupaciones: OcupacionSitio[]) =>
+    armarPlano({ vallas: DOS, grupos: [], sitios: [{ id: 'S1', nombre: 'Pantalla', capacidad }], ocupaciones })[0].filas[0].bloques.flatMap(
+      (b) => b.cuadros,
+    )
+
+  it('dos campañas en una valla de 12 spots: sigue libre y dice 2/12; la otra, 0/12', () => {
+    const c = cuadros(12, [{ ...ocup('S1', 'Coca', 'k1'), vallaIds: ['a'] }, { ...ocup('S1', 'Pepsi', 'k2'), vallaIds: ['a'] }])
+    expect(c.map((x) => [x.numero, x.estado, x.spots])).toEqual([
+      ['D-1', 'libre', { usados: 2, total: 12 }],
+      ['D-2', 'libre', { usados: 0, total: 12 }],
+    ])
+    expect(c[0].ocupantes.map((o) => o.etiqueta)).toEqual(['Coca', 'Pepsi'])
+  })
+
+  it('llena (2 de 2 spots): ocupada', () => {
+    const c = cuadros(2, [{ ...ocup('S1', 'Coca', 'k1'), vallaIds: ['a'] }, { ...ocup('S1', 'Pepsi', 'k2'), vallaIds: null }])
+    expect(c.map((x) => [x.estado, x.spots])).toEqual([
+      ['ocupada', { usados: 2, total: 2 }],
+      ['libre', { usados: 1, total: 2 }],
+    ])
+  })
+
+  it('NEGATIVO · sin capacidad (impresa) la regla de siempre: una campaña la ocupa y no hay spots', () => {
+    const c = cuadros(undefined, [{ ...ocup('S1', 'Coca', 'k1'), vallaIds: ['a'] }])
+    expect(c.map((x) => [x.estado, x.spots ?? null])).toEqual([
+      ['ocupada', null],
+      ['libre', null],
+    ])
+  })
+})

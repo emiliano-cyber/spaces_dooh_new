@@ -261,7 +261,15 @@ export async function separarVallas(campanaId: string, a: { reservaId: string; t
  * sabe sus vallas no aparece: se imprime por sitio, como siempre. Con Vallas
  * apagada, nada: la orden de impresión es la de antes.
  */
-export async function piezasPorCampanaYSitio(campanaIds: string[]): Promise<Map<string, PiezaImpresion[]>> {
+/**
+ * `soloImpresas` (VALLAS-DIGITALES, 17/12): sin las vallas de una pantalla
+ * DIGITAL, que no se imprimen. Lo pide Imprenta; el pendiente de creativo no,
+ * porque cada valla digital sí necesita su imagen.
+ */
+export async function piezasPorCampanaYSitio(
+  campanaIds: string[],
+  opciones: { soloImpresas?: boolean } = {},
+): Promise<Map<string, PiezaImpresion[]>> {
   const out = new Map<string, PiezaImpresion[]>()
   if (!vallasActivas() || campanaIds.length === 0) return out
   const filas = await q<any>(
@@ -273,8 +281,11 @@ export async function piezasPorCampanaYSitio(campanaIds: string[]): Promise<Map<
        join vallas v on v.id = rv.valla_id and v.tenant_id = r.tenant_id
        left join vallas_grupos g on g.id = v.grupo_id and g.tenant_id = r.tenant_id
        left join creatividades cr on cr.id = rv.creatividad_id and cr.tenant_id = r.tenant_id
-      where r.tenant_id = $1 and r.campana_id = any($2::uuid[]) and r.estatus <> 'CANCELADA'`,
-    [await tenantActual(), campanaIds],
+      where r.tenant_id = $1 and r.campana_id = any($2::uuid[]) and r.estatus <> 'CANCELADA'
+        and ($3::boolean is not true or not exists (
+              select 1 from sitios s where s.id = r.sitio_id and s.tenant_id = r.tenant_id
+                 and s.tipo_medio = 'PANTALLA_DIGITAL'))`,
+    [await tenantActual(), campanaIds, opciones.soloImpresas === true],
   )
   const num = (x: unknown) => (x == null ? null : Number(x))
   const pared = await paredDe([...new Set(filas.map((f: any) => f.sitio_id as string))])

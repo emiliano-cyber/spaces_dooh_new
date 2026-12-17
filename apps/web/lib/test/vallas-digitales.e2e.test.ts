@@ -52,6 +52,7 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
+  await poolTest().query('delete from ordenes_impresion where tenant_id = $1', [org.id])
   await poolTest().query('delete from campanas where tenant_id = $1', [org.id])
   await poolTest().query('delete from propuestas where tenant_id = $1', [org.id])
   await poolTest().query(
@@ -275,5 +276,41 @@ describe('el precio de una valla digital es proporcional a la tarifa del sitio',
     const r = await linea({ unidad: 'mensual', franjaId: f.rows[0].id, tarifaUnitaria: 10_000, vallaIds: [V['D-1']] })
     expect(r.status).toBe(400)
     expect(r.datos.error).toMatch(/franja/)
+  })
+})
+
+// ─── Imprenta no imprime vallas digitales (17/12) ───────────────────────────
+//  Una campaña HÍBRIDA puede tener orden de impresión, y la orden lleva las
+//  PIEZAS de las vallas de su sitio (medida e imagen). En una pantalla digital
+//  eso no se imprime: la orden no lleva piezas.
+describe('Imprenta y las vallas de una pantalla digital', () => {
+  async function ordenConVallas(): Promise<any> {
+    const c = await poolTest().query(
+      `insert into campanas (nombre, cliente_id, tipo_campana, fecha_inicio, fecha_fin, estado_comercial, tenant_id)
+       values ('Híbrida', $1, 'HIBRIDA', '2027-01-01', '2027-01-31', 'CONFIRMADA', $2) returning id`,
+      [org.clienteId, org.id],
+    )
+    const r = await poolTest().query(
+      `insert into reservas (campana_id, sitio_id, fecha_inicio, fecha_fin, precio, estatus, spots_reservados, tenant_id)
+       values ($1, $2, '2027-01-01', '2027-01-31', 45000, 'CONFIRMADA', 1, $3) returning id`,
+      [c.rows[0].id, org.sitioId, org.id],
+    )
+    await poolTest().query(`insert into reserva_vallas (tenant_id, reserva_id, valla_id) values ($1, $2, $3)`, [org.id, r.rows[0].id, V['D-1']])
+    const oi = await dueno.pedir('/api/impresion/', { cuerpo: { campanaId: c.rows[0].id, sitioId: org.sitioId } })
+    expect(oi.status, JSON.stringify(oi.datos)).toBeLessThan(300)
+    const lista = await dueno.pedir('/api/impresion/')
+    return (lista.datos.ordenes ?? lista.datos).find((o: any) => o.campanaId === c.rows[0].id)
+  }
+
+  it('NEGATIVO · en una pantalla digital la orden NO lleva piezas de vallas', async () => {
+    const o = await ordenConVallas()
+    expect(o).toBeTruthy()
+    expect(o.vallas).toBeUndefined()
+  })
+
+  it('la misma reserva en una impresa sí las lleva', async () => {
+    await poolTest().query(`update sitios set tipo_medio = 'VALLA', exhibicion = 'fijo', total_spots = null where id = $1`, [org.sitioId])
+    const o = await ordenConVallas()
+    expect(o.vallas?.length).toBe(1)
   })
 })

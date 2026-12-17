@@ -1145,6 +1145,26 @@ la impresa pasa en los dos) y `tarifaProporcionalDeVallas` en `venta.test.ts`
 > `vallas-venta-propuesta.e2e` y `vallas-catorcenas.e2e` sembraban la pantalla digital
 > de `sembrarTenant` y comprobaban la tarifa propia por valla. Con el precio por spots
 > fallaron 9; ahora convierten su sitio en `VALLA` al sembrar, que es lo que prueban.
+> Lo mismo `vallas-corte.e2e` (paso 4): prueba cómo se imprime una pared.
+
+### El plano y la Imprenta de una pantalla digital
+
+- **Plano** (`armarPlano` en `lib/vallas/plano.ts`): el sitio trae `capacidad`
+  (sus `total_spots` si es digital; `PlanoVallas.tsx` la pasa con `tipo_medio`).
+  Cada cuadro lleva `spots: {usados, total}` y solo sale «ocupada» cuando se llena;
+  el texto dice «2 de 12 spots · marcas». Sin capacidad, la regla de las impresas.
+  La liga del cliente no cambia (no trae ocupación).
+- **Imprenta** (`piezasPorCampanaYSitio(…, {soloImpresas: true})`, que pide
+  `impresion-repo.ts`): las vallas de una pantalla digital no son piezas que se
+  imprimen, aunque la campaña sea HÍBRIDA y tenga orden. El pendiente de creativo
+  (`pendientes-creativo-repo.ts`) sí las sigue contando: cada valla digital
+  necesita su imagen.
+- **Cuadros automáticos** (`cuadros-de-sitio.ts`): siguen solo para sitios VALLA, a
+  propósito: las vallas de una pantalla digital se dan de alta a mano.
+
+Pruebas: «plano de una pantalla DIGITAL» en `plano.test.ts` (rojo: 2 de 3; el de
+impresa pasa) y «Imprenta y las vallas de una pantalla digital» en
+`vallas-digitales.e2e.test.ts` (rojo: el NEGATIVO fallaba con la pieza D-1).
 
 ## Preguntas abiertas al dueño
 
