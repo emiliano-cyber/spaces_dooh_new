@@ -1389,7 +1389,7 @@ pantalla({
     '16 cuadros',
     'Centro horizontal',
     'Centro vertical',
-    'Brillo',
+    'Exposición',
     'Contraste',
     'Saturación',
     'Nitidez',
@@ -1744,7 +1744,7 @@ pantalla({
     return pintar(idioma, el(C, { equipo: EQ_VIVO, puedeOperar: true, puedeEncuadrar: true }))
   },
   espanol: [
-    'Brillo',
+    'Exposición',
     'Mover a los lados',
     'Mover arriba y abajo',
     'Fijar encuadre',

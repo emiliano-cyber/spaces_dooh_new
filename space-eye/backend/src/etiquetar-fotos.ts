@@ -79,7 +79,7 @@ async function main() {
   }
 
   const [filas] = await pool.query<any[]>(
-    `SELECT id, storage_path, taken_at FROM photos
+    `SELECT id, storage_path, taken_at, display_rotation FROM photos
       WHERE device_id = ? AND creativo IS NULL AND storage_path IS NOT NULL
         ${DESDE ? 'AND taken_at >= ?' : ''}
       ORDER BY taken_at DESC
@@ -98,7 +98,7 @@ async function main() {
   for (let i = 0; i < fotos.length; i++) {
     const f = fotos[i];
     try {
-      const gris = await enderezarDeEquipo(DID, await leerStored(f.storage_path));
+      const gris = await enderezarDeEquipo(DID, await leerStored(f.storage_path), Number(f.display_rotation) || 0);
       if (!gris) { ilegibles++; continue; }
       // La pantalla apagada NO se etiqueta. Daria huella -los reflejos la dan-
       // y casaria con cualquier cosa oscura del catalogo; un comprobante con

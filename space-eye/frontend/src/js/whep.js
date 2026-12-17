@@ -160,6 +160,13 @@ class WhepStreamClient {
     this.pc.addTransceiver('video', { direction: 'recvonly' });
 
     this.pc.ontrack = (evt) => {
+      // Colchon de 1 s (14-dic-2026): la subida de algunos sitios pierde
+      // paquetes y sin reserva el vivo se ve trabado. Ver space-eyes-whep.ts.
+      try {
+        const r = evt.receiver;
+        if (r && 'jitterBufferTarget' in r) r.jitterBufferTarget = 1000;
+        else if (r) r.playoutDelayHint = 1;
+      } catch { /* navegador sin control del colchon */ }
       const stream = (evt.streams && evt.streams[0]) ? evt.streams[0] : new MediaStream([evt.track]);
       this.video.srcObject = stream;
       this.video.muted = true;
