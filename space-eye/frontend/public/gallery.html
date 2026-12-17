@@ -54,7 +54,7 @@
             <button @click="quitarEleccion()" class="se-btn se-btn-secundario text-sm">Quitar la selección</button>
             <!-- En rojo y el ultimo, a proposito: borrar no se deshace. -->
             <button @click="borrarElegidas()" :disabled="borrando"
-              class="se-btn text-sm bg-red-600 hover:bg-red-700 text-white disabled:opacity-50">
+              class="se-btn se-btn-peligro text-sm">
               <span x-text="borrando ? ('Eliminando ' + borradoProgreso) : 'Eliminar las elegidas'"></span>
             </button>
           </div>
