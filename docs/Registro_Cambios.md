@@ -5,6 +5,14 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-17 · Space Eyes: fotos derechas, borrar campañas, vivo parejo y luz como en el celular (paquete de Carlos)
+
+- **Fotos de cabeza y campañas repetidas:** el servidor ya no gira de más las fotos que llegan derechas, que hacían ver un mismo anuncio como creativo nuevo.
+- **Borrar campañas:** la tarjeta de campaña tiene «Eliminar». Queda en la bitácora de Actividad, y una campaña automática borrada ya no se vuelve a crear sola.
+- **Vista en vivo de la Raspberry:** va pareja a 25 cuadros por segundo, ya no se queda «conectando» la segunda vez, se pone al día tras un corte de red y vuelve sola después de tomar una foto. El visor aguanta la red mala y se reconecta si la imagen se congela.
+- **La luz de la Raspberry se maneja como en el celular:** se toca la pantalla del espectacular y se mueve el sol.
+- **Para instalarlo** hacen falta las dos partes (SPACE OS y Space Eye), la migración 039 de Space Eye y actualizar las Raspberry al agente 0.7.24.
+
 ## 2026-12-17 · Vallas en pantallas digitales: se comparten por spots
 
 - **Lo que fallaba:** en una pantalla digital con vallas, la segunda campaña en las mismas fechas no se podía generar («la valla ya está ocupada»), aunque a la pantalla le sobraran spots.
