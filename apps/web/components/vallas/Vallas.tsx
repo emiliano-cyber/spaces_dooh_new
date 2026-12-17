@@ -379,7 +379,7 @@ function FormValla({
             <input type="number" min={0} step="0.01" inputMode="decimal" value={alto} onChange={(e) => setAlto(e.target.value)} className={ENTRADA} />
           </Campo>
         </div>
-        {!valla && <p className="text-[11px] text-muted">{t('vallas.campo.numero.sugerido', { n: sugerido })}</p>}
+        {!valla && <p className="text-[12px] text-muted">{t('vallas.campo.numero.sugerido', { n: sugerido })}</p>}
         <Campo label={t('vallas.campo.dobla')}>
           <select value={dobla} onChange={(e) => setDobla(e.target.value as Dobla | '')} className={ENTRADA}>
             <option value="">{t('vallas.campo.dobla.no')}</option>
@@ -389,23 +389,23 @@ function FormValla({
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
+          <span className="mt-1 block text-[12px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
         </Campo>
         {sitioDigital && (
           <Campo label={t('vallas.form.pantalla-doohmain')}>
             <input value={pantallaDooh} maxLength={120} onChange={(e) => setPantallaDooh(e.target.value)} className={ENTRADA} />
-            <span className="mt-1 block text-[11px] text-muted">{t('vallas.form.pantalla-doohmain-ayuda')}</span>
+            <span className="mt-1 block text-[12px] text-muted">{t('vallas.form.pantalla-doohmain-ayuda')}</span>
           </Campo>
         )}
         <Campo label={t('vallas.form.hueco')}>
           <input type="number" min={0} max={1000} step="0.1" inputMode="decimal" value={hueco} onChange={(e) => setHueco(e.target.value)} className={ENTRADA} />
-          <span className="mt-1 block text-[11px] text-muted">{t('vallas.form.hueco-ayuda')}</span>
+          <span className="mt-1 block text-[12px] text-muted">{t('vallas.form.hueco-ayuda')}</span>
         </Campo>
         <label className="flex items-start gap-2 text-[13px] text-ink">
           <input type="checkbox" checked={silencio} onChange={(e) => setSilencio(e.target.checked)} className="mt-1" />
           <span>
             {t('vallas.campo.silencio')}
-            <span className="block text-[11px] text-muted">{t('vallas.campo.silencio.ayuda')}</span>
+            <span className="block text-[12px] text-muted">{t('vallas.campo.silencio.ayuda')}</span>
           </span>
         </label>
         {/* VALLAS-DIGITALES (17/12): en una digital la valla se cobra por spots,
@@ -413,7 +413,7 @@ function FormValla({
         {!silencio && !sitioDigital && (
           <Campo label={t('vallas.campo.tarifa')}>
             <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifa} onChange={(e) => setTarifa(e.target.value)} className={ENTRADA} />
-            <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.tarifa.ayuda')}</span>
+            <span className="mt-1 block text-[12px] text-muted">{t('vallas.campo.tarifa.ayuda')}</span>
           </Campo>
         )}
         {!silencio && !sitioDigital && (

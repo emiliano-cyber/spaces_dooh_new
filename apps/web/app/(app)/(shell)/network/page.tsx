@@ -195,7 +195,9 @@ export default function NetworkPage() {
                             notify(s.enNetwork ? t('admin.network.toast.quitada', { nombre: s.nombre }) : t('admin.network.toast.compartida', { nombre: s.nombre }))
                           }}
                           className={cn(
-                            'relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150',
+                            // El interruptor se ve de 20 px pero el dedo tiene 44: el área extra es el ::after,
+                            // en px y no en rem (la raíz de la app es de 14 px y en rem no llegaba a 44).
+                            "relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-150 after:absolute after:-inset-x-[7px] after:-inset-y-[14px] after:content-[''] fino:after:hidden",
                             s.enNetwork ? 'bg-success' : 'bg-border-strong',
                           )}
                         >
@@ -238,7 +240,7 @@ export default function NetworkPage() {
               <button
                 type="button"
                 onClick={() => setVerRedPropia(true)}
-                className="rounded bg-transparent px-1 text-[12px] font-medium text-info hover:underline"
+                className="inline-flex min-h-[44px] items-center rounded bg-transparent px-1 text-[12px] font-medium text-info hover:underline fino:min-h-0"
               >
                 {t('admin.network.ver-todas', { n: sitiosRed.length })}
               </button>

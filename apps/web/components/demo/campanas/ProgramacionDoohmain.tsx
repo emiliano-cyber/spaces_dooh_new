@@ -160,7 +160,7 @@ function HorarioIndividual({
                 type="button"
                 aria-pressed={marcado}
                 onClick={() => setDias(marcado ? dias.filter((x) => x !== d) : [...dias, d])}
-                className={`h-7 rounded border px-1.5 text-[11px] ${
+                className={`h-[44px] min-w-[44px] rounded border px-1.5 text-[11px] fino:h-7 fino:min-w-0 ${
                   marcado ? 'border-accent bg-accent-soft font-medium text-ink' : 'border-border bg-surface text-muted'
                 }`}
               >
@@ -242,7 +242,7 @@ export function ProgramacionDoohmain({ campanaId, clave }: { campanaId: string; 
         <button
           type="button"
           onClick={() => setLectura((n) => n + 1)}
-          className="text-[11px] font-medium text-info hover:underline"
+          className="min-h-[44px] bg-transparent text-[11px] font-medium text-info hover:underline fino:min-h-0"
         >
           {t('campanas.doohmain.actualizar')}
         </button>
