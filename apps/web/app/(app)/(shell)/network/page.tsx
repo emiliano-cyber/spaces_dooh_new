@@ -240,7 +240,7 @@ export default function NetworkPage() {
               <button
                 type="button"
                 onClick={() => setVerRedPropia(true)}
-                className="rounded bg-transparent px-1 text-[12px] font-medium text-info hover:underline"
+                className="inline-flex min-h-[44px] items-center rounded bg-transparent px-1 text-[12px] font-medium text-info hover:underline fino:min-h-0"
               >
                 {t('admin.network.ver-todas', { n: sitiosRed.length })}
               </button>
