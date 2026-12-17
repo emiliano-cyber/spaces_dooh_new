@@ -22,6 +22,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { RECHAZADA } = require('./api');
+const { ajustesDeLuz } = require('./camara');
 
 const MAX_CUERPO = 25 * 1024 * 1024;     // una evidencia en base64 cabe holgada
 const ESPERA_REARRANQUE_MS = 30 * 1000;
@@ -87,6 +88,8 @@ class Puente {
     // La huella de la configuracion de vigilancia que dio el servidor en el
     // ultimo reporte de estado: monitor.py la compara para saber si pedirla.
     this.version = null;
+    // La luz del sitio (y la de noche, si toca), de la ultima configuracion.
+    this.luz = {};
   }
 
   // ─── El resumen de la vuelta, pegado al reporte de estado ─────────────────
@@ -165,7 +168,7 @@ class Puente {
 
     if (req.method === 'GET' && ruta === '/camara/tomar') {
       if (this.ocupada()) return responder(res, 503, { error: 'ocupada' });
-      this.tomando = this.camara.tomarFoto({});
+      this.tomando = this.camara.tomarFoto({ ajustes: this.luz });
       try {
         const jpeg = await this.tomando;
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': jpeg.length });
@@ -182,7 +185,12 @@ class Puente {
     if (req.method === 'GET' && ruta === '/version') return responder(res, 200, { version: this.version });
 
     if (req.method === 'GET' && ruta === '/monitoreo') {
-      try { return responder(res, 200, await this.api.monitoreo()); }
+      try {
+        const cfg = await this.api.monitoreo();
+        const ajustes = cfg && cfg.encuadre && cfg.encuadre.camera_ajustes;
+        if (cfg) this.luz = ajustesDeLuz(ajustes);
+        return responder(res, 200, cfg);
+      }
       catch (e) { return responder(res, 502, { error: e.message }); }
     }
 

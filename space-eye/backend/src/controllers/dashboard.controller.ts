@@ -310,6 +310,11 @@ const ajustesSchema = z.object({
   // 27-ago: el 21.4% de los pixeles de la pantalla tenia un canal pegado en
   // 250. Lo que lo evita es exponer menos, y eso son estos mandos.
   medicion: z.enum(['centre', 'spot', 'average', 'matrix']).optional(),
+  // El punto del cuadro donde la Raspberry mide la luz (pi-agent 0.7.24), como
+  // tocar la pantalla en el celular. Manda sobre `medicion`. Va sobre el cuadro
+  // COMPLETO del sensor, no sobre el recorte del zoom.
+  medicion_x: z.number().min(0).max(1).optional(),
+  medicion_y: z.number().min(0).max(1).optional(),
   // Exposicion fija en microsegundos (0 = automatico). Al fijarla conviene
   // fijar tambien la ganancia, o la foto queda a merced de la hora del dia.
   obturador: z.number().int().min(0).max(200000).optional(),
