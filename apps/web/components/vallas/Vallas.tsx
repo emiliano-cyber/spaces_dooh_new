@@ -288,6 +288,10 @@ function FormValla({
   const [hueco, setHueco] = useState(valla?.huecoCm != null ? String(valla.huecoCm) : '')
   // VALLAS-CATORCENA (26/11) · su precio por catorcena, propio (no sale del mes).
   const [tarifaCat, setTarifaCat] = useState(valla?.tarifaCatorcenal != null ? String(valla.tarifaCatorcenal) : '')
+  // VALLAS-DIGITALES (17/12) · en una pantalla digital, cada valla puede ser su
+  // propia pantalla de DOOHmain. Solo se ofrece si el sitio elegido es digital.
+  const [pantallaDooh, setPantallaDooh] = useState(valla?.doohmainPantalla ?? '')
+  const sitioDigital = sitios?.find((x) => x.id === sitioId)?.tipoMedio === 'PANTALLA_DIGITAL'
   const candado = useCandado()
   const [enviando, setEnviando] = useState(false)
 
@@ -320,10 +324,12 @@ function FormValla({
       silencio,
       huecoCm: huecoNum,
     }
+    // Solo en una pantalla digital; vacío = sin pantalla propia (la del sitio).
+    if (sitioDigital) d.doohmainPantalla = pantallaDooh.trim() || null
     // La tarifa viaja SOLO si cambió: mandarla sin tocarla pediría la
     // contraseña para editar una medida. Un silencio no lleva tarifa.
-    if (!silencio && tarifaNum !== (valla?.tarifaMensual ?? null)) d.tarifaMensual = tarifaNum
-    if (!silencio && tarifaCatNum !== (valla?.tarifaCatorcenal ?? null)) d.tarifaCatorcenal = tarifaCatNum
+    if (!silencio && !sitioDigital && tarifaNum !== (valla?.tarifaMensual ?? null)) d.tarifaMensual = tarifaNum
+    if (!silencio && !sitioDigital && tarifaCatNum !== (valla?.tarifaCatorcenal ?? null)) d.tarifaCatorcenal = tarifaCatNum
     await candado.ejecutar({
       guardar: () => (valla ? actualizarVallaApi(valla.id, d) : crearVallaApi(d)),
       alLograr: () => {
@@ -385,6 +391,12 @@ function FormValla({
           </select>
           <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
         </Campo>
+        {sitioDigital && (
+          <Campo label={t('vallas.form.pantalla-doohmain')}>
+            <input value={pantallaDooh} maxLength={120} onChange={(e) => setPantallaDooh(e.target.value)} className={ENTRADA} />
+            <span className="mt-1 block text-[11px] text-muted">{t('vallas.form.pantalla-doohmain-ayuda')}</span>
+          </Campo>
+        )}
         <Campo label={t('vallas.form.hueco')}>
           <input type="number" min={0} max={1000} step="0.1" inputMode="decimal" value={hueco} onChange={(e) => setHueco(e.target.value)} className={ENTRADA} />
           <span className="mt-1 block text-[11px] text-muted">{t('vallas.form.hueco-ayuda')}</span>
@@ -396,13 +408,15 @@ function FormValla({
             <span className="block text-[11px] text-muted">{t('vallas.campo.silencio.ayuda')}</span>
           </span>
         </label>
-        {!silencio && (
+        {/* VALLAS-DIGITALES (17/12): en una digital la valla se cobra por spots,
+            con la tarifa de la pantalla repartida; su tarifa propia no se usa. */}
+        {!silencio && !sitioDigital && (
           <Campo label={t('vallas.campo.tarifa')}>
             <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifa} onChange={(e) => setTarifa(e.target.value)} className={ENTRADA} />
             <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.tarifa.ayuda')}</span>
           </Campo>
         )}
-        {!silencio && (
+        {!silencio && !sitioDigital && (
           <Campo label={t('vallas.campo.tarifa-catorcenal')}>
             <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifaCat} onChange={(e) => setTarifaCat(e.target.value)} className={ENTRADA} />
           </Campo>

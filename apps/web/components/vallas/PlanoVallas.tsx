@@ -138,7 +138,13 @@ export function PlanoVallas({
       armarPlano({
         vallas: vallas ?? [],
         grupos,
-        sitios: (sitios ?? []).map((s) => ({ id: s.id, nombre: s.nombre })),
+        // VALLAS-DIGITALES (17/12) · en una digital, cada valla admite tantas
+        // campañas como spots: el plano lo cuenta en vez de libre/ocupada.
+        sitios: (sitios ?? []).map((s) => ({
+          id: s.id,
+          nombre: s.nombre,
+          capacidad: s.tipoMedio === 'PANTALLA_DIGITAL' && s.totalSpots != null ? Number(s.totalSpots) : null,
+        })),
         ocupaciones: fechasValidas ? ocupaciones : [],
         sitioIds,
       }),
@@ -296,6 +302,11 @@ function buscarCuadro(sitio: SitioPlano, id: string): { cuadro: CuadroPlano; fil
 
 function estadoTexto(t: ReturnType<typeof useIdioma>['t'], c: CuadroPlano, publico: boolean) {
   if (publico) return t('vallas.plano.tuya')
+  // VALLAS-DIGITALES (17/12) · en una digital se dice cuántos spots lleva.
+  if (c.spots) {
+    const n = t('vallas.plano.spots', { usados: c.spots.usados, total: c.spots.total })
+    return c.ocupantes.length ? `${n} · ${c.ocupantes.map((o) => o.etiqueta).join(', ')}` : n
+  }
   return c.estado === 'libre' ? t('vallas.plano.libre') : t('vallas.plano.ocupada', { quien: c.ocupantes.map((o) => o.etiqueta).join(', ') })
 }
 

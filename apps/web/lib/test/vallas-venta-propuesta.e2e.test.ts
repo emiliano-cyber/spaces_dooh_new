@@ -39,6 +39,13 @@ beforeAll(async () => {
      on conflict do nothing`,
   )
   org = await sembrarTenant('venta-prop')
+  // VALLAS-DIGITALES (17/12) · lo que se prueba aquí son las reglas de las
+  // vallas IMPRESAS (tarifa propia por valla, por mes o catorcena). La semilla
+  // es una pantalla digital, y una digital ya se cotiza por spots: se convierte.
+  await poolTest().query(
+    `update sitios set tipo_medio = 'VALLA', exhibicion = 'fijo', total_spots = null where id = $1`,
+    [org.sitioId],
+  )
   const s = await poolTest().query(
     `insert into sitios (nombre, clave_interna, codigo_proveedor, tipo_medio, estatus_comercial, alcaldia, ciudad,
                          total_spots, tarifa_publicada, tarifa_mensual, predio_id, tenant_id, exhibicion)

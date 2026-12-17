@@ -38,6 +38,12 @@ beforeAll(async () => {
   await asegurarPermisos()
   org = await sembrarTenant('corte')
   otra = await sembrarTenant('corte-otra')
+  // VALLAS-DIGITALES (17/12) · aquí se prueba cómo se IMPRIME una pared. La
+  // semilla es una pantalla digital, y sus vallas ya no son piezas de Imprenta.
+  await poolTest().query(
+    `update sitios set tipo_medio = 'VALLA', exhibicion = 'fijo', total_spots = null where id = $1`,
+    [org.sitioId],
+  )
   const g = await poolTest().query(
     `insert into vallas_grupos (tenant_id, numero, modo, tarifa_mensual) values ($1, 'G-1', 'una_imagen', 25000) returning id`,
     [org.id],

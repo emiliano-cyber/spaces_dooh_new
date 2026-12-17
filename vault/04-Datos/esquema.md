@@ -1,7 +1,7 @@
 ---
 tipo: datos
 estado: verificado
-actualizado: 2026-11-20
+actualizado: 2026-12-17
 tags: [datos, esquema, er, postgres]
 archivos:
   - db/migrations/20261120_z_creatividades_origen.sql
@@ -10,6 +10,7 @@ archivos:
   - db/migrations/20261126_vallas_venta_por_valla.sql
   - db/migrations/20261130_vallas_corte_de_imagen.sql
   - db/migrations/20261201_impresion_encuadre_vallas.sql
+  - db/migrations/20261217_vallas_pantalla_doohmain.sql
   - db/migrations/20261201_cambios_de_arte.sql
   - db/migrations/20261120_propuestas_marca.sql
   - db/schema.sql
@@ -648,6 +649,12 @@ erDiagram
 > antes de cada reemplazo, con sus fechas) y en `propuestas`
 > `cambios_arte_incluidos` / `cambio_arte_adicional` (texto, no genera
 > cargos). Ver [[02-Backend/comercial-propuestas-campanas]].
+
+> [!note] Pantalla de DOOHmain por valla (2026-12-17, `20261217_vallas_pantalla_doohmain.sql`, ROJO R3 aprobado por el dueño SOLO para local; servidores pendiente)
+> `vallas.doohmain_pantalla` text (NULL por omisión; CHECK `vallas_doohmain_pantalla_ck`:
+> sin espacios en los extremos, 1 a 120 caracteres, la misma regla que
+> `sitios.doohmain_pantalla`). En una pantalla digital, cada valla puede ser
+> su propia pantalla de DOOHmain. Ver [[02-Backend/vallas]].
 
 > [!note] Cambio de creativo programado (2026-12-07, `20261207_cambios_creativo_programados.sql`, ROJO R3 aprobado por el dueño)
 > `cambios_creativo_programados`: qué creativos se quitan (`eliminar uuid[]`) y

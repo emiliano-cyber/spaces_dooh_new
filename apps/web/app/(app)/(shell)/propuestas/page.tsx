@@ -75,7 +75,7 @@ import { AvisoMarcaCliente } from '@/components/demo/propuestas/MarcaPropuesta'
 import { DibujarPlanoPropuesta } from '@/components/demo/propuestas/DibujarPlanoPropuesta'
 import { listarVallasApi, ocupacionVallasApi } from '@/lib/data/vallas-api'
 import { useFunciones } from '@/components/demo/shell/FuncionesContext'
-import { tarifaDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS, UNIDADES_VALLAS, esUnidadVallas } from '@/lib/vallas/venta'
+import { tarifaDeVallas, tarifaProporcionalDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS, UNIDADES_VALLAS, esUnidadVallas } from '@/lib/vallas/venta'
 import { catorcenaDe, catorcenasDelAnio, catorcenasEnPeriodo, etiquetaCatorcena } from '@/lib/vallas/catorcenas'
 import type { Valla, GrupoVallas } from '@/lib/vallas/tipos'
 import { crearPropuestaApi, agregarSitiosPropuestaApi, cambiarEstatusPropuestaApi, aprobarItemPropuestaApi, generarCampanaDesdePropuestaApi, ConfirmacionCeroError, CodigoPendienteApiError } from '@/lib/data/estado-api'
@@ -943,14 +943,30 @@ function NuevaPropuestaDialog({
       vivo = false
     }
   }, [vallasEncendidas, fechaInicio, fechaFin])
-  const ocupadasDe = (s: any) => vallasOcupadas({ sitioId: s.id, vallas: vyg.vallas, ocupaciones: ocupVallas })
+  // VALLAS-DIGITALES (17/12) · en una pantalla digital la valla se comparte por
+  // spots: solo está «ocupada» cuando la llenan `totalSpots` campañas.
+  const ocupadasDe = (s: any) =>
+    vallasOcupadas({
+      sitioId: s.id,
+      vallas: vyg.vallas,
+      ocupaciones: ocupVallas,
+      capacidad: s.tipoMedio === 'PANTALLA_DIGITAL' ? (s.totalSpots != null ? Number(s.totalSpots) : null) : 1,
+    })
   // VALLAS-CATORCENA (26/11) · la unidad del renglón de vallas: mes o catorcena.
   const unidadVallasDe = (s: any) => {
     const u = cfgDe(s).unidad
     return esUnidadVallas(u) ? u : UNIDAD_VALLAS
   }
-  const opcionesVallasDe = (s: any) =>
-    vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, unidad: unidadVallasDe(s) }) : []
+  // VALLAS-DIGITALES (dueño, 17/12) · en una pantalla digital elegir vallas se
+  // cotiza como la pantalla (su unidad, franja y calculadora) y la tarifa se
+  // reparte entre sus vallas. El mismo criterio que el servidor: `tipo_medio`.
+  const vallasPorSpots = (s: any) => s.tipoMedio === 'PANTALLA_DIGITAL'
+  const opcionesVallasDe = (s: any) => {
+    if (!vallasEncendidas) return []
+    const o = opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, unidad: unidadVallasDe(s) })
+    // La tarifa propia de cada valla no aplica en una digital: no se enseña.
+    return vallasPorSpots(s) ? o.map((x) => ({ ...x, tarifa: null })) : o
+  }
   const ventaVallasDe = (s: any) => {
     const ids = cfgDe(s).vallaIds
     return ids ? tarifaDeVallas({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: ids, unidad: unidadVallasDe(s) }) : null
@@ -1086,7 +1102,16 @@ function NuevaPropuestaDialog({
     // VALLAS-VENTA · la MISMA `tarifaDeVallas` con la que el servidor la
     // comprueba. Sin vallas elegidas todavía, no hay tarifa.
     const venta = ventaVallasDe(s)
-    if (venta) return venta.ok ? { tarifa: venta.tarifa, calculable: venta.calculable } : { tarifa: 0, calculable: false }
+    if (venta && !vallasPorSpots(s)) return venta.ok ? { tarifa: venta.tarifa, calculable: venta.calculable } : { tarifa: 0, calculable: false }
+    if (venta && !venta.ok) return { tarifa: 0, calculable: false }
+    const delSitio = tarifaBaseDelSitio(s)
+    // VALLAS-DIGITALES · la MISMA `tarifaProporcionalDeVallas` que el servidor.
+    return venta && c.vallaIds
+      ? { tarifa: tarifaProporcionalDeVallas({ tarifaSitio: delSitio.tarifa, sitioId: s.id, vallas: vyg.vallas, elegidas: c.vallaIds }).tarifa, calculable: delSitio.calculable }
+      : delSitio
+  }
+  const tarifaBaseDelSitio = (s: any): { tarifa: number; calculable: boolean } => {
+    const c = cfgDe(s)
     if (!usaCalcDe(s)) return tarifaCalculadaDe(s, c.unidad, c.franjaId)
     const total = Number(s.totalSpots ?? 0)
     const loop = loopDeLaLinea({
@@ -1327,7 +1352,7 @@ function NuevaPropuestaDialog({
       const v = ventaVallasDe(s)
       if (v && !v.ok) return t(`propuestas.alta.vallas.error.${v.problema}` as ClaveTexto, { sitio: s.nombre, numero: v.numero ?? '' })
       // VALLAS-CATORCENA · por catorcena, el periodo va en los cortes del calendario.
-      if (v && unidadVallasDe(s) === 'catorcenal' && catorcenasEnPeriodo(fechaInicio, fechaFin) == null) {
+      if (v && !vallasPorSpots(s) && unidadVallasDe(s) === 'catorcenal' && catorcenasEnPeriodo(fechaInicio, fechaFin) == null) {
         return t('propuestas.alta.vallas.error.catorcena', { sitio: s.nombre })
       }
     }
@@ -1812,6 +1837,7 @@ function NuevaPropuestaDialog({
                         opciones={opcionesVallasDe(s)}
                         ocupadas={ocupadasDe(s)}
                         unidad={unidadVallasDe(s)}
+                        porSpots={vallasPorSpots(s)}
                         elegidas={c.vallaIds}
                         alCambiar={(ids) => setCfgSitio(s.id, { vallaIds: ids })}
                         idioma={idioma}
@@ -1830,7 +1856,10 @@ function NuevaPropuestaDialog({
                           setCfgSitio(
                             s.id,
                             e.target.value === 'vallas'
-                              ? { vallaIds: [], unidad: UNIDAD_VALLAS as Unidad, franjaId: '', tarifaManual: '', manual: false }
+                              ? // En una digital se queda la unidad y la franja: se cotiza como la pantalla.
+                                vallasPorSpots(s)
+                                ? { vallaIds: [], tarifaManual: '' }
+                                : { vallaIds: [], unidad: UNIDAD_VALLAS as Unidad, franjaId: '', tarifaManual: '', manual: false }
                               : { vallaIds: null, tarifaManual: '' },
                           )
                         }
@@ -1847,14 +1876,14 @@ function NuevaPropuestaDialog({
                     {/* Unidad (de las modalidades publicadas del sitio) */}
                     <select
                       className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
-                      value={c.vallaIds ? unidadVallasDe(s) : c.unidad}
+                      value={c.vallaIds && !vallasPorSpots(s) ? unidadVallasDe(s) : c.unidad}
                       // Cambiar la unidad cambia la tarifa calculada: un precio
                       // manual puesto para «mensual» no vale para «spot».
                       onChange={(e) => setCfgSitio(s.id, { unidad: e.target.value as Unidad, tarifaManual: '' })}
                     >
                       {/* VALLAS-CATORCENA · un renglón de vallas se vende por
                           mes o por catorcena, cada una con su tarifa propia. */}
-                      {(c.vallaIds ? UNIDADES_VALLAS.map((u) => ({ unidad: u })) : mods).map((m) => (
+                      {(c.vallaIds && !vallasPorSpots(s) ? UNIDADES_VALLAS.map((u) => ({ unidad: u })) : mods).map((m) => (
                         <option key={m.unidad} value={m.unidad}>
                           {etiquetaUnidad(m.unidad, idioma)}
                         </option>
@@ -1865,7 +1894,7 @@ function NuevaPropuestaDialog({
                         tiene exactamente la misma forma que antes de que esto
                         existiera (invariante 1). «Todo el día» es la opción por
                         omisión y no un hueco: es lo que se ha vendido siempre. */}
-                    {franjas.length > 0 && !c.vallaIds && (
+                    {franjas.length > 0 && (!c.vallaIds || vallasPorSpots(s)) && (
                       <select
                         className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
                         value={c.franjaId}
@@ -2459,6 +2488,7 @@ function ListaVallasVenta({
   opciones,
   ocupadas,
   unidad,
+  porSpots = false,
   elegidas,
   alCambiar,
   idioma,
@@ -2468,6 +2498,8 @@ function ListaVallasVenta({
   ocupadas: Map<string, string>
   /** VALLAS-CATORCENA · los precios que se enseñan son de esta unidad. */
   unidad: 'mensual' | 'catorcenal'
+  /** VALLAS-DIGITALES · en una digital el precio es la parte de la pantalla: se dice así. */
+  porSpots?: boolean
   elegidas: string[]
   alCambiar: (ids: string[]) => void
   idioma: Idioma
@@ -2477,7 +2509,9 @@ function ListaVallasVenta({
   const idsDe = (o: (typeof opciones)[number]) => (o.tipo === 'grupo' ? o.vallaIds : [o.vallaId])
   return (
     <fieldset className="order-last basis-full rounded border border-border bg-surface-2 p-2">
-      <legend className="px-1 text-[11px] text-muted">{t(unidad === 'catorcenal' ? 'propuestas.alta.vallas.cuales-catorcena' : 'propuestas.alta.vallas.cuales')}</legend>
+      <legend className="px-1 text-[11px] text-muted">
+        {t(porSpots ? 'propuestas.alta.vallas.cuales-spots' : unidad === 'catorcenal' ? 'propuestas.alta.vallas.cuales-catorcena' : 'propuestas.alta.vallas.cuales')}
+      </legend>
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         {opciones.map((o) => {
           const ids = idsDe(o)
@@ -2498,11 +2532,11 @@ function ListaVallasVenta({
               />
               <span className="demo-num">{o.numero}</span>
               {o.tipo === 'grupo' && <span className="text-muted">{t('propuestas.alta.vallas.grupo', { n: o.vallaIds.length })}</span>}
-              <span className="demo-num text-muted">
+              {!porSpots && <span className="demo-num text-muted">
                 {o.tarifa != null
                   ? t(unidad === 'catorcenal' ? 'propuestas.alta.vallas.por-catorcena' : 'propuestas.alta.vallas.al-mes', { monto: formatMonto(o.tarifa, idioma) })
                   : t('propuestas.alta.vallas.sin-tarifa')}
-              </span>
+              </span>}
               {ocupa && <span>{t('propuestas.alta.vallas.ocupada', { campana: ocupa })}</span>}
             </label>
           )

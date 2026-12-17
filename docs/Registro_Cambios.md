@@ -5,6 +5,18 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-17 · Vallas en pantallas digitales: se comparten por spots
+
+- **Lo que fallaba:** en una pantalla digital con vallas, la segunda campaña en las mismas fechas no se podía generar («la valla ya está ocupada»), aunque a la pantalla le sobraran spots.
+- **Ahora:** una valla de una pantalla digital se comparte como la pantalla: caben tantas campañas a la vez como spots tiene. Cuando se llena, el aviso lo dice con la cuenta («ya no tiene spots en esas fechas (2/2 campañas)»).
+- **Las vallas impresas no cambian:** siguen siendo de una campaña a la vez.
+- **Lo mismo en la propuesta y en Network:** una valla digital solo deja de ofrecerse cuando ya está llena.
+- **Cada valla digital puede tener su pantalla de DOOHmain:** en el cuadro de la valla aparece «Pantalla en DOOHmain» cuando el sitio es digital. Si se llena, esa valla recibe su propia imagen al publicar. Si ninguna valla la tiene, todo se publica por el sitio, como antes.
+- **Elegir vallas en una pantalla digital ya se cobra por spots:** se queda la unidad, la franja y la calculadora de la pantalla, y la tarifa se reparte entre sus vallas. Si la pantalla tiene 4 vallas y se eligen 2, se cobra la mitad; las 4 cuestan lo mismo que la pantalla entera. En las vallas impresas no cambia nada.
+- **El plano de una pantalla digital cuenta spots:** cada valla dice «2 de 12 spots» y solo sale ocupada cuando se llena.
+- **Imprenta ya no lista vallas digitales como piezas para imprimir**, aunque la campaña sea mixta.
+- **Hace falta actualizar la base de datos** (una columna nueva). Por ahora solo se aplicó en la base local de pruebas; en la DEMO y en los servidores la aplica una persona al instalar la versión.
+
 ## 2026-12-10 · Fuera los avisos de «en proceso» de lo que ya está terminado
 
 - **Vallas:** ya no lleva la etiqueta «En proceso» en el menú ni el aviso de «este módulo todavía se está construyendo» arriba de la pantalla. El módulo está completo.

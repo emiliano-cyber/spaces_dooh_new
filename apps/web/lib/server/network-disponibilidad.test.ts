@@ -114,3 +114,46 @@ describe('libresConVallas (la regla de choqueDeVallas)', () => {
     expect(l.vallas.get('v1')).toEqual(todo)
   })
 })
+
+describe('libresConVallas en una pantalla DIGITAL (VALLAS-DIGITALES, 17/12)', () => {
+  const vallas = [
+    { id: 'v1', grupoId: null },
+    { id: 'v2', grupoId: null },
+  ]
+  const todo = [{ desde: '2027-03-01', hasta: '2027-03-31' }]
+  const mes = (r: any[], cap: number | null) => libresConVallas('2027-03-01', '2027-03-31', vallas, r, cap)
+
+  it('con capacidad 2, una campaña en la valla 1 no la llena', () => {
+    const l = mes([{ campanaId: 'A', desde: '2027-03-01', hasta: '2027-03-31', vallaIds: ['v1'] }], 2)
+    expect(l.vallas.get('v1')).toEqual(todo)
+    expect(l.sitio).toEqual(todo)
+  })
+
+  it('NEGATIVO · con capacidad 2, dos campañas en la valla 1 la llenan, y con ella el sitio entero', () => {
+    const r = [
+      { campanaId: 'A', desde: '2027-03-01', hasta: '2027-03-31', vallaIds: ['v1'] },
+      { campanaId: 'B', desde: '2027-03-10', hasta: '2027-03-20', vallaIds: ['v1'] },
+    ]
+    const partido = [
+      { desde: '2027-03-01', hasta: '2027-03-09' },
+      { desde: '2027-03-21', hasta: '2027-03-31' },
+    ]
+    const l = mes(r, 2)
+    expect(l.vallas.get('v1')).toEqual(partido)
+    expect(l.vallas.get('v2')).toEqual(todo)
+    expect(l.sitio).toEqual(partido)
+  })
+
+  it('dos campañas en vallas DISTINTAS no llenan ninguna, ni el sitio', () => {
+    const r = [
+      { campanaId: 'A', desde: '2027-03-01', hasta: '2027-03-31', vallaIds: ['v1'] },
+      { campanaId: 'B', desde: '2027-03-01', hasta: '2027-03-31', vallaIds: ['v2'] },
+    ]
+    expect(mes(r, 2).sitio).toEqual(todo)
+  })
+
+  it('sin total_spots (capacidad null) nunca se llena', () => {
+    const r = [{ campanaId: 'A', desde: '2027-03-01', hasta: '2027-03-31', vallaIds: [] }]
+    expect(mes(r, null).sitio).toEqual(todo)
+  })
+})

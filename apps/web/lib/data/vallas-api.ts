@@ -38,6 +38,8 @@ export type DatosVallaApi = {
   huecoCm?: number | null
   /** Por catorcena (26/11). Mandarla pide desbloquear. */
   tarifaCatorcenal?: number | null
+  /** VALLAS-DIGITALES (17/12) · pantalla de DOOHmain propia; null = la del sitio. */
+  doohmainPantalla?: string | null
 }
 export type DatosGrupoApi = {
   numero: string

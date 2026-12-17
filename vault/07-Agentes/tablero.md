@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-11
+actualizado: 2026-12-17
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!success] 2026-12-17 · **Vallas digitales TERMINADO** (`feat/vallas-digitales`, worktree `network-vallas`, sin empujar) · zona LIBERADA · ROJO R3/R4 aprobado por el dueño SOLO para local
+> Se comparten por spots (sin el 409 de la 2.ª campaña), pantalla DOOHmain por valla (migración solo en `spaces_hoy`), precio proporcional al elegir vallas, plano por spots e Imprenta sin vallas digitales. Probado en Chrome. Falta: empujar y PR (persona), y la migración en DEMO/servidores. Detalle en [[2026-12-17]] y [[02-Backend/vallas]] § Vallas digitales.
 
 > [!success] 2026-12-11 · **OutdoorStore (209.38.128.7, `os.space-os.io`) con acceso con Google**, mismo cliente OAuth que g500 · zona tomada: ninguna (servidor, lo corrió el dueño)
 > `/api/auth/metodos` → `"google":true`. Falta la prueba real en navegador y retirar `space-os-antes-google`. Detalle en [[2026-12-11]].

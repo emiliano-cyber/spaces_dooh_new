@@ -55,8 +55,16 @@ const vallaSchema = z
     // VALLAS-CORTE (30/11): separación (marco, poste) hasta la siguiente
     // valla de la fila, en cm. Los mismos topes que `vallas_hueco_ck`.
     huecoCm: z.coerce.number().min(0, 'La separación no puede ser negativa').max(1000, 'Separación fuera de rango').nullable(),
+    // VALLAS-DIGITALES (17/12) · la pantalla de DOOHmain propia de la valla.
+    // DOOHmain compara el nombre exacto: se recorta aquí, y vacío = null
+    // (« adv_004» fallaría al publicar, días después). La base repite la
+    // regla (`vallas_doohmain_pantalla_ck`); esto da el mensaje legible.
+    doohmainPantalla: z
+      .union([z.null(), z.string()])
+      .transform((v) => (v == null ? null : v.trim() || null))
+      .refine((v) => v == null || v.length <= 120, 'El nombre de la pantalla en DOOHmain no puede pasar de 120 caracteres'),
   })
-  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true, tarifaCatorcenal: true, huecoCm: true })
+  .partial({ cara: true, notas: true, activo: true, dobla: true, silencio: true, tarifaMensual: true, tarifaCatorcenal: true, huecoCm: true, doohmainPantalla: true })
   .strict()
 
 const grupoSchema = z

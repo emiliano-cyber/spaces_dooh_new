@@ -103,7 +103,8 @@ export async function listarOrdenesImpresion() {
   // sabe sus vallas, la orden lleva sus PIEZAS (valla o grupo de una sola
   // imagen, medida e imagen). Import diferido: las unitarias que simulan la
   // base no cargan el repo de vallas.
-  const piezas = await (await import('./vallas-campana-repo')).piezasPorCampanaYSitio(campanaIds as string[])
+  // VALLAS-DIGITALES (17/12): las de una pantalla digital no se imprimen.
+  const piezas = await (await import('./vallas-campana-repo')).piezasPorCampanaYSitio(campanaIds as string[], { soloImpresas: true })
   return rows.map((r: any) => ({
     ...rowToOrdenImpresion(r),
     ...(piezas.has(`${r.campana_id}:${r.sitio_id}`) ? { vallas: piezas.get(`${r.campana_id}:${r.sitio_id}`) } : {}),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tarifaDeVallas, opcionesDeVenta, vallasVendibles, vallasOcupadas } from './venta'
+import { tarifaDeVallas, opcionesDeVenta, vallasVendibles, vallasOcupadas, tarifaProporcionalDeVallas } from './venta'
 import type { Valla, GrupoVallas } from './tipos'
 
 // ============================================================================
@@ -162,5 +162,50 @@ describe('por catorcena (26/11)', () => {
     const a = tarifaDeVallas({ sitioId: 'S1', vallas: CAT, grupos: GCAT, elegidas: ['V-4'] })
     expect(a).toMatchObject({ ok: true, tarifa: 10_000 })
     expect(opcionesDeVenta({ sitioId: 'S1', vallas: CAT, grupos: GCAT, unidad: 'catorcenal' })[0].tarifa).toBe(14_000)
+  })
+})
+
+describe('vallasOcupadas en una pantalla DIGITAL (VALLAS-DIGITALES, 17/12)', () => {
+  const ocup = [
+    { sitioId: 'S1', campanaId: 'a', campanaNombre: 'Sprite', vallaIds: ['V-4'] },
+    { sitioId: 'S1', campanaId: 'b', campanaNombre: 'Fanta', vallaIds: ['V-4', 'V-5'] },
+  ]
+  it('con capacidad 3, dos campañas no llenan ninguna valla', () => {
+    expect(vallasOcupadas({ sitioId: 'S1', vallas: VALLAS, ocupaciones: ocup, capacidad: 3 }).size).toBe(0)
+  })
+  it('NEGATIVO · con capacidad 2, la valla que tiene dos campañas se llena, y se nombran las dos', () => {
+    const m = vallasOcupadas({ sitioId: 'S1', vallas: VALLAS, ocupaciones: ocup, capacidad: 2 })
+    expect([...m]).toEqual([['V-4', 'Sprite, Fanta']])
+  })
+  it('sin tope (null) nunca está ocupada', () => {
+    expect(vallasOcupadas({ sitioId: 'S1', vallas: VALLAS, ocupaciones: ocup, capacidad: null }).size).toBe(0)
+  })
+})
+
+// VALLAS-DIGITALES (dueño, 17/12) · en una pantalla DIGITAL, elegir vallas se
+// cobra por spots como la pantalla: la tarifa del sitio (con su franja o su
+// calculadora) repartida entre sus vallas VENDIBLES. En S1 son 8: V-1…V-5, V-7,
+// V-8 y V-9 (V-6 es silencio y V-0 está de baja).
+describe('tarifaProporcionalDeVallas (pantalla DIGITAL)', () => {
+  const prop = (tarifaSitio: number, elegidas: string[]) =>
+    tarifaProporcionalDeVallas({ tarifaSitio, sitioId: 'S1', vallas: VALLAS, elegidas })
+
+  it('2 de 8 vallas = la cuarta parte de la tarifa del sitio', () => {
+    expect(prop(30_000, ['V-4', 'V-5'])).toEqual({ tarifa: 7_500, elegidas: 2, total: 8 })
+  })
+
+  it('todas las vendibles = la tarifa del sitio entero, ni un centavo más', () => {
+    expect(prop(30_000, ['V-1', 'V-2', 'V-3', 'V-4', 'V-5', 'V-7', 'V-8', 'V-9']).tarifa).toBe(30_000)
+  })
+
+  it('redondea al centavo, igual en el navegador y en el servidor', () => {
+    expect(prop(1_000, ['V-4', 'V-5', 'V-7']).tarifa).toBe(375)
+    expect(prop(100, ['V-4', 'V-5', 'V-7']).tarifa).toBe(37.5)
+    expect(prop(10, ['V-4', 'V-5', 'V-7']).tarifa).toBe(3.75)
+    expect(prop(1, ['V-4', 'V-5', 'V-7']).tarifa).toBe(0.38)
+  })
+
+  it('NEGATIVO · repetir una valla, o colar un silencio, una de baja u otra de otro sitio, no cobra de más', () => {
+    expect(prop(30_000, ['V-4', 'V-4', 'V-6', 'V-0', 'X-1']).tarifa).toBe(3_750)
   })
 })

@@ -60,6 +60,12 @@ export type Valla = {
   huecoCm?: number | null
   /** VALLAS-CATORCENA (26/11) · la de lista por catorcena; null = sin ella. */
   tarifaCatorcenal?: number | null
+  /**
+   * VALLAS-DIGITALES (17/12) · la pantalla de DOOHmain PROPIA de esta valla,
+   * en una pantalla digital. null = sin pantalla propia: se publica por el
+   * sitio.
+   */
+  doohmainPantalla?: string | null
 }
 
 export type GrupoVallas = {

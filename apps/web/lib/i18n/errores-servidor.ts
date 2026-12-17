@@ -2629,6 +2629,13 @@ export const PATRONES_ERROR: ReadonlyArray<PatronError> = [
     re: /^"(.+)" está ocupado entero en esas fechas por la campaña "(.+)". Quítalo de la propuesta o cambia las fechas.$/,
     en: '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.',
   },
+  // VALLAS-DIGITALES (17/12) · la valla de una pantalla digital se llena por
+  // spots (`choqueDeVallas` con capacidad > 1). Valla y sitio son datos; las
+  // cifras, enteros sin separador.
+  {
+    re: /^La valla (.+) de "(.+)" ya no tiene spots en esas fechas \((\d+)\/(\d+) campañas\). Quítala de la propuesta o cambia las fechas.$/,
+    en: 'Panel $1 at “$2” has no spots left on those dates ($3/$4 campaigns). Remove it from the proposal or change the dates.',
+  },
 ]
 
 // ─── ITALIANO DE LOS PATRONES · lote L5 (2026-11-03) ────────────────────────
@@ -2727,6 +2734,9 @@ const PATRONES_IT: Record<string, { it: string; huecosIt?: Record<number, (valor
   },
   '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.': {
     it: '«$1» è occupato per intero in quelle date dalla campagna «$2». Toglilo dalla proposta o cambia le date.',
+  },
+  'Panel $1 at “$2” has no spots left on those dates ($3/$4 campaigns). Remove it from the proposal or change the dates.': {
+    it: 'Il poster $1 di «$2» non ha più spot in quelle date ($3/$4 campagne). Toglilo dalla proposta o cambia le date.',
   },
   'This proposal expired on $1. Ask whoever sent it for an updated one.': {
     it: 'Questa proposta è scaduta in data $1. Chiedine una aggiornata a chi te l’ha inviata.',
@@ -3046,6 +3056,9 @@ const PATRONES_PT: Record<string, { pt: string; huecosPt?: Record<number, (valor
   },
   '“$1” is fully taken on those dates by the campaign “$2”. Remove it from the proposal or change the dates.': {
     pt: '“$1” está ocupado por inteiro nessas datas pela campanha “$2”. Tire-o da proposta ou mude as datas.',
+  },
+  'Panel $1 at “$2” has no spots left on those dates ($3/$4 campaigns). Remove it from the proposal or change the dates.': {
+    pt: 'O outdoor $1 de “$2” não tem mais spots nessas datas ($3/$4 campanhas). Tire-o da proposta ou mude as datas.',
   },
   'This proposal expired on $1. Ask whoever sent it for an updated one.': {
     pt: 'Esta proposta venceu ($1). Peça uma atualizada a quem a enviou.',
