@@ -21,6 +21,7 @@ import { Bateria, FotoGirada, PildoraConexion, Senal, estaEnLinea, hace, haceSin
 import { useIdioma } from '@/lib/i18n/contexto'
 import { formatNumero } from '@/lib/formato-numero'
 import { textoDeActualizacion } from '@/lib/space-eyes-actualizacion'
+import { empresaQueAplica, useVistaLista } from '@/lib/space-eyes-vista-lista'
 
 // ============================================================================
 //  Space Eyes — el listado.
@@ -39,19 +40,19 @@ import { textoDeActualizacion } from '@/lib/space-eyes-actualizacion'
 //  vale más que cualquier columna.
 // ============================================================================
 
-// 'manual': los que NO se actualizan solos (necesitan un toque o una visita):
-// con esto se planea la vuelta antes de actualizar la flota.
-type Filtro = 'todos' | 'linea' | 'atencion' | 'manual'
-
 export function ListaEquipos() {
   const { t, idioma } = useIdioma()
   const [equipos, setEquipos] = useState<EquipoResumen[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [noConfigurado, setNoConfigurado] = useState(false)
   const [cargando, setCargando] = useState(true)
-  const [filtro, setFiltro] = useState<Filtro>('todos')
+  // El filtro y la empresa NO se olvidan al salir: quien vive en «Atención» o
+  // lleva una sola empresa volvía a elegir lo mismo cada vez que entraba o
+  // volvía de la ficha de un equipo. La lista de filtros y el tipo viven en
+  // `lib/space-eyes-vista-lista` junto con lo que se guarda.
+  const { vista, elegirFiltro, elegirEmpresa } = useVistaLista()
+  const filtro = vista.filtro
   const [busqueda, setBusqueda] = useState('')
-  const [empresa, setEmpresa] = useState<string>('todas')
 
   const sincronizar = useCallback(async () => {
     setCargando(true)
@@ -92,10 +93,15 @@ export function ListaEquipos() {
     [conEstado],
   )
 
+  // La empresa guardada puede haber dejado de existir: entonces se enseña la
+  // flota entera, sin borrar la preferencia. Ver `empresaQueAplica`.
+  const empresa = empresaQueAplica(vista.empresa, empresas)
+
   const visibles = useMemo(() => {
     const t = busqueda.trim().toLowerCase()
     return conEstado.filter((e) => {
       if (filtro === 'linea' && !e.enLinea) return false
+      if (filtro === 'sin-linea' && e.enLinea) return false
       if (filtro === 'atencion' && !necesitaAtencion(e)) return false
       if (filtro === 'manual' && e.actualizacion?.sola !== false) return false
       if (empresa !== 'todas' && e.empresa !== empresa) return false
@@ -195,20 +201,34 @@ export function ListaEquipos() {
 
           {/* Filtros: el mismo segmentado de Inventario */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Vista móvil (09/12): los cuatro filtros en un inline-flex de 329 px
-                se aplastaban («En línea · 4» en tres renglones). En táctil van en
-                una rejilla de dos columnas a lo ancho; con ratón, como antes. */}
+            {/* Vista móvil (09/12): en un inline-flex de 329 px los filtros se
+                aplastaban («En línea · 4» en tres renglones). En táctil van en
+                una rejilla de dos columnas a lo ancho; con ratón, como antes.
+
+                «Sin conexión» es su propia vía desde el 17-dic. Estaba dentro de
+                «Atención», que también junta batería baja y pantallas con falla:
+                quien sale a levantar equipos caídos tenía que leer la lista
+                entera para saber cuáles eran los suyos. En táctil son dos
+                columnas, y el quinto -el más largo- ocupa el renglón entero
+                para no quedarse solo en media fila. */}
             <div className="grid w-full grid-cols-2 gap-0.5 rounded-md border border-border bg-surface p-0.5 text-[13px] fino:inline-flex fino:w-auto fino:gap-0">
-              <Pestana activa={filtro === 'todos'} onClick={() => setFiltro('todos')}>
+              <Pestana activa={filtro === 'todos'} onClick={() => elegirFiltro('todos')}>
                 {t('spaceeyes.lista.filtro.todos', { n: formatNumero(conEstado.length, 0, idioma) })}
               </Pestana>
-              <Pestana activa={filtro === 'linea'} onClick={() => setFiltro('linea')}>
+              <Pestana activa={filtro === 'linea'} onClick={() => elegirFiltro('linea')}>
                 {t('spaceeyes.lista.filtro.linea', { n: enLinea })}
               </Pestana>
-              <Pestana activa={filtro === 'atencion'} onClick={() => setFiltro('atencion')}>
+              <Pestana activa={filtro === 'sin-linea'} onClick={() => elegirFiltro('sin-linea')}>
+                {t('spaceeyes.lista.filtro.sin-linea', { n: formatNumero(caidos, 0, idioma) })}
+              </Pestana>
+              <Pestana activa={filtro === 'atencion'} onClick={() => elegirFiltro('atencion')}>
                 {t('spaceeyes.lista.filtro.atencion', { n: formatNumero(conEstado.filter(necesitaAtencion).length, 0, idioma) })}
               </Pestana>
-              <Pestana activa={filtro === 'manual'} onClick={() => setFiltro('manual')}>
+              <Pestana
+                activa={filtro === 'manual'}
+                onClick={() => elegirFiltro('manual')}
+                className="col-span-2 fino:col-span-1"
+              >
                 {t('spaceeyes.lista.filtro.manual', { n: conEstado.filter((e) => e.actualizacion?.sola === false).length })}
               </Pestana>
             </div>
@@ -221,7 +241,7 @@ export function ListaEquipos() {
                 <select
                   id="se-empresa"
                   value={empresa}
-                  onChange={(e) => setEmpresa(e.target.value)}
+                  onChange={(e) => elegirEmpresa(e.target.value)}
                   className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <option value="todas">{t('spaceeyes.lista.empresas')}</option>
@@ -310,10 +330,12 @@ function Indicador({
 function Pestana({
   activa,
   onClick,
+  className,
   children,
 }: {
   activa: boolean
   onClick: () => void
+  className?: string
   children: React.ReactNode
 }) {
   return (
@@ -326,6 +348,7 @@ function Pestana({
         // con dos columnas como mucho parte en dos renglones, no en tres.
         'inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded px-3 py-1.5 text-center transition-colors duration-150 fino:min-h-0 fino:justify-start fino:text-left',
         activa ? 'bg-surface-2 font-medium text-ink' : 'bg-transparent text-muted hover:text-ink',
+        className,
       )}
     >
       {children}

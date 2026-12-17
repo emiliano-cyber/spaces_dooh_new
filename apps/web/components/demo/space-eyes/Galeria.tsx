@@ -146,6 +146,13 @@ export function Galeria() {
   const [aBorrar, setABorrar] = useState<FotoSE | null>(null)
   const [borrando, setBorrando] = useState(false)
 
+  // Borrar LAS ELEGIDAS, no una por una. Pedido del dueño el 17-dic-2026.
+  // `borradoEnCurso` lleva el «3/20» mientras va: son tantas llamadas como
+  // fotos —Space Eye no tiene un borrado por lotes— y sin eso la pantalla
+  // parece colgada justo cuando más vale saber que algo está pasando.
+  const [confirmarVarias, setConfirmarVarias] = useState(false)
+  const [borradoEnCurso, setBorradoEnCurso] = useState<string | null>(null)
+
   const [album, setAlbum] = useState<string | null>(null) // progreso, o null si no se está bajando
 
   // Las fotos elegidas, ENTERAS y no solo sus números.
@@ -282,6 +289,60 @@ export function Galeria() {
       avisar(t('spaceeyes.galeria.no-eliminar', { motivo: mensaje(e, t('spaceeyes.comun.error-desconocido'), idioma) }), 'error')
     }
     setBorrando(false)
+  }
+
+  /**
+   * Borra todas las fotos elegidas.
+   *
+   * Space Eye borra de una en una (`DELETE /api/photos/:id`), así que esto es
+   * un bucle y no una llamada: se va una por una, EN SERIE, para no tirarle a
+   * la instancia cincuenta borrados a la vez.
+   *
+   * Lo que falla se queda elegido y se dice cuántas fueron. Así el segundo
+   * intento es volver a pulsar el mismo botón, y no buscar a mano cuáles no
+   * se habían ido.
+   */
+  const borrarElegidas = async () => {
+    const lote = [...elegidas.values()]
+    if (lote.length === 0) return
+    setBorrando(true)
+    const idas = new Set<number>()
+    for (let i = 0; i < lote.length; i++) {
+      try {
+        await seApi(`photos/${lote[i].id}`, { method: 'DELETE' })
+        idas.add(lote[i].id)
+      } catch {
+        /* se cuenta abajo: una que no se pudo borrar no detiene a las demás */
+      }
+      setBorradoEnCurso(`${i + 1}/${lote.length}`)
+    }
+    const fallidas = lote.length - idas.size
+    if (idas.size > 0) {
+      setFotos((fs) => (fs ?? []).filter((f) => !idas.has(f.id)))
+      setTotal((n) => Math.max(0, n - idas.size))
+      setElegidas((m) => {
+        const n = new Map(m)
+        for (const id of idas) n.delete(id)
+        return n
+      })
+      if (abierta && idas.has(abierta.id)) setAbierta(null)
+    }
+    setConfirmarVarias(false)
+    setBorrando(false)
+    setBorradoEnCurso(null)
+    if (idas.size === 0) {
+      avisar(t('spaceeyes.galeria.no-eliminar.ninguna'), 'error')
+    } else if (fallidas > 0) {
+      avisar(t('spaceeyes.galeria.eliminadas.parcial', { n: idas.size, fallidas }), 'info')
+    } else {
+      avisar(
+        t(idas.size === 1 ? 'spaceeyes.galeria.eliminadas.uno' : 'spaceeyes.galeria.eliminadas.otros', { n: idas.size }),
+        'exito',
+      )
+    }
+    // La página quedó con huecos y el total cambió: se vuelve a pedir para que
+    // se rellene con las que siguen, en vez de dejar media rejilla vacía.
+    if (idas.size > 0) void cargar()
   }
 
   /**
@@ -555,9 +616,22 @@ export function Galeria() {
                   <X className="h-3.5 w-3.5" />
                   {t('spaceeyes.galeria.quitar-eleccion')}
                 </Button>
-                <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void descargarElegidas()} disabled={!!album}>
+                <Button variant="secondary" size="sm" className="ml-auto" onClick={() => void descargarElegidas()} disabled={!!album || borrando}>
                   {album ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
                   {album ? t('spaceeyes.galeria.descargando', { progreso: album }) : t('spaceeyes.galeria.bajar-elegidas')}
+                </Button>
+                {/* Último y en rojo, a propósito: descargar es lo de todos los
+                    días y borrar no se deshace. */}
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() => setConfirmarVarias(true)}
+                  disabled={!!album || borrando}
+                >
+                  {borrando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  {borradoEnCurso
+                    ? t('spaceeyes.galeria.eliminando', { progreso: borradoEnCurso })
+                    : t('spaceeyes.galeria.borrar-elegidas')}
                 </Button>
               </>
             )}
@@ -634,6 +708,25 @@ export function Galeria() {
           {aBorrar?.device_name
             ? t('spaceeyes.galeria.eliminar.pregunta.de', { nombre: aBorrar.device_name })
             : t('spaceeyes.galeria.eliminar.pregunta')}
+        </p>
+        <p className="mt-1">{t('spaceeyes.galeria.eliminar.texto')}</p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={confirmarVarias}
+        onOpenChange={(v) => { if (!v && !borrando) setConfirmarVarias(false) }}
+        title={t('spaceeyes.galeria.eliminar.varias')}
+        confirmLabel={t('spaceeyes.comun.eliminar')}
+        busy={borrando}
+        onConfirm={() => void borrarElegidas()}
+      >
+        <p className="text-ink">
+          {t(
+            elegidas.size === 1
+              ? 'spaceeyes.galeria.eliminar.pregunta.varias.uno'
+              : 'spaceeyes.galeria.eliminar.pregunta.varias.otros',
+            { n: elegidas.size },
+          )}
         </p>
         <p className="mt-1">{t('spaceeyes.galeria.eliminar.texto')}</p>
       </ConfirmDialog>
