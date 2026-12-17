@@ -119,6 +119,34 @@ export function tarifaDeVallas(e: {
 }
 
 /**
+ * VALLAS-DIGITALES (dueño, 17/12) · en una pantalla DIGITAL elegir vallas se
+ * cobra por spots, como la pantalla: la tarifa del sitio —la de su unidad, su
+ * franja o su calculadora, la misma que «Sitio entero»— repartida entre sus
+ * vallas VENDIBLES. 2 de 4 = la mitad; todas = el sitio entero, ni un centavo
+ * más. El dueño eligió «proporcional» a propósito: «tarifa completa por valla»
+ * habría hecho que el sitio entero costara de pronto tarifa × vallas.
+ *
+ * Solo cuentan las vallas vendibles del sitio y cada una una vez: un silencio,
+ * una de baja, otra de otro sitio o una repetida no suben el precio. La valida
+ * antes `tarifaDeVallas` (ajena, silencio, grupo incompleto); esto solo cuenta.
+ *
+ * La usan el servidor (`propuestas-controller.ts`) y la pantalla de propuestas
+ * con el MISMO redondeo al centavo: si contaran distinto, el precio de la
+ * pantalla le saldría al servidor como «tarifa cambiada» y pediría un gerente.
+ */
+export function tarifaProporcionalDeVallas(e: {
+  tarifaSitio: number
+  sitioId: string
+  vallas: Valla[]
+  elegidas: readonly string[]
+}): { tarifa: number; elegidas: number; total: number } {
+  const vendibles = new Set(vallasVendibles(e.vallas, e.sitioId).map((v) => v.id))
+  const elegidas = new Set(e.elegidas.filter((id) => vendibles.has(id))).size
+  const total = vendibles.size
+  return { tarifa: total ? redondea((e.tarifaSitio * elegidas) / total) : 0, elegidas, total }
+}
+
+/**
  * Lo que se le ofrece a quien vende, en el orden de la pared: cada grupo
  * `una_imagen` como UNA opción (con su precio único) y cada valla suelta o de
  * grupo `separadas` como la suya. Elegir una opción de grupo elige todas sus

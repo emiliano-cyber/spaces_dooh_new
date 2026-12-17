@@ -1115,6 +1115,37 @@ Pruebas: los casos «la pantalla de DOOHmain de cada valla» de
 `vallas-digitales.e2e.test.ts` (rojo demostrado: 5 de 5 sin el cambio) y los de
 valla de `lib/server/doohmain.pantalla.test.ts`.
 
+### El precio por spots, también eligiendo vallas (ROJO R4, aprobado)
+
+El dueño eligió **proporcional**: en una pantalla digital, una línea que elige
+vallas se cotiza como la pantalla —su unidad, su franja, su calculadora— y la
+tarifa se reparte entre sus vallas **vendibles** (`tarifaProporcionalDeVallas` en
+`lib/vallas/venta.ts`): 2 de 4 = la mitad; todas = el sitio entero, ni un centavo
+más. Un silencio, una de baja, una de otro sitio o una repetida no cuentan. Redondeo
+al centavo, igual en la pantalla y en el servidor (si no, el precio de la pantalla
+saldría como «tarifa cambiada» y pediría un gerente).
+
+- **Servidor** (`prepararLineas` en `propuestas-controller.ts`): lee qué pantallas
+  de las líneas de vallas son digitales (`datosDelLoop`, `tipo_medio`); para ésas,
+  `tarifaDeVallas` solo valida (ajena, silencio, grupo a medias), la línea conserva
+  su unidad y la tarifa esperada es la del sitio × fracción. Una pantalla de otra
+  organización no aparece y se trata como impresa.
+- **Pantalla** (`propuestas/page.tsx`): en una digital, «Elegir vallas» deja la
+  unidad y la franja, no enseña la tarifa propia de cada valla y lo dice
+  (`propuestas.alta.vallas.cuales-spots`).
+- **Impresas: sin cambios.** Siguen por mes o catorcena, sin franja, con la tarifa
+  propia de cada valla.
+
+Pruebas: «el precio de una valla digital es proporcional» en
+`vallas-digitales.e2e.test.ts` (rojo demostrado: 4 de 4 sin el cambio; el caso de
+la impresa pasa en los dos) y `tarifaProporcionalDeVallas` en `venta.test.ts`
+(rojo demostrado: la función no existía).
+
+> [!note] Dos pruebas viejas usaban la semilla DIGITAL para probar reglas de impresas
+> `vallas-venta-propuesta.e2e` y `vallas-catorcenas.e2e` sembraban la pantalla digital
+> de `sembrarTenant` y comprobaban la tarifa propia por valla. Con el precio por spots
+> fallaron 9; ahora convierten su sitio en `VALLA` al sembrar, que es lo que prueban.
+
 ## Preguntas abiertas al dueño
 
 Resueltas el 19/11: ~~¿bloquea o avisa?~~ (avisa) · ~~¿alcance?~~ (el sitio) ·

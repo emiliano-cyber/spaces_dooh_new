@@ -205,3 +205,75 @@ describe('la pantalla de DOOHmain de cada valla', () => {
     expect(d2).toMatchObject({ screen: null, destino: 'sin_pantalla' })
   })
 })
+
+// ─── El precio por spots, también eligiendo vallas (dueño, 17/12) ───────────
+//  En una pantalla digital, una línea de vallas se cotiza como la pantalla
+//  —su unidad, su franja, su calculadora— y la tarifa se reparte entre las
+//  vallas vendibles («proporcional»): aquí 45 000 al mes entre D-1 y D-2. Lo
+//  que se mira es la tarifa CALCULADA que guarda el servidor y que la línea no
+//  quede como «tarifa cambiada» (`precio_ajustado_por`).
+describe('el precio de una valla digital es proporcional a la tarifa del sitio', () => {
+  beforeEach(async () => {
+    await poolTest().query('delete from sitio_tarifas where tenant_id = $1', [org.id])
+    await poolTest().query('delete from franjas_horarias where tenant_id = $1', [org.id])
+  })
+
+  const linea = async (item: Record<string, unknown>) => {
+    const p = await dueno.pedir('/api/propuestas/', {
+      cuerpo: { nombre: 'Precio', clienteId: org.clienteId, marca: 'Precio', ...ENERO, items: [{ sitioId: org.sitioId, ...item }] },
+    })
+    return p
+  }
+  const guardada = async (propuestaId: string) =>
+    (
+      await poolTest().query(
+        'select unidad, franja_id, tarifa_unitaria::float t, tarifa_calculada::float c, precio_ajustado_por from propuesta_items where propuesta_id = $1',
+        [propuestaId],
+      )
+    ).rows[0]
+
+  it('una de dos vallas, al mes: la mitad de la tarifa del sitio, sin contar como ajuste', async () => {
+    const p = await linea({ unidad: 'mensual', tarifaUnitaria: 22_500, vallaIds: [V['D-1']] })
+    expect(p.status, JSON.stringify(p.datos)).toBe(201)
+    expect(await guardada(p.datos.id)).toMatchObject({ t: 22_500, c: 22_500, precio_ajustado_por: null })
+  })
+
+  it('las dos vallas: lo mismo que el sitio entero', async () => {
+    const p = await linea({ unidad: 'mensual', tarifaUnitaria: 45_000, vallaIds: [V['D-1'], V['D-2']] })
+    expect(p.status, JSON.stringify(p.datos)).toBe(201)
+    expect(await guardada(p.datos.id)).toMatchObject({ c: 45_000, precio_ajustado_por: null })
+  })
+
+  it('con franja: la tarifa de la franja del sitio, repartida', async () => {
+    const f = await poolTest().query(
+      `insert into franjas_horarias (tenant_id, nombre, hora_inicio, hora_fin, orden) values ($1, 'Mañana', '06:00', '12:00', 1) returning id`,
+      [org.id],
+    )
+    await poolTest().query(
+      `insert into sitio_tarifas (sitio_id, unidad, franja_id, temporada_id, tarifa_publicada, tenant_id) values ($1, 'mensual', $2, null, 60000, $3)`,
+      [org.sitioId, f.rows[0].id, org.id],
+    )
+    const p = await linea({ unidad: 'mensual', franjaId: f.rows[0].id, tarifaUnitaria: 30_000, vallaIds: [V['D-1']] })
+    expect(p.status, JSON.stringify(p.datos)).toBe(201)
+    expect(await guardada(p.datos.id)).toMatchObject({ franja_id: f.rows[0].id, c: 30_000, precio_ajustado_por: null })
+  })
+
+  it('NEGATIVO · la tarifa COMPLETA del sitio en una sola valla cuenta como precio cambiado', async () => {
+    const p = await linea({ unidad: 'mensual', tarifaUnitaria: 45_000, vallaIds: [V['D-1']] })
+    expect(p.status, JSON.stringify(p.datos)).toBe(201)
+    const g = await guardada(p.datos.id)
+    expect(g.c).toBe(22_500)
+    expect(g.precio_ajustado_por).not.toBeNull()
+  })
+
+  it('NEGATIVO · en una impresa, una línea de vallas sigue sin franja y por mes o catorcena', async () => {
+    await poolTest().query(`update sitios set tipo_medio = 'ESPECTACULAR', exhibicion = 'fijo', total_spots = null where id = $1`, [org.sitioId])
+    const f = await poolTest().query(
+      `insert into franjas_horarias (tenant_id, nombre, hora_inicio, hora_fin, orden) values ($1, 'Tarde', '12:00', '18:00', 1) returning id`,
+      [org.id],
+    )
+    const r = await linea({ unidad: 'mensual', franjaId: f.rows[0].id, tarifaUnitaria: 10_000, vallaIds: [V['D-1']] })
+    expect(r.status).toBe(400)
+    expect(r.datos.error).toMatch(/franja/)
+  })
+})
