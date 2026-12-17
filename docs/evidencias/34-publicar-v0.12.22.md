@@ -38,7 +38,7 @@ Si no, no pasa nada: la v0.12.22 la incluye. Apúntalo para el §6.
 
 ## 2 · Subir a `main` (PowerShell, en esta máquina)
 
-`main` está protegida, así que va por la rama `integra/v0-12-22`. Esa rama es igual a `main` local y va 35 commits por delante de `origin/main`, sin conflictos posibles.
+`main` está protegida, así que va por la rama `integra/v0-12-22`. Esa rama es igual a `main` local y va por delante de `origin/main`, sin conflictos posibles.
 
 ```
 cd C:\Users\siste\OneDrive\Desktop\spaces\spaces\spaces_dooh_new\.claude\worktrees\network-vallas
