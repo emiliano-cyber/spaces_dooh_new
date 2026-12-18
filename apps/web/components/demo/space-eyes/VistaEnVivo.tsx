@@ -190,6 +190,12 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
   // reencuadrar) no deben tumbar al recién abierto.
   const turnoRef = useRef(0)
   const iniciandoRef = useRef(false)
+  // Mover la luz MIENTRAS la vista se reabre no se puede perder: se anota y se
+  // reabre otra vez al terminar. Antes se tiraba y la imagen se quedaba con la
+  // luz de antes (la vista previa encima), como si el sol se hubiera trabado.
+  const reabriendoRef = useRef(false)
+  const luzPendienteRef = useRef(false)
+  const luzEnStreamRef = useRef({ ev: 0, punto: '' })
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const debounceRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
 
@@ -381,6 +387,7 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
       const propio = pedido && !cliente.compartida ? pedido : null
       const g = guardadoRef.current
       const pedidos = (propio?.ajustes ?? {}) as Ajustes
+      luzEnStreamRef.current = { ev: propio ? num(pedidos.ev, 0) : g.ev, punto: propio ? puntoDe(pedidos) : g.punto }
       setEnStream({
         zoom: propio ? num(propio.zoom, g.zoom) : g.zoom,
         ev: propio ? num(pedidos.ev, 0) : g.ev,
@@ -489,7 +496,11 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
     debounceRef.current.luz = setTimeout(() => void verConLuz(), RETARDO_LUZ_MS)
   }
   const verConLuz = async () => {
-    if (!clienteRef.current || iniciandoRef.current) return
+    if (reabriendoRef.current || iniciandoRef.current) {
+      luzPendienteRef.current = true
+      return
+    }
+    if (!clienteRef.current) return
     await reabrirVisor(false)
     if (clienteRef.current?.compartida) {
       toast.info(t('spaceeyes.vivo.ver-asi.compartida', { quien: clienteRef.current.compartidaCon ?? t('spaceeyes.vivo.otra-persona.may') }))
@@ -515,7 +526,11 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
   const aplicarEncuadre = async () => {
     if (reencuadrando) return
     clearTimeout(debounceRef.current.luz)
-    const reabrir = vivo && (cambioLente || (esRelay && cambioRecorte))
+    // La luz que se ve tiene que ser la que se fija: si se guardó antes de que
+    // la vista alcanzara a reabrirse, se reabre ahora.
+    const luzSinAplicar =
+      esPi && (Math.abs(enStream.ev - num(ajustes.ev, 0)) > 0.001 || enStream.punto !== puntoDe(ajustes))
+    const reabrir = vivo && (cambioLente || (esRelay && cambioRecorte) || luzSinAplicar)
     try {
       await seApi(`devices/${id}/camera`, { method: 'PUT', body: { lens: lente, zoom, ajustes: cuerpoAjustes(ajustes) } })
       const nuevo = { lente, zoom, cx: num(ajustes.centro_x, 0.5), cy: num(ajustes.centro_y, 0.5), ev: num(ajustes.ev, 0), punto: puntoDe(ajustes), mx: ajustes.medicion_x ?? null, my: ajustes.medicion_y ?? null }
@@ -544,6 +559,8 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
    */
   const reabrirVisor = async (forzar: boolean) => {
     setReencuadrando(true)
+    reabriendoRef.current = true
+    luzPendienteRef.current = false
     try {
       turnoRef.current++
       limpiarTimers()
@@ -553,7 +570,19 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
       await new Promise((r) => setTimeout(r, RESPIRO_REABRIR_MS))
       await iniciar({ reabriendo: true })
     } finally {
+      reabriendoRef.current = false
       setReencuadrando(false)
+    }
+    // Lo que se movió mientras tanto: solo si de verdad no es lo que salió.
+    if (luzPendienteRef.current) {
+      luzPendienteRef.current = false
+      const a = vivoRef.current.ajustes
+      const s = luzEnStreamRef.current
+      // (TS cree que sigue en null desde arriba; `iniciar` lo volvió a poner.)
+      const c = clienteRef.current as VisorWhep | null
+      if (c && !c.compartida && (Math.abs(num(a.ev, 0) - s.ev) > 0.001 || puntoDe(a) !== s.punto)) {
+        await reabrirVisor(false)
+      }
     }
   }
 
