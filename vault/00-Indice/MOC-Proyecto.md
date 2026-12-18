@@ -173,7 +173,8 @@ cobranza.
   cuando el `=` de la consulta va percent-encoded
 - [[auditoria-cuatro-rojo-20260820]] — auditoría de los cuatro ROJO del 20/08
 - [[_plantilla-diaria]] — plantilla del diario
-- [[07-Agentes/diario/2026-12-17]] — **última entrada**: vallas en pantallas digitales — se comparten por spots, cada valla con su pantalla de DOOHmain, precio proporcional, plano por spots; probado en Chrome. Rama `feat/vallas-digitales` sin empujar
+- [[07-Agentes/diario/2026-12-18]] — **última entrada**: v0.12.22 fusionada (PR #128) y la etiqueta corregida; ejemplos EJV- de vallas digitales e imágenes partidas para la DEMO, probados en local y Chrome
+- [[07-Agentes/diario/2026-12-17]] — vallas en pantallas digitales — se comparten por spots, cada valla con su pantalla de DOOHmain, precio proporcional, plano por spots; probado en Chrome. Rama `feat/vallas-digitales` sin empujar
 - [[07-Agentes/diario/2026-12-11]] — OutdoorStore (209.38.128.7, `os.space-os.io`), el primer outdoor, con acceso con Google usando el mismo cliente OAuth que g500
 - [[07-Agentes/diario/2026-11-30]] — avisos de Space Eye que no llegan por correo (se configuran en su propio panel, no en SPACE OS) y las vallas en la API de Network, diseñadas sin código ([[02-Backend/network-api]])
 - [[07-Agentes/diario/2026-11-26]] — el dominio del correo será el del correo que dejó el dueño, aplazado; planos de las vallas recorridos en local (3421) para acordar la vista, con la duda de la escala; estudio de formatos impresos y digitales ([[02-Backend/formatos-impreso-y-digital]])
