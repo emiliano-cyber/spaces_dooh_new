@@ -1,7 +1,7 @@
 ---
 tipo: backend
 estado: en-curso
-actualizado: 2026-12-08
+actualizado: 2026-12-17
 tags: [backend, vallas, corte, inventario, reglas, competencia, rojo, en-proceso, demo, plano, esquinas, liga-publica]
 archivos:
   - apps/web/lib/entorno.ts
@@ -231,6 +231,14 @@ Decisión de forma en el [ADR 0052](../../docs/adr/0052-vallas-modulo-con-reglas
 > antes un vendedor que abría `/vallas` era devuelto a su inicio. La pantalla ya escondía
 > las altas con `usePuede('inventario','crear')`. Lo vigila `vallas.e2e.test.ts` (bloque
 > «Vallas en Comercial», con la matriz de la migración y sin filas a mano).
+
+> [!success] 2026-12-10 · «En proceso» RETIRADO: Vallas ya está completo
+> Pedido del dueño: quitar todo lo que diga «en proceso» si ya está terminado. Vallas vende
+> por valla, parte la imagen en Imprenta, sale en Network y va encendido por omisión desde
+> el 08/12, así que se quitó la insignia de la entrada del menú (`nav.ts`) y la pastilla y la
+> franja de aviso de la cabecera (`Vallas.tsx`). El mecanismo `NavItem.insignia` y la clave
+> `nav.insignia.en-proceso` se quedan, sin nadie que los use. `components/vallas/en-proceso.test.ts`
+> ahora fija lo contrario: que la marca no vuelva, en los cuatro idiomas. Lo de abajo es historia.
 
 > [!important] 2026-11-19 · «En proceso» en todas las instancias, y datos de ejemplo en la demo
 > Pedido del dueño: el módulo sale **tal como está** a todas las versiones, diciendo que
@@ -1055,6 +1063,111 @@ Lo que NO las recibe: las organizaciones que siembran a mano los scripts de demo
   Dueño**, y la migración sembrando a todas las organizaciones sin duplicar al
   repetirse y respetando una categoría propia con el mismo nombre.
 - `lib/test/alta-organizacion.e2e.test.ts`: una organización nueva nace con las 12.
+
+## Vallas digitales (17/12) — VALLAS-DIGITALES
+
+> [!important] Decisiones del dueño (Emiliano, 17/12), las cuatro recomendadas
+> 1. Cada valla digital es **su propia pantalla de DOOHmain** (su loop y su imagen).
+> 2. Se cobra **por spots**, con la cadena digital (rejilla/franja, calculadora), también al elegir vallas.
+> 3. **Se comparte** hasta llenar los spots y el cupo de clientes, como una pantalla (ADR 0008).
+> 4. La competencia de marcas **avisa igual** que en las impresas.
+
+Una «valla digital» es una valla cuyo sitio es `PANTALLA_DIGITAL`. Hasta el 17/12 todo
+el módulo usaba la regla de las impresas, y la **segunda campaña en la misma pantalla
+digital con vallas daba 409** al generarse: `choqueDeVallas` trataba cada valla como
+exclusiva aunque a la pantalla le sobraran spots.
+
+**La capacidad de una valla es la de su pantalla** (`capacidadDe`,
+`lib/server/network-disponibilidad.ts`): 1 en una impresa, `total_spots` en una
+digital, y sin tope en una digital sin `total_spots`. La usan los tres sitios que
+deciden si una valla está libre, para que no puedan contar distinto:
+
+| Dónde | Qué hace |
+|---|---|
+| `choqueDeVallas` (`lib/server/campanas-repo.ts`) | Al generar la campaña, choca solo si la valla ya tiene `capacidad` campañas distintas en esas fechas. Mensaje propio para la digital: «ya no tiene spots en esas fechas (n/total campañas)» |
+| `libresConVallas` (`lib/server/network-disponibilidad.ts`) | Network: cada valla con su capacidad; un conjunto (sitio entero, grupo) está libre el día en que CADA valla lo está |
+| `vallasOcupadas` (`lib/vallas/venta.ts`) | La propuesta deja de ofrecer una valla solo cuando está llena |
+
+Pruebas: `lib/test/vallas-digitales.e2e.test.ts` (rojo demostrado sobre `main`: 3 de 4 en
+409) y los casos «DIGITAL» de `venta.test.ts` y `network-disponibilidad.test.ts`.
+
+### Cada valla digital, su pantalla de DOOHmain
+
+`vallas.doohmain_pantalla` (migración `20261217_vallas_pantalla_doohmain.sql`, ROJO R3
+aprobado SOLO para local; aplicada a `spaces_hoy`). Se captura en el cuadro de la
+valla («Pantalla en DOOHmain»), que solo aparece si el sitio es digital; la regla de
+nombre es la de `sitios.doohmain_pantalla` (recortado, 1 a 120, vacío = NULL).
+
+Al publicar (`leerPlan` en `lib/server/doohmain.ts`, la MISMA consulta que la vista
+previa):
+
+- **Ninguna valla de la reserva tiene pantalla propia** → se publica por el sitio,
+  como siempre (ficha → mapa → pantalla por omisión).
+- **Alguna la tiene** → una fila por valla, con su imagen (`reserva_vallas.
+  creatividad_id`) o, si no tiene, lo asignado a la reserva. La etiqueta es
+  «CLAVE · número de valla».
+- **Una valla sin pantalla propia en una reserva que sí las usa** sale «sin
+  pantalla» (`valla sin pantalla DOOHmain propia`) y **no** cae a la del sitio: caer
+  mandaría la imagen de una valla a la pantalla de todas.
+- Los huecos (sin creativo aprobado) se cuentan por valla.
+
+Pruebas: los casos «la pantalla de DOOHmain de cada valla» de
+`vallas-digitales.e2e.test.ts` (rojo demostrado: 5 de 5 sin el cambio) y los de
+valla de `lib/server/doohmain.pantalla.test.ts`.
+
+### El precio por spots, también eligiendo vallas (ROJO R4, aprobado)
+
+El dueño eligió **proporcional**: en una pantalla digital, una línea que elige
+vallas se cotiza como la pantalla —su unidad, su franja, su calculadora— y la
+tarifa se reparte entre sus vallas **vendibles** (`tarifaProporcionalDeVallas` en
+`lib/vallas/venta.ts`): 2 de 4 = la mitad; todas = el sitio entero, ni un centavo
+más. Un silencio, una de baja, una de otro sitio o una repetida no cuentan. Redondeo
+al centavo, igual en la pantalla y en el servidor (si no, el precio de la pantalla
+saldría como «tarifa cambiada» y pediría un gerente).
+
+- **Servidor** (`prepararLineas` en `propuestas-controller.ts`): lee qué pantallas
+  de las líneas de vallas son digitales (`datosDelLoop`, `tipo_medio`); para ésas,
+  `tarifaDeVallas` solo valida (ajena, silencio, grupo a medias), la línea conserva
+  su unidad y la tarifa esperada es la del sitio × fracción. Una pantalla de otra
+  organización no aparece y se trata como impresa.
+- **Pantalla** (`propuestas/page.tsx`): en una digital, «Elegir vallas» deja la
+  unidad y la franja, no enseña la tarifa propia de cada valla y lo dice
+  (`propuestas.alta.vallas.cuales-spots`).
+- **Impresas: sin cambios.** Siguen por mes o catorcena, sin franja, con la tarifa
+  propia de cada valla.
+
+Pruebas: «el precio de una valla digital es proporcional» en
+`vallas-digitales.e2e.test.ts` (rojo demostrado: 4 de 4 sin el cambio; el caso de
+la impresa pasa en los dos) y `tarifaProporcionalDeVallas` en `venta.test.ts`
+(rojo demostrado: la función no existía).
+
+> [!note] Dos pruebas viejas usaban la semilla DIGITAL para probar reglas de impresas
+> `vallas-venta-propuesta.e2e` y `vallas-catorcenas.e2e` sembraban la pantalla digital
+> de `sembrarTenant` y comprobaban la tarifa propia por valla. Con el precio por spots
+> fallaron 9; ahora convierten su sitio en `VALLA` al sembrar, que es lo que prueban.
+> Lo mismo `vallas-corte.e2e` (paso 4): prueba cómo se imprime una pared.
+
+### El plano y la Imprenta de una pantalla digital
+
+- **Plano** (`armarPlano` en `lib/vallas/plano.ts`): el sitio trae `capacidad`
+  (sus `total_spots` si es digital; `PlanoVallas.tsx` la pasa con `tipo_medio`).
+  Cada cuadro lleva `spots: {usados, total}` y solo sale «ocupada» cuando se llena;
+  el texto dice «2 de 12 spots · marcas». Sin capacidad, la regla de las impresas.
+  La liga del cliente no cambia (no trae ocupación).
+- **Imprenta** (`piezasPorCampanaYSitio(…, {soloImpresas: true})`, que pide
+  `impresion-repo.ts`): las vallas de una pantalla digital no son piezas que se
+  imprimen, aunque la campaña sea HÍBRIDA y tenga orden. El pendiente de creativo
+  (`pendientes-creativo-repo.ts`) sí las sigue contando: cada valla digital
+  necesita su imagen.
+- **El cuadro de la valla** (`Vallas.tsx`): en una pantalla digital ofrece «Pantalla en
+  DOOHmain» y **no** la tarifa propia de la valla (mensual o por catorcena), que ahí
+  no se usa. Hallado en el recorrido en Chrome del 17/12.
+- **Cuadros automáticos** (`cuadros-de-sitio.ts`): siguen solo para sitios VALLA, a
+  propósito: las vallas de una pantalla digital se dan de alta a mano.
+
+Pruebas: «plano de una pantalla DIGITAL» en `plano.test.ts` (rojo: 2 de 3; el de
+impresa pasa) y «Imprenta y las vallas de una pantalla digital» en
+`vallas-digitales.e2e.test.ts` (rojo: el NEGATIVO fallaba con la pieza D-1).
 
 ## Preguntas abiertas al dueño
 

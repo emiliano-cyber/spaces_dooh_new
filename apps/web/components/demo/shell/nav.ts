@@ -84,7 +84,7 @@ export type GrupoNav = 'inicio' | 'patrimonio' | 'ojos' | 'vender' | 'entregar' 
 
 /**
  * Etiqueta pequeña junto al rótulo de una entrada (19/11). Genérica a propósito:
- * hoy solo existe «en proceso» (Vallas, pedido del dueño), y una próxima
+ * existe «en proceso» (la llevó Vallas del 19/11 al 10/12; hoy nadie), y una próxima
  * («nuevo», «beta») es un valor más aquí y su texto `nav.insignia.<valor>` en el
  * diccionario, sin tocar `Sidebar.tsx`.
  */
@@ -253,7 +253,7 @@ export const NAV: NavItem[] = [
   // categorías de competencia siguen siendo solo del Dueño
   // (`puedeEditarCompetencia`). Los permisos del servidor siguen siendo los de
   // `inventario`: moverla de grupo no los cambia.
-  { key: 'vallas', label: 'Vallas', href: '/vallas', icon: Columns3, roles: [...MANDO, ...VENTA], grupo: 'vender', insignia: 'en-proceso' },
+  { key: 'vallas', label: 'Vallas', href: '/vallas', icon: Columns3, roles: [...MANDO, ...VENTA], grupo: 'vender' },
   // ADR 0051: el 17/11 «CRM» tomó el lugar de «Propuestas»; el 18/11 el dueño
   // lo deshizo: «en el CRM no se debe de llamar CRM sino Propuestas». La
   // entrada vuelve a ser la de siempre, y lo del CRM son pestañas dentro de

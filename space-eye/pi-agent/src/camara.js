@@ -11,6 +11,7 @@
 // El modo se puede fijar en config.json ("camara": { "modo": "usb" }); por
 // omision se detecta solo.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
@@ -134,6 +135,76 @@ const MODOS_AWB = ['auto', 'incandescent', 'tungsten', 'fluorescent', 'indoor', 
 // A que parte del cuadro le hace caso el automatico de exposicion.
 const MODOS_MEDICION = ['centre', 'spot', 'average', 'matrix'];
 
+// La camara reparte el cuadro en 15x15 zonas y cada una pesa de 0 a 15 al medir
+// la luz (libcamera, `metering_modes` del perfil del sensor, Pi 5).
+const ZONAS = 15;
+const PESO_MAX = 15;
+
+/**
+ * El punto del cuadro donde medir la luz, o null si no hay ninguno.
+ *
+ * Es el toque en la pantalla del celular: 0..1 sobre el cuadro COMPLETO del
+ * sensor, no sobre el recorte del zoom, porque la camara mide antes de recortar.
+ */
+function puntoDeMedicion(ajustes) {
+  const { medicion_x: x, medicion_y: y } = ajustes || {};
+  // `null` es «sin punto»: Number(null) es 0 y mediria la esquina.
+  if (x === null || y === null || x === undefined || y === undefined) return null;
+  const px = Number(x), py = Number(y);
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return null;
+  const limita = (v) => Math.round(Math.min(1, Math.max(0, v)) * 50) / 50;
+  return { x: limita(px), y: limita(py) };
+}
+
+/** Cuanto pesa cada zona al medir en ese punto: una mancha alrededor, cero lejos. */
+function pesosDeMedicion({ x, y }) {
+  const cx = Math.min(ZONAS - 1, Math.max(0, x * ZONAS - 0.5));
+  const cy = Math.min(ZONAS - 1, Math.max(0, y * ZONAS - 0.5));
+  const pesos = [];
+  for (let fila = 0; fila < ZONAS; fila++) {
+    for (let col = 0; col < ZONAS; col++) {
+      // Las zonas son apaisadas (16:9): mas filas que columnas para que quede redonda.
+      const d = ((col - cx) / 1.2) ** 2 + ((fila - cy) / 2.1) ** 2;
+      pesos.push(Math.round(PESO_MAX * Math.exp(-d / 2)));
+    }
+  }
+  return pesos;
+}
+
+/**
+ * El perfil del sensor con un modo de medicion `custom` en ese punto, o null si
+ * no se le puede poner (otra Pi, con otra reja). rpicam solo sabe medir al
+ * centro o en todo el cuadro; un punto cualquiera se le da por aqui.
+ */
+function perfilConPunto(perfil, punto) {
+  const agc = (perfil.algorithms || []).map((a) => a['rpi.agc']).find(Boolean);
+  if (!agc) return null;
+  const canales = Array.isArray(agc.channels) ? agc.channels : [agc];
+  const pesos = pesosDeMedicion(punto);
+  for (const c of canales) {
+    const modos = c.metering_modes;
+    const alguno = modos && Object.values(modos)[0];
+    if (!alguno || !Array.isArray(alguno.weights) || alguno.weights.length !== pesos.length) return null;
+    modos.custom = { weights: pesos };
+  }
+  return perfil;
+}
+
+/**
+ * Lo que la vigilancia toma de los ajustes del sitio: solo la LUZ.
+ *
+ * Iba sin ninguno, asi que las fotos de creativos y las pruebas de campana
+ * salian con otra luz que la foto pedida. El recorte y el volteo no entran: las
+ * esquinas de la pantalla estan marcadas sobre el cuadro tal como sale.
+ */
+function ajustesDeLuz(ajustes) {
+  const luz = {};
+  for (const k of ['ev', 'medicion', 'medicion_x', 'medicion_y', 'obturador', 'ganancia']) {
+    if (ajustes && ajustes[k] !== undefined && ajustes[k] !== null) luz[k] = ajustes[k];
+  }
+  return luz;
+}
+
 /**
  * Modo del sensor para la VISTA EN VIVO, para que vea el cuadro completo como
  * la foto.
@@ -209,7 +280,9 @@ function argumentosDeAjuste(opciones = {}) {
   //             al fijarlo se pierde el automatico: hay que fijar tambien la
   //             ganancia o la foto sale a oscuras o quemada segun la hora.
   //   ganancia  ganancia analogica fija (1 = la minima, la mas limpia).
-  if (MODOS_MEDICION.includes(String(a.medicion))) {
+  if (opciones.medirEnPunto) {
+    args.push('--metering', 'custom');
+  } else if (MODOS_MEDICION.includes(String(a.medicion))) {
     args.push('--metering', String(a.medicion));
   }
   const obturador = Math.round(entre(a.obturador, 0, 200000, 0));
@@ -243,6 +316,8 @@ class Camara {
     this.ancho = cfg.ancho || ANCHO;
     this.alto = cfg.alto || ALTO;
     this._modo = null;   // resuelto en detectar()
+    this._dirPerfiles = '/usr/share/libcamera/ipa/rpi';
+    this._dirTemporal = os.tmpdir();
     this._detalle = '';
   }
 
@@ -317,9 +392,9 @@ class Camara {
     await this.detectar();
     if (this._modo !== 'libcamera') return [];
     const args = [];
-    const perfil = this._rutaPerfil((opciones.ajustes || {}).perfil);
+    const { perfil, medirEnPunto } = this._perfilDeCaptura(opciones.ajustes || {});
     if (perfil) args.push('--tuning-file', perfil);
-    args.push(...argumentosDeAjuste(opciones));
+    args.push(...argumentosDeAjuste({ ...opciones, medirEnPunto }));
     args.push(...this._argumentosDeEnfoque(opciones.ajustes || {}, { video: true }));
     args.push(...argumentosDeModoVideo(this._sensor));
     return args;
@@ -337,7 +412,7 @@ class Camara {
       return this._perfilResuelto.ruta;
     }
 
-    const base = '/usr/share/libcamera/ipa/rpi';
+    const base = this._dirPerfiles;
     const sensor = (this._sensor || 'imx708').replace(/_noir$/, '');
     const nombre = perfil === 'noir' ? `${sensor}_noir.json` : `${sensor}.json`;
 
@@ -348,6 +423,40 @@ class Camara {
     }
     this._perfilResuelto = { clave: perfil, ruta };
     return ruta;
+  }
+
+  /**
+   * El perfil con que se abre la camara y si mide la luz en un punto del sitio.
+   * Si el punto no se puede poner, se sigue con la medicion de siempre: una foto
+   * con otra luz es mejor que ninguna.
+   */
+  _perfilDeCaptura(ajustes) {
+    const elegido = this._rutaPerfil(ajustes.perfil);
+    const punto = puntoDeMedicion(ajustes);
+    if (!punto) return { perfil: elegido, medirEnPunto: false };
+    try {
+      // Sin perfil elegido se parte del que libcamera usaria sola: el del sensor.
+      const base = elegido || ['pisp', 'vc4']
+        .map((c) => `${this._dirPerfiles}/${c}/${this._sensor || 'imx708'}.json`)
+        .find((r) => fs.existsSync(r));
+      if (!base) throw new Error(`no encuentro el perfil del sensor ${this._sensor || '(desconocido)'}`);
+      const nombre = `space-eye-luz-${path.basename(base, '.json')}-${punto.x}-${punto.y}.json`;
+      const destino = path.join(this._dirTemporal, nombre);
+      // Se arma una vez por arranque: una actualizacion del sistema puede traer
+      // otro perfil, y el de /tmp seria el viejo.
+      this._perfilesHechos = this._perfilesHechos || new Set();
+      if (!this._perfilesHechos.has(destino) || !fs.existsSync(destino)) {
+        const perfil = perfilConPunto(JSON.parse(fs.readFileSync(base, 'utf8')), punto);
+        if (!perfil) throw new Error('este modelo de Raspberry no deja medir en un punto');
+        fs.writeFileSync(`${destino}.parte`, JSON.stringify(perfil));
+        fs.renameSync(`${destino}.parte`, destino);
+        this._perfilesHechos.add(destino);
+      }
+      return { perfil: destino, medirEnPunto: true };
+    } catch (e) {
+      this._aviso = `no pude medir la luz en el punto marcado, va con la medicion normal (${e.message})`;
+      return { perfil: elegido, medirEnPunto: false };
+    }
   }
 
   esPrueba() {
@@ -534,13 +643,13 @@ class Camara {
       // colores naturales. (Comprobado a mediodia, comparando ocho variantes.)
       //
       // El perfil estandar SOLO, sin ganancias, tiñe todo de rosa: van juntos.
-      const perfil = this._rutaPerfil(ajustes.perfil);
+      const { perfil, medirEnPunto } = this._perfilDeCaptura(ajustes);
       if (perfil) comunes.push('--tuning-file', perfil);
 
       // Encuadre y color que manda el dashboard en la orden. Hasta ahora la Pi
       // los ignoraba: el zoom que se ajustaba desde el dashboard funcionaba en
       // los telefonos y en la Raspberry no hacia absolutamente nada.
-      comunes.push(...argumentosDeAjuste(opciones));
+      comunes.push(...argumentosDeAjuste({ ...opciones, medirEnPunto }));
 
       // --- Varios cuadros promediados ---------------------------------------
       // Es lo unico que borra las LINEAS del LED. Se intenta primero y, si por
@@ -599,4 +708,6 @@ class Camara {
   }
 }
 
-module.exports = { Camara, argumentosDeAjuste, argumentosDeModoVideo };
+module.exports = {
+  Camara, argumentosDeAjuste, argumentosDeModoVideo, ajustesDeLuz, puntoDeMedicion, pesosDeMedicion, perfilConPunto,
+};

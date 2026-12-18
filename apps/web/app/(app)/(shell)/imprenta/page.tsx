@@ -355,7 +355,7 @@ export default function ImprentaPage() {
                     disabled={porGrupo[g] === 0}
                     aria-pressed={activo}
                     onClick={() => setFiltroGrupo(activo ? null : g)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] transition-colors disabled:opacity-40 ${
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] transition-colors disabled:opacity-40 fino:min-h-0 fino:px-2.5 ${
                       activo ? 'border-ink bg-ink text-surface' : 'border-border bg-surface text-ink hover:bg-surface-2'
                     }`}
                   >
@@ -575,7 +575,7 @@ function FilaOrden({
                 puedeVerCampanas ? (
                   <Link
                     href={`/campanas/${o.campanaId}`}
-                    className="inline-flex items-center gap-1 font-medium text-info hover:underline"
+                    className="inline-flex min-h-[44px] items-center gap-1 font-medium text-info hover:underline fino:min-h-0"
                   >
                     {t('operaciones.imprenta.campana', { nombre: o.nombreCampana })} <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>
@@ -768,7 +768,7 @@ function FechaEspecial({ p, puedeCrear }: { p: Priorizada<OrdenVista>; puedeCrea
               type="button"
               disabled={guardando}
               onClick={() => guardar(null)}
-              className="font-medium text-info hover:underline disabled:opacity-50"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center bg-transparent font-medium text-info hover:underline disabled:opacity-50 fino:min-h-0 fino:min-w-0"
             >
               {t('operaciones.imprenta.fecha-especial.quitar')}
             </button>

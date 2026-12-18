@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { AlertTriangle, ImageIcon, Loader2, Plus, RefreshCw, ScanEye } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { Button } from '@/components/demo/ui/Button'
+import { ConfirmDialog } from '@/components/demo/ui/ConfirmDialog'
 import { ErrorSE, fotoSE, seApi, textoDeError } from '@/lib/data/space-eyes-se'
 import { formatNumero } from '@/lib/formato-numero'
 import { useIdioma } from '@/lib/i18n/contexto'
@@ -133,6 +134,9 @@ export function CampanasEyes() {
   const [archivoNuevo, setArchivoNuevo] = useState<File | null>(null)
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(null)
   const [creativoActual, setCreativoActual] = useState<string | null>(null)
+  // La campaña que se va a borrar (el diálogo está abierto mientras no sea null).
+  const [borrar, setBorrar] = useState<CampanaSE | null>(null)
+  const [borrando, setBorrando] = useState(false)
 
   const inputArchivo = useRef<HTMLInputElement>(null)
   const formRef = useRef<HTMLDivElement>(null)
@@ -171,6 +175,27 @@ export function CampanasEyes() {
       if (vistaPrevia?.startsWith('blob:')) URL.revokeObjectURL(vistaPrevia)
     }
   }, [vistaPrevia])
+
+  // Borrar no se deshace: sus fotos se quedan en la galería (Space Eye solo
+  // les quita la liga) y una automática ya no vuelve a crearse.
+  const confirmarBorrar = async () => {
+    if (!borrar) return
+    setBorrando(true)
+    try {
+      await seApi(`campaigns/${borrar.id}`, { method: 'DELETE' })
+      setCampanas((l) => (l ?? []).filter((c) => c.id !== borrar.id))
+      setAviso({ tono: 'ok', texto: t('spaceeyes.campanas.eliminada', { nombre: borrar.name }) })
+      if (form.id === borrar.id) {
+        setMostrarForm(false)
+        setForm(formVacio())
+      }
+      setBorrar(null)
+    } catch (e) {
+      setAviso({ tono: 'error', texto: mensajeDeError(e, t('spaceeyes.campanas.error.eliminar'), idioma) })
+      setBorrar(null)
+    }
+    setBorrando(false)
+  }
 
   const llevarAlFormulario = () => {
     requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -557,10 +582,25 @@ export function CampanasEyes() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {lista.map((c) => (
-            <TarjetaCampana key={c.id} campana={c} onEditar={() => void editar(c)} />
+            <TarjetaCampana key={c.id} campana={c} onEditar={() => void editar(c)} onEliminar={() => setBorrar(c)} />
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={borrar != null}
+        onOpenChange={(v) => !v && setBorrar(null)}
+        title={borrar ? t('spaceeyes.campanas.eliminar-titulo', { nombre: borrar.name }) : ''}
+        confirmLabel={t('spaceeyes.campanas.eliminar')}
+        variant="danger"
+        busy={borrando}
+        onConfirm={() => void confirmarBorrar()}
+      >
+        <div className="space-y-2 text-[13px]">
+          <p>{t('spaceeyes.campanas.eliminar-texto')}</p>
+          {borrar?.origen === 'auto' && <p>{t('spaceeyes.campanas.eliminar-auto')}</p>}
+        </div>
+      </ConfirmDialog>
     </div>
   )
 }
@@ -576,7 +616,15 @@ function Campo({ etiqueta, htmlFor, children }: { etiqueta: string; htmlFor: str
   )
 }
 
-function TarjetaCampana({ campana: c, onEditar }: { campana: CampanaSE; onEditar: () => void }) {
+function TarjetaCampana({
+  campana: c,
+  onEditar,
+  onEliminar,
+}: {
+  campana: CampanaSE
+  onEditar: () => void
+  onEliminar: () => void
+}) {
   const { t, idioma } = useIdioma()
   const [bitacora, setBitacora] = useState(false)
   const img = fotoSE(c.creative_path)
@@ -660,7 +708,7 @@ function TarjetaCampana({ campana: c, onEditar }: { campana: CampanaSE; onEditar
           <button
             type="button"
             onClick={() => setBitacora((v) => !v)}
-            className="text-[12px] text-accent hover:underline"
+            className="min-h-[44px] bg-transparent text-left text-[12px] text-accent hover:underline fino:min-h-0"
           >
             {t('spaceeyes.auditoria.campana.titulo')}
           </button>
@@ -687,9 +735,15 @@ function TarjetaCampana({ campana: c, onEditar }: { campana: CampanaSE; onEditar
               {t('spaceeyes.campanas.operaciones')}
             </span>
           ) : (
-            <Button variant="tertiary" size="sm" onClick={onEditar}>
-              {t('spaceeyes.comun.editar')}
-            </Button>
+            <div className="flex shrink-0 items-center gap-1">
+              {/* Las de Operaciones no: la siguiente sincronización las devolvería. */}
+              <Button variant="tertiary" size="sm" onClick={onEliminar} className="text-error">
+                {t('spaceeyes.campanas.eliminar')}
+              </Button>
+              <Button variant="tertiary" size="sm" onClick={onEditar}>
+                {t('spaceeyes.comun.editar')}
+              </Button>
+            </div>
           )}
         </div>
       </div>
@@ -717,7 +771,7 @@ function Dato({
     <div className="min-w-0">
       <div className="text-[11px] text-muted">{titulo}</div>
       {enlace ? (
-        <Link href={enlace} title={ayuda} className="demo-num block truncate font-medium text-accent hover:underline">
+        <Link href={enlace} title={ayuda} className="demo-num block truncate py-[13px] font-medium leading-[18px] text-accent hover:underline fino:py-0 fino:leading-normal">
           {texto}
         </Link>
       ) : (

@@ -310,6 +310,11 @@ const ajustesSchema = z.object({
   // 27-ago: el 21.4% de los pixeles de la pantalla tenia un canal pegado en
   // 250. Lo que lo evita es exponer menos, y eso son estos mandos.
   medicion: z.enum(['centre', 'spot', 'average', 'matrix']).optional(),
+  // El punto del cuadro donde la Raspberry mide la luz (pi-agent 0.7.24), como
+  // tocar la pantalla en el celular. Manda sobre `medicion`. Va sobre el cuadro
+  // COMPLETO del sensor, no sobre el recorte del zoom.
+  medicion_x: z.number().min(0).max(1).optional(),
+  medicion_y: z.number().min(0).max(1).optional(),
   // Exposicion fija en microsegundos (0 = automatico). Al fijarla conviene
   // fijar tambien la ganancia, o la foto queda a merced de la hora del dia.
   obturador: z.number().int().min(0).max(200000).optional(),
@@ -1326,6 +1331,41 @@ export async function actualizarCampana(req: Request, res: Response) {
   }
 
   res.json({ ok: true });
+}
+
+/**
+ * Borra una campana. Sus fotos se quedan (son comprobantes): solo pierden la
+ * liga (photos.campaign_id es ON DELETE SET NULL).
+ *
+ * - Las que llegan solas de SPACE OS (origen 'spaceos:...') no se borran aqui:
+ *   la siguiente sincronizacion las devolveria. Se quitan desde Operaciones.
+ * - Las automaticas (origen 'auto') las recrearia la siguiente pasada mientras
+ *   su creativo siga en rotacion: se marca el creativo para que no (039).
+ */
+export async function borrarCampana(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'invalid_input' });
+  const [filas] = await pool.query<any[]>(
+    `SELECT id, name, origen, origen_id, creative_path FROM campaigns WHERE id = ?`, [id]);
+  const c = (filas as any[])[0];
+  if (!c) return res.status(404).json({ error: 'not_found' });
+  if (String(c.origen ?? '').startsWith('spaceos:')) {
+    return res.status(409).json({ error: 'de_operaciones', mensaje: 'Esta campaña llega de Operaciones: se quita desde ahí.' });
+  }
+
+  if (c.origen === 'auto') {
+    const m = /^creativo:(\d+)$/.exec(String(c.origen_id ?? ''));
+    if (m) await pool.query(`UPDATE device_creatives SET sin_campana_auto = 1 WHERE id = ?`, [Number(m[1])]);
+  }
+  await pool.query(`DELETE FROM campaigns WHERE id = ?`, [id]);
+
+  // El arte se borra si ninguna otra campana lo usa.
+  if (c.creative_path) {
+    const [otras] = await pool.query<any[]>(
+      `SELECT COUNT(*) n FROM campaigns WHERE creative_path = ?`, [c.creative_path]);
+    if (!Number((otras as any[])[0]?.n)) await deleteStored(String(c.creative_path)).catch(() => null);
+  }
+  res.json({ ok: true, id, nombre: c.name });
 }
 
 export async function getCampaign(req: Request, res: Response) {

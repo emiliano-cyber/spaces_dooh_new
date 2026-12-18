@@ -5,6 +5,40 @@ La entrada más reciente va arriba.
 
 ---
 
+## 2026-12-17 · Se ve bien en el celular lo nuevo de hoy
+
+- **Botones y casillas de tamaño de dedo** en Propuestas (vallas, lista de sitios, Lista/Mapa), el plano de Vallas, la programación de DOOHmain de la campaña, Imprenta, Network, Operaciones y Space Eyes (ficha del equipo, ajustes de imagen, campañas, En vivo y el aviso de almacenamiento).
+- **Textos que ya no se parten mal:** el nombre del sitio completo, el «$» pegado a su cifra y ningún renglón del plano empieza con «·».
+- **Con ratón todo se ve igual que antes.**
+
+## 2026-12-17 · Space Eyes: fotos derechas, borrar campañas, vivo parejo y luz como en el celular (paquete de Carlos)
+
+- **Fotos de cabeza y campañas repetidas:** el servidor ya no gira de más las fotos que llegan derechas, que hacían ver un mismo anuncio como creativo nuevo.
+- **Borrar campañas:** la tarjeta de campaña tiene «Eliminar». Queda en la bitácora de Actividad, y una campaña automática borrada ya no se vuelve a crear sola.
+- **Vista en vivo de la Raspberry:** va pareja a 25 cuadros por segundo, ya no se queda «conectando» la segunda vez, se pone al día tras un corte de red y vuelve sola después de tomar una foto. El visor aguanta la red mala y se reconecta si la imagen se congela.
+- **La luz de la Raspberry se maneja como en el celular:** se toca la pantalla del espectacular y se mueve el sol.
+- **Para instalarlo** hacen falta las dos partes (SPACE OS y Space Eye), la migración 039 de Space Eye y actualizar las Raspberry al agente 0.7.24.
+
+## 2026-12-17 · Vallas en pantallas digitales: se comparten por spots
+
+- **Lo que fallaba:** en una pantalla digital con vallas, la segunda campaña en las mismas fechas no se podía generar («la valla ya está ocupada»), aunque a la pantalla le sobraran spots.
+- **Ahora:** una valla de una pantalla digital se comparte como la pantalla: caben tantas campañas a la vez como spots tiene. Cuando se llena, el aviso lo dice con la cuenta («ya no tiene spots en esas fechas (2/2 campañas)»).
+- **Las vallas impresas no cambian:** siguen siendo de una campaña a la vez.
+- **Lo mismo en la propuesta y en Network:** una valla digital solo deja de ofrecerse cuando ya está llena.
+- **Cada valla digital puede tener su pantalla de DOOHmain:** en el cuadro de la valla aparece «Pantalla en DOOHmain» cuando el sitio es digital. Si se llena, esa valla recibe su propia imagen al publicar. Si ninguna valla la tiene, todo se publica por el sitio, como antes.
+- **Elegir vallas en una pantalla digital ya se cobra por spots:** se queda la unidad, la franja y la calculadora de la pantalla, y la tarifa se reparte entre sus vallas. Si la pantalla tiene 4 vallas y se eligen 2, se cobra la mitad; las 4 cuestan lo mismo que la pantalla entera. En las vallas impresas no cambia nada.
+- **El plano de una pantalla digital cuenta spots:** cada valla dice «2 de 12 spots» y solo sale ocupada cuando se llena.
+- **Imprenta ya no lista vallas digitales como piezas para imprimir**, aunque la campaña sea mixta.
+- **Hace falta actualizar la base de datos** (una columna nueva). Por ahora solo se aplicó en la base local de pruebas; en la DEMO y en los servidores la aplica una persona al instalar la versión.
+
+## 2026-12-10 · Fuera los avisos de «en proceso» de lo que ya está terminado
+
+- **Vallas:** ya no lleva la etiqueta «En proceso» en el menú ni el aviso de «este módulo todavía se está construyendo» arriba de la pantalla. El módulo está completo.
+- **Idiomas del servidor:** italiano y portugués ya no dicen «traducción en curso». Se midieron las dos traducciones: están completas (todas las pantallas y mensajes).
+- **Lo que se queda a propósito:** «Próximamente» junto a WhatsApp en Avisos, porque el envío por WhatsApp todavía no existe. Los «En proceso» de tickets, órdenes de trabajo e Imprenta son estados de trabajo, no avisos.
+- **Ejemplos para la DEMO:** `docs/datos/20261210_ejemplos_demo.sql` siembra pantallas, vallas, campañas, órdenes de imprenta y activos de almacén de ejemplo (y su vuelta atrás).
+- **Más ejemplos con imágenes, de 2023 a 2028:** `scripts/generar-ejemplos-demo.cjs` dibuja el arte de 30 campañas (10 de espectaculares, 10 de pantallas y 10 de vallas) y una foto de calle de cada sitio, y arma el SQL para la DEMO. Hay campañas terminadas, canceladas, por facturar, una activa hoy por tipo, confirmadas y en cotización; las fijas y las de vallas traen su orden de imprenta.
+
 ## 2026-12-09 · Space Eyes: almacenamiento, campañas automáticas y Raspberry de cabeza (v0.12.21)
 
 - **Lo que trae:** el paquete de Space Eyes que preparó Carlos (rama `paquete/space-eyes-9-dic`), integrado sobre la v0.12.20 con las vallas.

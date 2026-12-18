@@ -92,7 +92,8 @@ type Control = { campo: string; nombre: ClaveTexto; min: number; max: number; pa
 const CONTROLES_PI: Control[] = [
   { campo: 'centro_x', nombre: 'spaceeyes.admin.control.centro-x', min: 0, max: 1, paso: 0.05, pordefecto: 0.5 },
   { campo: 'centro_y', nombre: 'spaceeyes.admin.control.centro-y', min: 0, max: 1, paso: 0.05, pordefecto: 0.5 },
-  { campo: 'brillo', nombre: 'spaceeyes.comun.brillo', min: -1, max: 1, paso: 0.05, pordefecto: 0 },
+  // Sin `brillo`: suma blanco a la foto ya hecha y se ve como un velo encima. La
+  // luz se mueve con la exposición, igual que en el teléfono.
   { campo: 'ev', nombre: 'spaceeyes.comun.exposicion', min: -3, max: 3, paso: 0.05, pordefecto: 0 },
   { campo: 'contraste', nombre: 'spaceeyes.admin.control.contraste', min: 0, max: 2, paso: 0.05, pordefecto: 1 },
   { campo: 'saturacion', nombre: 'spaceeyes.admin.control.saturacion', min: 0, max: 2, paso: 0.05, pordefecto: 1 },
@@ -760,6 +761,7 @@ function AjustesImagen({
 
   function cuerpo(): Ajustes | null {
     const a: Ajustes = { ...aj }
+    delete a.brillo // ya no tiene control: que no se quede uno de antes puesto
     // Sin las dos ganancias no se manda ninguna: el agente las ignora sueltas.
     if (!wbManual || a.awb_rojo == null || a.awb_azul == null) {
       delete a.awb_rojo
@@ -879,7 +881,7 @@ function AjustesImagen({
           value={valor}
           disabled={bloqueado}
           onChange={(e) => poner(campo, Number(e.target.value))}
-          className="w-full accent-[var(--accent)]"
+          className="h-[44px] w-full accent-[var(--accent)] fino:h-auto"
         />
       </label>
     )
@@ -912,7 +914,7 @@ function AjustesImagen({
                     disabled={bloqueado}
                     onClick={() => setGiro(g)}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded px-2.5 py-1 tabular-nums transition-colors duration-150 disabled:pointer-events-none',
+                      'inline-flex min-h-[44px] items-center gap-1 rounded px-2.5 py-1 tabular-nums transition-colors duration-150 disabled:pointer-events-none fino:min-h-0',
                       giro === g ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
                     )}
                   >
@@ -964,7 +966,7 @@ function AjustesImagen({
                 brillo ni siquiera llegaba: la APK no lee esa clave. */}
             {cap.noche && (
             <div className="border-t border-border pt-4">
-              <label className="flex items-center gap-2 text-[12px] text-ink">
+              <label className="flex min-h-[44px] items-center gap-2 text-[12px] text-ink fino:min-h-0">
                 <input
                   type="checkbox"
                   checked={noche.activo}
@@ -1009,7 +1011,7 @@ function AjustesImagen({
                       min={cap.noche.min}
                       max={cap.noche.max}
                       step={cap.noche.paso}
-                      className="w-full"
+                      className="h-[44px] w-full fino:h-auto"
                       value={noche.valor}
                       disabled={!puedeEncuadrar}
                       onChange={(e) => setNoche((v) => ({ ...v, valor: Number(e.target.value) }))}
@@ -1034,11 +1036,16 @@ function AjustesImagen({
               <label className="mb-3 block">
                 <span className="mb-1 block text-[12px] text-muted">{t('spaceeyes.admin.medicion')}</span>
                 <select
-                  value={String(aj.medicion ?? 'centre')}
+                  value={aj.medicion_x != null ? 'punto' : String(aj.medicion ?? 'centre')}
                   disabled={bloqueado}
-                  onChange={(e) => poner('medicion', e.target.value)}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    // El punto marcado en el vivo manda sobre el modo: elegir uno lo quita.
+                    if (v !== 'punto') setAj((a) => ({ ...a, medicion: v, medicion_x: null, medicion_y: null }))
+                  }}
                   className={SELECT}
                 >
+                  {aj.medicion_x != null && <option value="punto">{t('spaceeyes.admin.medicion.punto')}</option>}
                   {MEDICION.map((o) => (
                     <option key={o.v} value={o.v}>
                       {t(o.t)}
@@ -1047,7 +1054,7 @@ function AjustesImagen({
                 </select>
               </label>
 
-              <label className="mb-2 flex items-center gap-2 text-[12px] text-ink">
+              <label className="mb-2 flex min-h-[44px] items-center gap-2 text-[12px] text-ink fino:min-h-0">
                 <input
                   type="checkbox"
                   checked={expManual}
@@ -1090,7 +1097,7 @@ function AjustesImagen({
                   el modo, no los numeros. */}
               {tipo === 'pi' && (
                 <>
-                <label className="mb-2 flex items-center gap-2 text-[12px] text-ink">
+                <label className="mb-2 flex min-h-[44px] items-center gap-2 text-[12px] text-ink fino:min-h-0">
                   <input
                     type="checkbox"
                     checked={wbManual}
@@ -1120,7 +1127,7 @@ function AjustesImagen({
                     disabled={bloqueado}
                     title={t('spaceeyes.admin.receta.led.ayuda')}
                     onClick={() => {
-                      setAj((a) => ({ ...a, cuadros: 16, ev: -0.7, medicion: 'spot' }))
+                      setAj((a) => ({ ...a, cuadros: 16, ev: -0.7, medicion: 'spot', medicion_x: null, medicion_y: null }))
                       setMsg({ tipo: 'ok', texto: t('spaceeyes.admin.receta.led.aplicada') })
                     }}
                   >

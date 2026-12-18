@@ -18,7 +18,7 @@ import { NAV, rutasDe } from './nav'
 //     Disponibilidad;
 //   · Inventario ya no la tiene;
 //   · la ven los mismos que antes (mando y venta) y nadie más;
-//   · el menú REAL la pinta una sola vez, en Comercial, con «En proceso».
+//   · el menú REAL la pinta una sola vez, en Comercial, sin «En proceso» (se quitó el 10/12).
 // ============================================================================
 
 const MANDO: RolDemo[] = ['DUENO', 'ADMINISTRADOR']
@@ -33,7 +33,8 @@ describe('Vallas solo en Comercial · el dato del menú', () => {
     const vallas = conVallas[0]
     expect(vallas.grupo).toBe('vender')
     expect(vallas.espejoDe).toBeUndefined()
-    expect(vallas.insignia).toBe('en-proceso')
+    // Sin «en proceso» desde el 10/12: ya está completa.
+    expect(vallas.insignia).toBeUndefined()
     const i = (k: string) => NAV.findIndex((n) => n.key === k)
     expect(i('vallas')).toBe(i('disponibilidad') + 1)
   })
@@ -87,14 +88,14 @@ function seccion(html: string, grupo: string): string {
 }
 
 describe.each([...MANDO, ...VENTA])('el menú pintado para %s', (rol) => {
-  it('Comercial lleva Vallas, con «En proceso», después de Disponibilidad', async () => {
+  it('Comercial lleva Vallas, sin «En proceso» (10/12), después de Disponibilidad', async () => {
     const comercial = seccion(await pintarSidebar(rol), 'vender')
     const iVallas = comercial.indexOf('href="/vallas"')
     expect(iVallas, 'Vallas no está en Comercial').toBeGreaterThan(-1)
     expect(comercial.indexOf('href="/disponibilidad"')).toBeLessThan(iVallas)
     const li = comercial.slice(comercial.lastIndexOf('<li', iVallas), comercial.indexOf('</li>', iVallas))
     expect(li).toContain('>Vallas<')
-    expect(li).toContain('>En proceso<')
+    expect(li).not.toContain('>En proceso<')
   })
 
   it('e Inventario ya no la lleva', async () => {

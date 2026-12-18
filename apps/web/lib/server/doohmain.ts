@@ -50,6 +50,27 @@ export function pantallaDoohmainDe(s: { doohmain_pantalla: string | null; clave_
   })
 }
 
+/**
+ * VALLAS-DIGITALES (17/12) · a qué pantalla de DOOHmain va una fila del plan.
+ * Una fila de VALLA usa solo la pantalla propia de la valla, sin respaldo: si
+ * falta, la valla sale «sin pantalla» y se ve, en vez de caer en silencio a la
+ * del sitio (y mandar la imagen de una valla a la pantalla de todas). Una fila
+ * de sitio, lo de siempre: la ficha manda (13/10), luego el mapa y la pantalla
+ * por omisión del servidor.
+ */
+function pantallaDeFila(
+  a: { valla_numero?: string | null; valla_pantalla?: string | null; doohmain_pantalla: string | null; clave_interna: string },
+  mapa: Record<string, string>,
+): string | null {
+  if (a.valla_numero != null) return a.valla_pantalla ?? null
+  return a.doohmain_pantalla ?? mapa[a.clave_interna] ?? DEFAULT_SCREEN ?? null
+}
+
+/** El sitio, o «sitio · valla» cuando la fila es de una valla con pantalla propia. */
+function etiquetaDeFila(a: { clave_interna: string; valla_numero?: string | null }): string {
+  return a.valla_numero ? `${a.clave_interna} · ${a.valla_numero}` : a.clave_interna
+}
+
 function screenMap(): Record<string, string> {
   try {
     return JSON.parse(process.env.DOOHMAIN_SCREEN_MAP || '{}')
@@ -425,14 +446,45 @@ async function leerPlan(campanaId: string) {
   // join`, esa fila simplemente no aparece — el hueco se detecta abajo.
   //
   // `veces` puede venir como texto dentro del jsonb; se castea explícitamente.
+  //
+  // VALLAS-DIGITALES (dueño, 17/12) · cada valla digital puede ser SU PROPIA
+  // pantalla de DOOHmain (`vallas.doohmain_pantalla`). `d` es a dónde va cada
+  // reserva: si ALGUNA de sus vallas tiene pantalla propia, una fila por valla
+  // (con su número, su pantalla —que puede faltar: esa valla sale «sin
+  // pantalla» y se ve, en vez de caer en silencio a la del sitio— y su
+  // imagen); si ninguna, una sola fila vacía = el sitio, como siempre.
+  // `ce` es qué sale ahí: la imagen de ESA valla (`reserva_vallas.
+  // creatividad_id`) y, si no tiene, lo asignado a la reserva.
+  const conPantallaPropia = `exists (
+            select 1 from reserva_vallas rv2
+              join vallas v2 on v2.id = rv2.valla_id and v2.tenant_id = rv2.tenant_id
+             where rv2.reserva_id = r.id and rv2.tenant_id = r.tenant_id
+               and v2.doohmain_pantalla is not null)`
+  const destinos = `cross join lateral (
+            select v.numero as valla_numero, v.doohmain_pantalla as valla_pantalla, rv.creatividad_id as valla_creativo
+              from reserva_vallas rv
+              join vallas v on v.id = rv.valla_id and v.tenant_id = rv.tenant_id
+             where rv.reserva_id = r.id and rv.tenant_id = r.tenant_id and ${conPantallaPropia}
+            union all
+            select null::text, null::text, null::uuid where not ${conPantallaPropia}
+          ) d`
+  const piezas = `cross join lateral (
+            select jsonb_build_object('creatividadId', d.valla_creativo::text) as e where d.valla_creativo is not null
+            union all
+            select value from jsonb_array_elements(
+                     case when jsonb_typeof(r.creativos) = 'array' then r.creativos
+                          else '[]'::jsonb end)
+             where d.valla_creativo is null
+          ) ce`
   const asignaciones = await q<any>(
     `select r.id as reserva_id, s.clave_interna, s.nombre as sitio_nombre,
             s.doohmain_pantalla, s.cms,
+            d.valla_numero, d.valla_pantalla,
             r.spots_por_dia,
             fh.hora_inicio as franja_inicio, fh.hora_fin as franja_fin,
             cr.id as creativo_id, cr.nombre as creativo_nombre,
             cr.archivo_url, cr.codigo, cr.formato,
-            (e->>'veces')::int as veces
+            (ce.e->>'veces')::int as veces
        from reservas r
        join sitios s on s.id = r.sitio_id
        join campanas c on c.id = r.campana_id
@@ -443,17 +495,16 @@ async function leerPlan(campanaId: string) {
        left join franjas_horarias fh
               on fh.id = coalesce(c.franja_programada_id, r.franja_id)
              and fh.tenant_id = r.tenant_id
-       cross join lateral jsonb_array_elements(
-              case when jsonb_typeof(r.creativos) = 'array' then r.creativos
-                   else '[]'::jsonb end) e
+       ${destinos}
+       ${piezas}
        join creatividades cr
-              on cr.id = (e->>'creatividadId')::uuid
+              on cr.id = (ce.e->>'creatividadId')::uuid
              and cr.campana_id = r.campana_id
              and cr.estatus_validacion = 'VALIDADA'
       where r.campana_id = $1
         and r.estatus <> 'CANCELADA'
         and ${esPantallaDigitalSql('s')}
-      order by s.nombre, cr.nombre`,
+      order by s.nombre, d.valla_numero nulls first, cr.nombre`,
     [campanaId],
   )
 
@@ -461,23 +512,24 @@ async function leerPlan(campanaId: string) {
   // quedó vacío, o lo único que tenía asignado se rechazó después. Se REPORTAN
   // como fallo en vez de omitirse. Antes esto no podía pasar —iban todos a
   // todas— y saltárselo en silencio dejaría una pantalla contratada sin nada al
-  // aire y sin que nadie se enterara.
+  // aire y sin que nadie se enterara. VALLAS-DIGITALES: con pantalla por
+  // valla, el hueco es por valla (los mismos `destinos` y `piezas` de arriba).
   const huecos = await q<any>(
-    `select s.clave_interna, s.nombre
+    `select s.clave_interna, s.nombre, d.valla_numero
        from reservas r join sitios s on s.id = r.sitio_id
+       ${destinos}
       where r.campana_id = $1
         and r.estatus <> 'CANCELADA'
         and ${esPantallaDigitalSql('s')}
         and not exists (
           select 1
-            from jsonb_array_elements(
-                   case when jsonb_typeof(r.creativos) = 'array' then r.creativos
-                        else '[]'::jsonb end) e
+            from (select 1) uno
+            ${piezas}
             join creatividades cr
-                   on cr.id = (e->>'creatividadId')::uuid
+                   on cr.id = (ce.e->>'creatividadId')::uuid
                   and cr.campana_id = r.campana_id
                   and cr.estatus_validacion = 'VALIDADA')
-      order by s.nombre`,
+      order by s.nombre, d.valla_numero nulls first`,
     [campanaId],
   )
   // El horario INDIVIDUAL de la campaña (22/10, noche): si lo tiene, gana sobre
@@ -574,10 +626,10 @@ export async function vistaPreviaDoohmain(campanaId: string): Promise<VistaPrevi
     franjaCampana: await franjaDeCampana(campanaId, camp.tenant_id),
     filas: asignaciones.map((a) => {
       const otro = a.cms && a.cms !== 'DOOHMAIN'
-      const screen = otro ? null : (a.doohmain_pantalla ?? mapa[a.clave_interna] ?? DEFAULT_SCREEN ?? null)
+      const screen = otro ? null : pantallaDeFila(a, mapa)
       return {
-        sitio: a.clave_interna,
-        sitioNombre: a.sitio_nombre,
+        sitio: etiquetaDeFila(a),
+        sitioNombre: a.valla_numero ? `${a.sitio_nombre} · ${a.valla_numero}` : a.sitio_nombre,
         creativoNombre: a.creativo_nombre,
         screen,
         destino: otro ? 'otro_cms' : screen ? 'doohmain' : 'sin_pantalla',
@@ -585,7 +637,10 @@ export async function vistaPreviaDoohmain(campanaId: string): Promise<VistaPrevi
         programacion: programacionDe(a, fi, ff, individual),
       }
     }),
-    sinCreativo: huecos.map((h) => ({ sitio: h.clave_interna, sitioNombre: h.nombre })),
+    sinCreativo: huecos.map((h) => ({
+      sitio: etiquetaDeFila(h),
+      sitioNombre: h.valla_numero ? `${h.nombre} · ${h.valla_numero}` : h.nombre,
+    })),
   }
 }
 
@@ -600,7 +655,7 @@ export async function publicarCampanaEnDoohmain(campanaId: string): Promise<Resu
 
   for (const h of huecos) {
     out.push({
-      creativoId: '', creativoNombre: '', sitio: h.clave_interna, screen: null, ok: false,
+      creativoId: '', creativoNombre: '', sitio: etiquetaDeFila(h), screen: null, ok: false,
       error: 'la pantalla no tiene ningún creativo aprobado asignado',
       category: 'validation',
     })
@@ -619,7 +674,7 @@ export async function publicarCampanaEnDoohmain(campanaId: string): Promise<Resu
       // ficha se publica como hasta hoy.
       if (a.cms && a.cms !== 'DOOHMAIN') {
         out.push({
-          creativoId: a.creativo_id, creativoNombre: a.creativo_nombre, sitio: a.clave_interna,
+          creativoId: a.creativo_id, creativoNombre: a.creativo_nombre, sitio: etiquetaDeFila(a),
           screen: null, ok: true, estado: 'otro_cms', cms: a.cms,
         })
         continue
@@ -633,15 +688,20 @@ export async function publicarCampanaEnDoohmain(campanaId: string): Promise<Resu
         materiales.set(a.creativo_id, mat)
       }
       if (!mat) {
-        out.push({ creativoId: a.creativo_id, creativoNombre: a.creativo_nombre, sitio: a.clave_interna, screen: null, ok: false, error: 'creativo sin contenido subible', category: 'validation' })
+        out.push({ creativoId: a.creativo_id, creativoNombre: a.creativo_nombre, sitio: etiquetaDeFila(a), screen: null, ok: false, error: 'creativo sin contenido subible', category: 'validation' })
         continue
       }
       // La ficha manda (`sitios.doohmain_pantalla`, 13/10); el mapa y la pantalla
       // por omisión del servidor quedan de respaldo, así que una instancia que ya
       // los usa no cambia.
-      const screen = a.doohmain_pantalla ?? mapa[a.clave_interna] ?? DEFAULT_SCREEN
+      // VALLAS-DIGITALES (17/12): una fila de valla, solo su pantalla propia.
+      const screen = pantallaDeFila(a, mapa)
       if (!screen) {
-        out.push({ creativoId: a.creativo_id, creativoNombre: a.creativo_nombre, sitio: a.clave_interna, screen: null, ok: false, error: 'sitio sin pantalla DOOHmain mapeada', category: 'validation' })
+        out.push({
+          creativoId: a.creativo_id, creativoNombre: a.creativo_nombre, sitio: etiquetaDeFila(a), screen: null, ok: false,
+          error: a.valla_numero ? 'valla sin pantalla DOOHmain propia' : 'sitio sin pantalla DOOHmain mapeada',
+          category: 'validation',
+        })
         continue
       }
       // La cuota y la franja salen de `cantDiaDe()` y `programacionDe()`, las
@@ -660,7 +720,7 @@ export async function publicarCampanaEnDoohmain(campanaId: string): Promise<Resu
         cantDia,
       })
       out.push({
-        creativoId: a.creativo_id, creativoNombre: a.creativo_nombre, sitio: a.clave_interna, screen, cantDia,
+        creativoId: a.creativo_id, creativoNombre: a.creativo_nombre, sitio: etiquetaDeFila(a), screen, cantDia,
         cantTotal: programacion.cantTotal, horaInicio: programacion.horaInicio, horaFin: programacion.horaFin,
         ok: r.ok === true, auth: r.auth, mediaId: r.media_id, estado: r.estado,
         error: r.ok === true ? undefined : r.error, category: r.category,

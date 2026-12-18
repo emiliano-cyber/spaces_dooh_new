@@ -5,7 +5,7 @@ import { pool } from '../config/database';
 import { deviceJwt } from '../utils/jwt';
 import { z } from 'zod';
 import { versionVigilancia } from '../utils/versionVigilancia';
-import { uploadPhoto } from '../services/photoStorage.service';
+import { uploadPhoto, giroAlMostrar } from '../services/photoStorage.service';
 import { cerrarDia, cierreSchema, pasadasSchema } from './auditoria.controller';
 import { configDe, registrarRecorrido, ligarFoto, yaConocida, medirPantallaEnFoto, obstruccionEnFoto, refrescarCreativo, catalogarFoto, tocaRefoto } from './creativos.controller';
 import {
@@ -474,7 +474,10 @@ export async function uploadPhotoEndpoint(req: Request, res: Response) {
     // El servidor sabe medirlo porque endereza la pantalla con las esquinas que
     // ya conoce. La foto YA se gasto -llego aqui-, pero el catalogo no se
     // ensucia, y es lo unico que se puede salvar sin publicar una APK.
-    const medida = await medirPantallaEnFoto(did, req.file.buffer).catch(() => null);
+    // La foto de vigilancia ya llega derecha del equipo: se recorta sin girarla
+    // (lo mismo que se usa para mostrarla). Ver enderezarDeEquipo.
+    const giroFoto = await giroAlMostrar(did, null, 'creative_change');
+    const medida = await medirPantallaEnFoto(did, req.file.buffer, giroFoto).catch(() => null);
     if (medida?.apagada) {
       await pool.query(
         `INSERT INTO device_logs (device_id, level, category, message) VALUES (?, 'warning', 'creative', ?)`,
@@ -499,7 +502,7 @@ export async function uploadPhotoEndpoint(req: Request, res: Response) {
     // OJO: desde el 24/11 esto por omision solo ANOTA (utils/obstruccion.ts).
     // Medido en g500, la mitad de los anuncios de verdad caian en la banda y
     // se habrian quedado fuera del catalogo con una falla que no era cierta.
-    const obs = await obstruccionEnFoto(did, req.file.buffer).catch(() => null);
+    const obs = await obstruccionEnFoto(did, req.file.buffer, null, giroFoto).catch(() => null);
     const veredicto = obs ? veredictoObstruccion(obs.parecido, env.OBSTRUCCION_DESCARTA === 'si') : 'nada';
     if (obs && veredicto === 'anotar') {
       // La constancia que falta para medir el umbral: el parecido y la huella,

@@ -65,7 +65,7 @@ export function AvisoEspacio() {
         )}
       </p>
       {esMando(sesion?.usuario?.rol) && (
-        <Link href="/space-eyes/almacenamiento" className="font-semibold underline underline-offset-2">
+        <Link href="/space-eyes/almacenamiento" className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2 fino:min-h-0">
           {t('spaceeyes.espacio.banner.ver')}
         </Link>
       )}

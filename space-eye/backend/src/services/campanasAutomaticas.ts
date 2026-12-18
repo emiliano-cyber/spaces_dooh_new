@@ -130,11 +130,11 @@ async function pasada(deviceId: number): Promise<number> {
   //    dos pruebas del mismo anuncio al dia serian datos tirados.
   const [cands] = await pool.query<any[]>(
     `SELECT dc.id, dc.phash, dc.nombre, dc.photo_id, vend.name AS real_nombre, vend.advertiser AS real_anunciante,
-            p.storage_path
+            p.storage_path, p.display_rotation
        FROM device_creatives dc
        JOIN photos p ON p.id = dc.photo_id
        LEFT JOIN campaigns vend ON vend.id = dc.campaign_id AND (vend.origen IS NULL OR vend.origen <> ?)
-      WHERE dc.device_id = ? AND dc.descartado = 0 AND dc.ultima_vez >= ?
+      WHERE dc.device_id = ? AND dc.descartado = 0 AND dc.sin_campana_auto = 0 AND dc.ultima_vez >= ?
         AND NOT EXISTS (SELECT 1 FROM campaigns c WHERE c.origen = ? AND c.origen_id = CONCAT('creativo:', dc.id))
         AND NOT EXISTS (SELECT 1 FROM campaign_devices cd JOIN campaigns v ON v.id = cd.campaign_id
                          WHERE cd.device_id = dc.device_id AND v.id = dc.campaign_id AND v.active = TRUE
@@ -151,12 +151,14 @@ async function pasada(deviceId: number): Promise<number> {
   if (!esquinas) return 0; // sin pantalla marcada no hay vigilancia que valga
 
   const tolerancia = Number(d.creative_tolerancia ?? 24);
-  const giro = Number(d.stream_rotation) || 0;
   let creadas = 0;
   for (const c of cands as any[]) {
     if (creadas >= Math.min(NUEVAS_POR_PASADA, cupo)) break;
     if (fallidos.get(Number(c.id)) === Number(c.photo_id)) continue;
     try {
+      // El giro es el de ESA foto, no el del equipo: la prueba de una campana
+      // llega ya derecha y una foto por horario de una Pi de cabeza, cruda.
+      const giro = Number(c.display_rotation) || 0;
       const ok = await crearUna(deviceId, String(d.name || `Equipo ${deviceId}`), c, esquinas, giro, tolerancia);
       if (ok) creadas++;
       else fallidos.set(Number(c.id), Number(c.photo_id));
@@ -178,7 +180,7 @@ async function crearUna(
   const jpeg = await leerStored(String(c.storage_path));
 
   // ¿La foto ensena de verdad a este creativo con las esquinas de hoy?
-  const gris = await enderezarDeEquipo(deviceId, jpeg);
+  const gris = await enderezarDeEquipo(deviceId, jpeg, giro);
   const huella = gris ? calcular(gris.datos, gris.ancho, gris.alto) : null;
   const bits = huella ? distancia(huella, String(c.phash)) : 256;
   if (bits > tolerancia) {

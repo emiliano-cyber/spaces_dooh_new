@@ -83,4 +83,9 @@ describe('IdiomasServidorPanel · lo que se pinta', () => {
     // Ya no hay «(siempre)» junto al espanol.
     expect(html).not.toContain('(siempre)')
   })
+
+  it('italiano y portugues ya no dicen «traducción en curso» (10/12: los dos al 100 %)', () => {
+    const html = pintar({ idiomas: ['es', 'it', 'pt'], activos: ['es', 'it', 'pt'] })
+    expect(html).not.toContain('traducción en curso')
+  })
 })

@@ -527,8 +527,21 @@ export function tocaRefoto(c: Conocida, refotoH: number, ahora = Date.now()): bo
  *
  * Devuelve la huella del creativo refrescado, o null si no habia nada que hacer.
  */
-/** La pantalla de ese equipo, de frente y en gris, lista para medirla. */
-export async function enderezarDeEquipo(deviceId: number, jpeg: Buffer): Promise<Gris | null> {
+/**
+ * La pantalla de ese equipo, de frente y en gris, lista para medirla.
+ *
+ * `giro` es lo que hay que girar ESTE archivo para verlo como en el panel: el
+ * `display_rotation` de su fila en `photos`. Las esquinas estan marcadas sobre
+ * la foto ya derecha, asi que el giro depende de la foto y no del equipo. Una
+ * foto por horario de la Raspberry montada de cabeza llega cruda (180) y la
+ * prueba de una campana llega ya derecha (0). Usar siempre el `stream_rotation`
+ * del equipo recortaba las ya derechas DE CABEZA: el recorte no casaba con el
+ * catalogo, entraba como creativo nuevo, le nacia una campana automatica, su
+ * prueba del dia volvia a salir de cabeza... 40 campanas de 8 anuncios en
+ * Insurgentes en cinco dias (14-dic-2026). Sin `giro` se usa el del equipo,
+ * como antes.
+ */
+export async function enderezarDeEquipo(deviceId: number, jpeg: Buffer, giro?: number | null): Promise<Gris | null> {
   const [filas] = await pool.query<any[]>(
     `SELECT pantalla, stream_rotation FROM devices WHERE id = ?`, [deviceId]);
   const d = (filas as any[])[0];
@@ -539,14 +552,24 @@ export async function enderezarDeEquipo(deviceId: number, jpeg: Buffer): Promise
     esquinas = pantalla?.esquinas;
   } catch { return null; }
   if (!Array.isArray(esquinas) || esquinas.length !== 4) return null;
-  return enderezarPantalla(jpeg, esquinas, Number(d.stream_rotation) || 0);
+  const grados = giro != null && Number.isFinite(Number(giro)) ? Number(giro) : Number(d.stream_rotation) || 0;
+  return enderezarPantalla(jpeg, esquinas, grados);
+}
+
+/** Lo que hay que girar una foto guardada para verla derecha (null si no se sabe). */
+export async function giroDeFoto(photoId?: number | null): Promise<number | null> {
+  if (!photoId) return null;
+  const [f] = await pool.query<any[]>(`SELECT display_rotation FROM photos WHERE id = ?`, [photoId]);
+  const fila = (f as any[])[0];
+  return fila ? Number(fila.display_rotation) || 0 : null;
 }
 
 export async function medirPantallaEnFoto(
   deviceId: number,
   jpeg: Buffer,
+  giro?: number | null,
 ): Promise<(Medida & { phash: string | null; gris: Gris }) | null> {
-  const gris = await enderezarDeEquipo(deviceId, jpeg);
+  const gris = await enderezarDeEquipo(deviceId, jpeg, giro);
   if (!gris) return null;
   // Sin huella no hay creativo: lente tapada o noche cerrada. Es la misma regla
   // con la que el equipo decide no gastar una foto.
@@ -728,7 +751,7 @@ export async function catalogarFoto(
   const cfg = await configDe(deviceId);
   if (!cfg?.vigilar) return null;
 
-  const m = await medirPantallaEnFoto(deviceId, jpeg);
+  const m = await medirPantallaEnFoto(deviceId, jpeg, await giroDeFoto(photoId));
   if (!m?.phash || m.apagada) return null;
 
   const conocida = await yaConocida(deviceId, m.phash);
@@ -1172,10 +1195,10 @@ export type Obstruccion = { obstruido: boolean; parecido: number; phash: string 
 const ZONAS_TOPE = 500;
 const zonasRecordadas = new Map<string, ReturnType<typeof bloquesDe>>();
 
-async function zonasDeFotoGuardada(deviceId: number, ruta: string) {
+async function zonasDeFotoGuardada(deviceId: number, ruta: string, giro: number) {
   const ya = zonasRecordadas.get(ruta);
   if (ya) return ya;
-  const antes = await enderezarDeEquipo(deviceId, await leerStored(ruta));
+  const antes = await enderezarDeEquipo(deviceId, await leerStored(ruta), giro);
   if (!antes) return null;
   const zonas = bloquesDe(antes);
   if (zonasRecordadas.size >= ZONAS_TOPE) zonasRecordadas.clear();
@@ -1198,13 +1221,16 @@ export async function obstruccionEnFoto(
   // aqui duplicaba el tiempo de cada subida -con el equipo esperando en una red
   // movil- para llegar exactamente al mismo mapa de bits.
   yaDerecha?: Gris | null,
+  // Lo que hay que girar `jpeg` para verlo derecho (ver enderezarDeEquipo).
+  giro?: number | null,
 ): Promise<Obstruccion | null> {
-  const gris = yaDerecha ?? (await enderezarDeEquipo(deviceId, jpeg));
+  const gris = yaDerecha ?? (await enderezarDeEquipo(deviceId, jpeg, giro));
   if (!gris) return null;
   const ahora = bloquesDe(gris);
 
   const [filas] = await pool.query<any[]>(
-    `SELECT COALESCE(u.storage_path, p.storage_path) AS ruta
+    `SELECT COALESCE(u.storage_path, p.storage_path) AS ruta,
+            IF(u.storage_path IS NOT NULL, u.display_rotation, p.display_rotation) AS giro
        FROM device_creatives c
        LEFT JOIN photos p ON p.id = c.photo_id
        LEFT JOIN photos u ON u.id = c.photo_id_ultima
@@ -1217,7 +1243,7 @@ export async function obstruccionEnFoto(
   for (const f of filas as any[]) {
     let zonas: ReturnType<typeof bloquesDe> | null = null;
     try {
-      zonas = await zonasDeFotoGuardada(deviceId, String(f.ruta));
+      zonas = await zonasDeFotoGuardada(deviceId, String(f.ruta), Number(f.giro) || 0);
     } catch {
       continue; // una foto que ya no esta en disco no invalida la pregunta
     }
