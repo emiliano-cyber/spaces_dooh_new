@@ -118,17 +118,44 @@ function opcionesDeCaudalParejo(bitrate, fps) {
  * formato ya se le dice y hay un fotograma clave por segundo, con analizar
  * mucho menos le sobra.
  */
-function argumentosFfmpeg(publishUrl, fps = 15) {
+function argumentosFfmpeg(publishUrl, fps = 15, { horaFija = false } = {}) {
+  const f = Number(fps) || 15;
   return [
     '-hide_banner', '-loglevel', 'warning',
     '-fflags', 'nobuffer',
     '-analyzeduration', '1000000', '-probesize', '200000',
+    ...(horaFija ? [] : ['-use_wallclock_as_timestamps', '1']),
     '-f', 'h264', '-framerate', String(fps), '-i', '-',
     '-c', 'copy',
-    '-bsf:v', `setts=ts=N/(${Number(fps) || 15}*TB)`,
+    '-bsf:v', horaFija ? `setts=ts=N/(${f}*TB)` : horaQueSigueAlReloj(f),
     '-f', 'rtsp', '-rtsp_transport', 'tcp', '-pkt_size', '1200',
     publishUrl,
   ];
+}
+
+/**
+ * LA HORA QUE SIGUE AL RELOJ (23-dic-2026, pi-agent 0.7.25). La hora por numero
+ * de cuadro (N/fps, arriba) daba un video parejo, pero suponia que la camara
+ * saca EXACTAMENTE los fps pedidos. Cuando saca menos -poca luz, otro lente u
+ * otro sensor- o se tiran cuadros porque la red no da abasto, cada cuadro decia
+ * ser mas temprano de lo que era, y el vivo se iba quedando atras de la
+ * realidad sin parar: "se ve con desfase". Medido con el arnes de 23-dic: a 20
+ * fps reales, 8 s de atraso en 20 s; con atorones de red, casi 3 s.
+ *
+ * Ahora cada cuadro avanza un cuadro (1/fps) desde el anterior, corregido una
+ * decima de lo que se haya separado de la hora REAL de llegada. Se conserva lo
+ * parejo -los cuadros que llegan de golpe no quedan pegados: nunca menos de
+ * medio cuadro entre dos- y el atraso ya no se acumula: el mismo arnes da
+ * ~0.2 s fijos en los dos casos.
+ *
+ * Si el ffmpeg del equipo no aceptara la expresion, `iniciar` vuelve sola a la
+ * hora por numero de cuadro (opts.horaFija).
+ */
+function horaQueSigueAlReloj(fps) {
+  const T = `1/(${fps}*TB)`;
+  const expr = `if(N,max(PREV_OUTPTS+0.5*${T},PREV_OUTPTS+${T}+(PTS-STARTPTS-PREV_OUTPTS-${T})/10),0)`;
+  // Las comas separan filtros en -bsf: dentro de la expresion van escapadas.
+  return 'setts=ts=' + expr.replace(/,/g, '\\,');
 }
 
 class Transmision {
@@ -181,7 +208,7 @@ class Transmision {
       { stdio: ['ignore', 'pipe', 'pipe'] });
     this.camara = camara;
 
-    const ffmpeg = spawn('ffmpeg', argumentosFfmpeg(publishUrl, fps), { stdio: ['pipe', 'ignore', 'pipe'] });
+    const ffmpeg = spawn('ffmpeg', argumentosFfmpeg(publishUrl, fps, { horaFija: !!opts.horaFija }), { stdio: ['pipe', 'ignore', 'pipe'] });
     this.ffmpeg = ffmpeg;
 
     // Sin shell de por medio: la contrasena viaja como argumento, no por una
@@ -239,6 +266,17 @@ class Transmision {
         }, 2000);
         return;
       }
+      // ffmpeg murio al arrancar con la hora que sigue al reloj: se vuelve a la
+      // hora por numero de cuadro, que ya se sabe que funciona en la Pi.
+      if (!opts.horaFija && quien === 'ffmpeg' && Date.now() - desde < 8000) {
+        this.log('transmision: reintento en 1 s con la hora por numero de cuadro');
+        this.detener(null);
+        this.reintento = setTimeout(() => {
+          this.reintento = null;
+          try { this.iniciar(publishUrl, { ...opts, horaFija: true }, { suave }); } catch (e) { this.log(`transmision: no pude reintentar: ${e.message}`); }
+        }, 1000);
+        return;
+      }
       this.detener('proceso terminado');
     };
     camara.on('exit', alMorir('la camara'));
@@ -286,4 +324,4 @@ class Transmision {
   }
 }
 
-module.exports = { Transmision, argumentosCamara, argumentosFfmpeg, opcionesDeCaudalParejo };
+module.exports = { Transmision, argumentosCamara, argumentosFfmpeg, opcionesDeCaudalParejo, horaQueSigueAlReloj };
