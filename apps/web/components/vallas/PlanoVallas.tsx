@@ -138,7 +138,13 @@ export function PlanoVallas({
       armarPlano({
         vallas: vallas ?? [],
         grupos,
-        sitios: (sitios ?? []).map((s) => ({ id: s.id, nombre: s.nombre })),
+        // VALLAS-DIGITALES (17/12) · en una digital, cada valla admite tantas
+        // campañas como spots: el plano lo cuenta en vez de libre/ocupada.
+        sitios: (sitios ?? []).map((s) => ({
+          id: s.id,
+          nombre: s.nombre,
+          capacidad: s.tipoMedio === 'PANTALLA_DIGITAL' && s.totalSpots != null ? Number(s.totalSpots) : null,
+        })),
         ocupaciones: fechasValidas ? ocupaciones : [],
         sitioIds,
       }),
@@ -296,6 +302,11 @@ function buscarCuadro(sitio: SitioPlano, id: string): { cuadro: CuadroPlano; fil
 
 function estadoTexto(t: ReturnType<typeof useIdioma>['t'], c: CuadroPlano, publico: boolean) {
   if (publico) return t('vallas.plano.tuya')
+  // VALLAS-DIGITALES (17/12) · en una digital se dice cuántos spots lleva.
+  if (c.spots) {
+    const n = t('vallas.plano.spots', { usados: c.spots.usados, total: c.spots.total })
+    return c.ocupantes.length ? `${n} · ${c.ocupantes.map((o) => o.etiqueta).join(', ')}` : n
+  }
   return c.estado === 'libre' ? t('vallas.plano.libre') : t('vallas.plano.ocupada', { quien: c.ocupantes.map((o) => o.etiqueta).join(', ') })
 }
 
@@ -440,14 +451,19 @@ function DetalleCuadro({
   const { t } = useIdioma()
   const medida = useMedida()
   const flecha =
-    'inline-flex h-7 w-7 items-center justify-center rounded border border-border bg-surface text-muted hover:text-ink disabled:opacity-40 disabled:hover:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+    'inline-flex h-[44px] w-[44px] items-center justify-center rounded border fino:h-7 fino:w-7 border-border bg-surface text-muted hover:text-ink disabled:opacity-40 disabled:hover:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
   const puede = (dir: Direccion) => !!acciones && !acciones.ocupado && ordenTrasMover(fila, c.id, dir) !== null
   return (
     <div role="status" className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-2 text-[12px] text-ink">
-      <span className="demo-num font-medium">{c.numero}</span>
-      {codigo && <span className="demo-num text-muted">({codigo})</span>}
-      <span className="demo-num text-muted">· {medida(c.ancho, c.alto)}</span>
-      <span>· {estadoTexto(t, c, publico)}</span>
+      {/* Un solo renglon de texto que parte en los espacios: el «·» va pegado
+          (espacio duro) a lo de antes, asi ningun renglon empieza con «·»
+          en el celular, que es lo que pasaba con cada dato como hijo del flex. */}
+      <span className="min-w-0">
+        <span className="demo-num font-medium">{c.numero}</span>
+        {codigo && <span className="demo-num text-muted">{'\u00a0'}({codigo})</span>}
+        <span className="demo-num text-muted">{'\u00a0'}· {medida(c.ancho, c.alto)}</span>
+        <span>{'\u00a0'}· {estadoTexto(t, c, publico)}</span>
+      </span>
       {acciones && !publico && (
         <span className="ml-auto flex items-center gap-1">
           <button type="button" className={flecha} disabled={!puede('izquierda')} onClick={() => acciones.mover(fila, c.id, 'izquierda')} aria-label={t('vallas.plano.mover.izquierda', { numero: c.numero })}>
@@ -460,7 +476,7 @@ function DetalleCuadro({
             type="button"
             onClick={() => acciones.editar(c.id)}
             aria-label={t('vallas.plano.editar.cuadro', { numero: c.numero })}
-            className="rounded border border-border-strong bg-surface px-2.5 py-1 text-[12px] text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="min-h-[44px] rounded border border-border-strong bg-surface px-3 py-1 text-[12px] text-ink hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent fino:min-h-0 fino:px-2.5"
           >
             {t('vallas.plano.editar')}
           </button>

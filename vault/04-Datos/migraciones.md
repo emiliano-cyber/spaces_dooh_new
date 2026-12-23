@@ -1,7 +1,7 @@
 ---
 tipo: datos
 estado: verificado
-actualizado: 2026-11-26
+actualizado: 2026-12-17
 tags: [datos, migraciones, despliegue, rojo]
 archivos:
   - db/migrations/20261126_vallas_tarifa_catorcenal.sql
@@ -11,6 +11,7 @@ archivos:
   - db/migrations/20261126_vallas_venta_por_valla.sql
   - db/migrations/20261130_vallas_corte_de_imagen.sql
   - db/migrations/20261201_impresion_encuadre_vallas.sql
+  - db/migrations/20261217_vallas_pantalla_doohmain.sql
   - db/migrations/20261201_cambios_de_arte.sql
   - db/migrations/20261120_z_creatividades_origen.sql
   - db/migrations/
@@ -79,6 +80,7 @@ archivos:
 > [!important] 2026-10-05 · puesta al día — ninguna de las de abajo está ya «sin fusionar»
 > Medido hoy con `node scripts/recuentos.mjs` sobre el árbol de
 > `integra/riesgos-presentacion-14-oct` (salida de `main` en `09c65ca2`):
+> **151 migraciones y 82 tablas** (17/12, `feat/vallas-digitales` con `20261217_vallas_pantalla_doohmain.sql`, VALLAS-DIGITALES: una columna, ninguna tabla; medido con `recuentos.mjs`).
 > **150 migraciones y 82 tablas** (07/12, `feat/cambio-programado-rojo` con `20261207_cambios_creativo_programados.sql`: la tabla `cambios_creativo_programados`; medido con `recuentos.mjs`).
 > **149 migraciones y 81 tablas** (02/12, `integra/vallas-02-12`: entran a `main` la tarifa por catorcena, la bonificación y las excepciones por sitio del 26/11; medido con `recuentos.mjs`).
 > **146 migraciones y 80 tablas** (01/12, `feat/cambio-de-arte` con `20261201_cambios_de_arte.sql`, CAMBIO-ARTE: `campana_cambios_arte` y `creatividad_versiones`; medido con `recuentos.mjs`).
@@ -102,6 +104,7 @@ archivos:
 >
 > | Migración | Decía | Entró en `main` |
 > |---|---|---|
+> | `20261217_vallas_pantalla_doohmain.sql` | rama `feat/vallas-digitales` (VALLAS-DIGITALES), **aprobada por el dueño SOLO para local el 17/12** (ROJO R3), aplicada a `spaces_hoy` con `apply-migration.mjs`; servidores pendiente | **Sin publicar.** `vallas.doohmain_pantalla`: cada valla digital es su propia pantalla de DOOHmain. Ver [[02-Backend/vallas]] § Vallas digitales |
 > | `20261207_cambios_creativo_programados.sql` | rama `feat/cambio-programado-rojo`, **aprobada por el dueño el 07/12** (ROJO R3) | **Sin publicar.** La tabla `cambios_creativo_programados`, ver [[02-Backend/cambio-de-creativo-programado]] |
 > | `20261201_cambios_de_arte.sql` | rama `feat/cambio-de-arte` (CAMBIO-ARTE), **aprobada por el dueño para local el 01/12** (ROJO R3), aplicada a `spaces_hoy`; servidores pendiente | **Sin publicar.** Dos columnas en `propuestas` y las tablas `campana_cambios_arte` y `creatividad_versiones`. Ver la sección de abajo |
 > | `20261201_impresion_encuadre_vallas.sql` | rama `feat/imprenta-encuadre-vallas` (VALLAS-ENCUADRE), **aprobada por el dueño para local el 01/12** (ROJO R3), aplicada a `spaces_hoy`; servidores pendiente | **Sin publicar.** `ordenes_impresion.encuadre_vallas`: qué pedazo de la imagen va en cada valla. Ver la sección de abajo |

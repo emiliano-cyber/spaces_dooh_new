@@ -376,7 +376,7 @@ export default function OperacionesPage() {
           <button
             type="button"
             onClick={() => setVerTodas((v) => !v)}
-            className="bg-transparent text-[12px] font-medium text-info hover:underline"
+            className="inline-flex min-h-[44px] items-center bg-transparent text-[12px] font-medium text-info hover:underline fino:min-h-0"
           >
             {verTodas ? t('operaciones2.comun.ver-menos') : t('operaciones2.comun.ver-todas-n', { n: ordenada.length })}
           </button>

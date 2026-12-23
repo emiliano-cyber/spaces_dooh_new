@@ -119,6 +119,34 @@ export function tarifaDeVallas(e: {
 }
 
 /**
+ * VALLAS-DIGITALES (dueño, 17/12) · en una pantalla DIGITAL elegir vallas se
+ * cobra por spots, como la pantalla: la tarifa del sitio —la de su unidad, su
+ * franja o su calculadora, la misma que «Sitio entero»— repartida entre sus
+ * vallas VENDIBLES. 2 de 4 = la mitad; todas = el sitio entero, ni un centavo
+ * más. El dueño eligió «proporcional» a propósito: «tarifa completa por valla»
+ * habría hecho que el sitio entero costara de pronto tarifa × vallas.
+ *
+ * Solo cuentan las vallas vendibles del sitio y cada una una vez: un silencio,
+ * una de baja, otra de otro sitio o una repetida no suben el precio. La valida
+ * antes `tarifaDeVallas` (ajena, silencio, grupo incompleto); esto solo cuenta.
+ *
+ * La usan el servidor (`propuestas-controller.ts`) y la pantalla de propuestas
+ * con el MISMO redondeo al centavo: si contaran distinto, el precio de la
+ * pantalla le saldría al servidor como «tarifa cambiada» y pediría un gerente.
+ */
+export function tarifaProporcionalDeVallas(e: {
+  tarifaSitio: number
+  sitioId: string
+  vallas: Valla[]
+  elegidas: readonly string[]
+}): { tarifa: number; elegidas: number; total: number } {
+  const vendibles = new Set(vallasVendibles(e.vallas, e.sitioId).map((v) => v.id))
+  const elegidas = new Set(e.elegidas.filter((id) => vendibles.has(id))).size
+  const total = vendibles.size
+  return { tarifa: total ? redondea((e.tarifaSitio * elegidas) / total) : 0, elegidas, total }
+}
+
+/**
  * Lo que se le ofrece a quien vende, en el orden de la pared: cada grupo
  * `una_imagen` como UNA opción (con su precio único) y cada valla suelta o de
  * grupo `separadas` como la suya. Elegir una opción de grupo elige todas sus
@@ -163,14 +191,35 @@ export function opcionesDeVenta(e: { sitioId: string; vallas: Valla[]; grupos: G
 export function vallasOcupadas(e: {
   sitioId: string
   vallas: Valla[]
-  ocupaciones: { sitioId: string; campanaNombre: string; vallaIds?: string[] | null }[]
+  ocupaciones: { sitioId: string; campanaNombre: string; campanaId?: string; vallaIds?: string[] | null }[]
+  /**
+   * VALLAS-DIGITALES (dueño, 17/12) · cuántas campañas distintas caben en una
+   * valla a la vez: 1 en una impresa (la regla de siempre), `total_spots` en
+   * la de una pantalla digital, que se comparte por spots. `null` = sin tope:
+   * nunca está llena. La misma cuenta que `choqueDeVallas` en el servidor.
+   */
+  capacidad?: number | null
 }): Map<string, string> {
+  const capacidad = e.capacidad === undefined ? 1 : e.capacidad
+  if (capacidad == null) return new Map()
   const delSitio = vallasVendibles(e.vallas, e.sitioId).map((v) => v.id)
-  const out = new Map<string, string>()
+  const porValla = new Map<string, Map<string, string>>()
   for (const o of e.ocupaciones) {
     if (o.sitioId !== e.sitioId) continue
     const ids = o.vallaIds?.length ? o.vallaIds : delSitio
-    for (const id of ids) if (delSitio.includes(id) && !out.has(id)) out.set(id, o.campanaNombre)
+    for (const id of ids) {
+      if (!delSitio.includes(id)) continue
+      if (!porValla.has(id)) porValla.set(id, new Map())
+      porValla.get(id)!.set(o.campanaId ?? o.campanaNombre, o.campanaNombre)
+    }
+  }
+  const out = new Map<string, string>()
+  for (const id of delSitio) {
+    const campanas = porValla.get(id)
+    // Impresa: se nombra la PRIMERA que la ocupa (lo de siempre). Digital: las
+    // que la llenan entre todas.
+    if (campanas && campanas.size >= capacidad)
+      out.set(id, capacidad === 1 ? [...campanas.values()][0] : [...campanas.values()].join(', '))
   }
   return out
 }

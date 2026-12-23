@@ -970,7 +970,8 @@ const PANTALLAS: Pantalla[] = [
       return pintar(idioma, createElement(Pagina))
     },
     // El español es el de siempre: el dato en minusculas, tal cual.
-    espanol: ['$ 28,000.00 mensual', '$ 3,000.00 catorcenal', 'ya pactada en el contrato · costo $ 28,000.00/mes'],
+    espanol: ['$ 28,000.00 mensual', '$ 3,000.00 catorcenal', // El importe va en su propio span (no se parte en el celular): se busca en el HTML.
+      'ya pactada en el contrato · costo <span class="whitespace-nowrap">$ 28,000.00</span>/mes'],
     ingles: ['MX$ 28,000.00 monthly', 'MX$ 3,000.00 every two weeks'],
   },
 ]

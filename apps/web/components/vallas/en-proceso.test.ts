@@ -6,15 +6,17 @@ import type { Idioma } from '@/lib/i18n/idiomas'
 import { NAV } from '@/components/demo/shell/nav'
 
 // ============================================================================
-//  VALLAS «EN PROCESO» (pedido del dueño, 19/11).
+//  VALLAS «EN PROCESO» (pedido del dueño, 19/11) — RETIRADO el 10/12.
 // ----------------------------------------------------------------------------
-//  El módulo sale a todas las instancias como esqueleto, y quien lo abra tiene
-//  que saber que todavía se está construyendo: una etiqueta junto a «Vallas»
-//  en el menú y un aviso en la cabecera de la pantalla, en los cuatro idiomas.
+//  El 19/11 Vallas salió como esqueleto, con una etiqueta «En proceso» junto a
+//  «Vallas» en el menú y un aviso en la cabecera. El 10/12 el dueño pidió
+//  quitar todo lo que dijera «en proceso» si ya estaba completo: Vallas vende
+//  por valla, parte la imagen en Imprenta, sale en Network y va encendida por
+//  omisión desde el 08/12. Esta prueba fija que la marca NO vuelve, ni en el
+//  menú ni en la pantalla, en los cuatro idiomas. La insignia sigue siendo un
+//  mecanismo genérico (`InsigniaNav`) para la próxima que haga falta.
 //
-//  Se rinde el componente REAL (patrón de `lib/i18n/pantallas.test.ts`): una
-//  clave puesta en el diccionario que nadie pinta pasaría una prueba de datos
-//  y no ésta.
+//  Se rinde el componente REAL (patrón de `lib/i18n/pantallas.test.ts`).
 // ============================================================================
 
 vi.mock('next/navigation', () => ({
@@ -72,36 +74,25 @@ function entradaDe(html: string, href: string): string {
 
 const escapar = (s: string) => s.replace(/'/g, '&#x27;')
 
-describe('la insignia del menú es genérica, y hoy solo la lleva Vallas', () => {
-  it('Vallas va marcada «en proceso»', () => {
-    expect(NAV.find((n) => n.key === 'vallas')!.insignia).toBe('en-proceso')
+describe('la insignia del menú es genérica, y hoy no la lleva nadie', () => {
+  it('Vallas ya no va marcada «en proceso»', () => {
+    expect(NAV.find((n) => n.key === 'vallas')!.insignia).toBeUndefined()
   })
 
-  it('ninguna otra entrada la lleva', () => {
-    expect(NAV.filter((n) => n.insignia).map((n) => n.key)).toEqual(['vallas'])
+  it('ninguna entrada la lleva', () => {
+    expect(NAV.filter((n) => n.insignia).map((n) => n.key)).toEqual([])
   })
 })
 
-describe.each(IDIOMAS)('Vallas «en proceso» en %s', (idioma) => {
-  it('el menú pinta la insignia junto a Vallas', async () => {
+describe.each(IDIOMAS)('Vallas sin «en proceso» en %s', (idioma) => {
+  it('el menú pinta Vallas sin la insignia', async () => {
     const html = await pintarSidebar(idioma)
-    expect(entradaDe(html, '/vallas')).toContain(INSIGNIA[idioma])
+    expect(entradaDe(html, '/vallas')).not.toContain(INSIGNIA[idioma])
   })
 
-  it('y SOLO junto a Vallas: Inventario no la lleva', async () => {
-    const html = await pintarSidebar(idioma)
-    expect(entradaDe(html, '/inventario')).not.toContain(INSIGNIA[idioma])
-    // Tantas como enlaces a /vallas: con su sección plegada, la entrada actual
-    // se pinta dos veces (la oculta del cuerpo y la que queda a la vista).
-    const cuenta = (aguja: string) => html.split(aguja).length - 1
-    expect(cuenta(`>${INSIGNIA[idioma]}<`)).toBe(cuenta('href="/vallas"'))
-  })
-
-  it('la cabecera de la pantalla avisa que el módulo se está construyendo', async () => {
+  it('la cabecera de la pantalla ya no avisa que se está construyendo', async () => {
     const html = await pintarVallas(idioma)
-    expect(html).toContain(INSIGNIA[idioma])
-    expect(html).toContain(escapar(AVISO[idioma]))
-    // Va ANTES de la primera tarjeta: es lo primero que se lee.
-    expect(html.indexOf(escapar(AVISO[idioma]))).toBeLessThan(html.indexOf('<h3'))
+    expect(html).not.toContain(`>${INSIGNIA[idioma]}<`)
+    expect(html).not.toContain(escapar(AVISO[idioma]))
   })
 })

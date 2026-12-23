@@ -822,7 +822,7 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
     yaArranco.current = true
     void iniciar()
   }, [autoIniciar, puedeIniciar, iniciar])
-  const ctlBoton = 'shrink-0 inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] text-white backdrop-blur-sm transition-colors'
+  const ctlBoton = 'shrink-0 inline-flex min-h-[44px] items-center gap-1 rounded px-2 py-1 fino:min-h-0 text-[11px] text-white backdrop-blur-sm transition-colors'
   const ctlSuave = 'bg-white/15 hover:bg-white/25'
   const deslizador = 'h-1 w-full cursor-pointer accent-white'
 

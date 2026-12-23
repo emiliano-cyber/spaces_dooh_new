@@ -78,6 +78,8 @@ export function rowToValla(r: any): Valla {
     // VALLAS-CORTE (30/11), mismo criterio: sin la columna, sin medir.
     huecoCm: num(r.hueco_cm),
     tarifaCatorcenal: num(r.tarifa_catorcenal),
+    // VALLAS-DIGITALES (17/12), mismo criterio: sin la columna, sin pantalla.
+    doohmainPantalla: r.doohmain_pantalla ?? null,
   }
 }
 
@@ -225,17 +227,20 @@ export type DatosValla = {
   huecoCm?: number | null
   /** VALLAS-CATORCENA (26/11) · la de lista por catorcena; null = sin ella. */
   tarifaCatorcenal?: number | null
+  /** VALLAS-DIGITALES (17/12) · pantalla de DOOHmain propia; null = la del sitio. */
+  doohmainPantalla?: string | null
 }
 
 export async function crearValla(d: DatosValla): Promise<Valla> {
   if (!(await sitioEsMio(d.sitioId))) throw new VallaError(SITIO_AJENO, 400)
   try {
     const rows = await q(
-      `insert into vallas (tenant_id, sitio_id, numero, ancho_m, alto_m, cara, notas, dobla, silencio, tarifa_mensual, hueco_cm, tarifa_catorcenal)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`,
+      `insert into vallas (tenant_id, sitio_id, numero, ancho_m, alto_m, cara, notas, dobla, silencio, tarifa_mensual, hueco_cm, tarifa_catorcenal, doohmain_pantalla)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning *`,
       [
         await tenantActual(), d.sitioId, normalizarNumero(d.numero), d.ancho, d.alto, d.cara ?? null, d.notas ?? null, d.dobla ?? null,
         d.silencio === true, d.silencio ? null : (d.tarifaMensual ?? null), d.huecoCm ?? null, d.silencio ? null : (d.tarifaCatorcenal ?? null),
+        d.doohmainPantalla ?? null,
       ],
     )
     return rowToValla(rows[0])
@@ -281,6 +286,7 @@ export async function actualizarValla(id: string, d: Partial<DatosValla>): Promi
     ['tarifaMensual', 'tarifa_mensual', (v) => v],
     ['huecoCm', 'hueco_cm', (v) => v],
     ['tarifaCatorcenal', 'tarifa_catorcenal', (v) => v],
+    ['doohmainPantalla', 'doohmain_pantalla', (v) => v],
   ]
   const vals: unknown[] = [id, await tenantActual()]
   const sets: string[] = []

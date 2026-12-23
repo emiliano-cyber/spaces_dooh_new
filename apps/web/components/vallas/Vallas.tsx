@@ -2,13 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { MapPin, Pencil, Plus, Trash2, ShieldAlert, ShieldCheck, Construction } from 'lucide-react'
+import { MapPin, Pencil, Plus, Trash2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/demo/ui/Button'
 import { Modal } from '@/components/demo/ui/Modal'
 import { Campo } from '@/components/demo/ui/Campo'
 import { CardColapsable } from '@/components/demo/ui/CardColapsable'
-import { FRANJA_AVISO, TONO } from '@/components/demo/admin/Chip'
-import { cn } from '@/lib/cn'
 import { usePuede, useSesionCtx } from '@/components/demo/shell/SesionContext'
 import { puedeEditarCompetencia } from '@/lib/roles'
 import { useSitios, formatMonto } from '@/lib/data/client'
@@ -45,7 +43,7 @@ import { TarjetaPlano, useMedida, type AccionesPlano } from './PlanoVallas'
 import { AltaSitioDialog } from '@/components/demo/comercial/AltaSitioDialog'
 
 // ============================================================================
-//  VALLAS (esqueleto, 19/11). Arriba, el PLANO por sitio (20/11,
+//  VALLAS (esqueleto el 19/11; completo y sin «en proceso» el 10/12). Arriba, el PLANO por sitio (20/11,
 //  `PlanoVallas.tsx`); luego cuatro tarjetas: las vallas (un número por
 //  cuadro), los grupos (un número por grupo y su modo), las marcas que
 //  compiten y «Verificar una marca», que corre todas las reglas de
@@ -107,21 +105,11 @@ export function VallasPantalla() {
   return (
     <div className="w-full space-y-4">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl text-ink">{t('nav.vallas')}</h1>
-          <span className={cn('inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium', TONO.aviso)}>
-            {t('nav.insignia.en-proceso')}
-          </span>
-        </div>
+        {/* Sin «En proceso» desde el 10/12 (dueño): la etiqueta y el aviso
+            del esqueleto del 19/11 se quitaron al quedar completo el módulo.
+            `en-proceso.test.ts` fija que no vuelvan. */}
+        <h1 className="text-2xl text-ink">{t('nav.vallas')}</h1>
         <p className="mt-1 text-[13px] text-muted">{t('vallas.descripcion')}</p>
-      </div>
-      {/* «En proceso» (dueño, 19/11): el módulo sale a todas las instancias
-          como esqueleto. Se quita junto con la insignia del menú (`nav.ts`). */}
-      <div role="note" className={FRANJA_AVISO}>
-        <Construction className="mt-px h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
-        <span>
-          <strong className="font-medium">{t('nav.insignia.en-proceso')}:</strong> {t('vallas.en-proceso.aviso')}
-        </span>
       </div>
       <TarjetaPlano vallas={vallas} grupos={grupos} acciones={acciones} />
       {editando && (
@@ -300,6 +288,10 @@ function FormValla({
   const [hueco, setHueco] = useState(valla?.huecoCm != null ? String(valla.huecoCm) : '')
   // VALLAS-CATORCENA (26/11) · su precio por catorcena, propio (no sale del mes).
   const [tarifaCat, setTarifaCat] = useState(valla?.tarifaCatorcenal != null ? String(valla.tarifaCatorcenal) : '')
+  // VALLAS-DIGITALES (17/12) · en una pantalla digital, cada valla puede ser su
+  // propia pantalla de DOOHmain. Solo se ofrece si el sitio elegido es digital.
+  const [pantallaDooh, setPantallaDooh] = useState(valla?.doohmainPantalla ?? '')
+  const sitioDigital = sitios?.find((x) => x.id === sitioId)?.tipoMedio === 'PANTALLA_DIGITAL'
   const candado = useCandado()
   const [enviando, setEnviando] = useState(false)
 
@@ -332,10 +324,12 @@ function FormValla({
       silencio,
       huecoCm: huecoNum,
     }
+    // Solo en una pantalla digital; vacío = sin pantalla propia (la del sitio).
+    if (sitioDigital) d.doohmainPantalla = pantallaDooh.trim() || null
     // La tarifa viaja SOLO si cambió: mandarla sin tocarla pediría la
     // contraseña para editar una medida. Un silencio no lleva tarifa.
-    if (!silencio && tarifaNum !== (valla?.tarifaMensual ?? null)) d.tarifaMensual = tarifaNum
-    if (!silencio && tarifaCatNum !== (valla?.tarifaCatorcenal ?? null)) d.tarifaCatorcenal = tarifaCatNum
+    if (!silencio && !sitioDigital && tarifaNum !== (valla?.tarifaMensual ?? null)) d.tarifaMensual = tarifaNum
+    if (!silencio && !sitioDigital && tarifaCatNum !== (valla?.tarifaCatorcenal ?? null)) d.tarifaCatorcenal = tarifaCatNum
     await candado.ejecutar({
       guardar: () => (valla ? actualizarVallaApi(valla.id, d) : crearVallaApi(d)),
       alLograr: () => {
@@ -385,7 +379,7 @@ function FormValla({
             <input type="number" min={0} step="0.01" inputMode="decimal" value={alto} onChange={(e) => setAlto(e.target.value)} className={ENTRADA} />
           </Campo>
         </div>
-        {!valla && <p className="text-[11px] text-muted">{t('vallas.campo.numero.sugerido', { n: sugerido })}</p>}
+        {!valla && <p className="text-[12px] text-muted">{t('vallas.campo.numero.sugerido', { n: sugerido })}</p>}
         <Campo label={t('vallas.campo.dobla')}>
           <select value={dobla} onChange={(e) => setDobla(e.target.value as Dobla | '')} className={ENTRADA}>
             <option value="">{t('vallas.campo.dobla.no')}</option>
@@ -395,26 +389,34 @@ function FormValla({
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
+          <span className="mt-1 block text-[12px] text-muted">{t('vallas.campo.dobla.ayuda')}</span>
         </Campo>
+        {sitioDigital && (
+          <Campo label={t('vallas.form.pantalla-doohmain')}>
+            <input value={pantallaDooh} maxLength={120} onChange={(e) => setPantallaDooh(e.target.value)} className={ENTRADA} />
+            <span className="mt-1 block text-[12px] text-muted">{t('vallas.form.pantalla-doohmain-ayuda')}</span>
+          </Campo>
+        )}
         <Campo label={t('vallas.form.hueco')}>
           <input type="number" min={0} max={1000} step="0.1" inputMode="decimal" value={hueco} onChange={(e) => setHueco(e.target.value)} className={ENTRADA} />
-          <span className="mt-1 block text-[11px] text-muted">{t('vallas.form.hueco-ayuda')}</span>
+          <span className="mt-1 block text-[12px] text-muted">{t('vallas.form.hueco-ayuda')}</span>
         </Campo>
         <label className="flex items-start gap-2 text-[13px] text-ink">
           <input type="checkbox" checked={silencio} onChange={(e) => setSilencio(e.target.checked)} className="mt-1" />
           <span>
             {t('vallas.campo.silencio')}
-            <span className="block text-[11px] text-muted">{t('vallas.campo.silencio.ayuda')}</span>
+            <span className="block text-[12px] text-muted">{t('vallas.campo.silencio.ayuda')}</span>
           </span>
         </label>
-        {!silencio && (
+        {/* VALLAS-DIGITALES (17/12): en una digital la valla se cobra por spots,
+            con la tarifa de la pantalla repartida; su tarifa propia no se usa. */}
+        {!silencio && !sitioDigital && (
           <Campo label={t('vallas.campo.tarifa')}>
             <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifa} onChange={(e) => setTarifa(e.target.value)} className={ENTRADA} />
-            <span className="mt-1 block text-[11px] text-muted">{t('vallas.campo.tarifa.ayuda')}</span>
+            <span className="mt-1 block text-[12px] text-muted">{t('vallas.campo.tarifa.ayuda')}</span>
           </Campo>
         )}
-        {!silencio && (
+        {!silencio && !sitioDigital && (
           <Campo label={t('vallas.campo.tarifa-catorcenal')}>
             <input type="number" min={0} step="0.01" inputMode="decimal" value={tarifaCat} onChange={(e) => setTarifaCat(e.target.value)} className={ENTRADA} />
           </Campo>

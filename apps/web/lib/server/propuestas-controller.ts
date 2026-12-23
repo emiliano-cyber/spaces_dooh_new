@@ -16,7 +16,7 @@ import { listarFranjas } from './rejilla-repo'
 import { listarEscalasVolumen } from './volumen-repo'
 import { resolverVolumen, SIN_VOLUMEN } from '@/lib/volumen'
 import { decidirPrecioItem, tarifaCalculada } from '@/lib/tarifa-calculada'
-import { tarifaDeVallas, UNIDAD_VALLAS, esUnidadVallas, type ProblemaVenta } from '@/lib/vallas/venta'
+import { tarifaDeVallas, tarifaProporcionalDeVallas, UNIDAD_VALLAS, esUnidadVallas, type ProblemaVenta } from '@/lib/vallas/venta'
 import { catorcenasEnPeriodo } from '@/lib/vallas/catorcenas'
 import {
   decidirPrecioCalculadora,
@@ -304,8 +304,23 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
   // vende sitios enteros (casi todos, y las pruebas unitarias de este
   // controlador) no tiene por qué cargarlo.
   const vyg = conVallas ? await (await import('./vallas-repo')).listarVallasYGrupos() : null
+  // VALLAS-DIGITALES (dueño, 17/12) · qué pantallas de las líneas de vallas son
+  // DIGITALES, con el mismo criterio que la calculadora (`tipo_medio`). Una de
+  // otra organización no aparece y se trata como impresa: la regla estricta.
+  const loopVallas = conVallas
+    ? await datosDelLoop(d.items.filter((it) => it.vallaIds?.length).map((it) => it.sitioId))
+    : null
   const ventas = d.items.map((it) => {
     if (!vyg || !it.vallaIds?.length) return null
+    // En una pantalla DIGITAL elegir vallas se cotiza como la pantalla —su
+    // unidad, su franja, su calculadora— y la tarifa se reparte entre sus
+    // vallas (`tarifaProporcionalDeVallas`). Aquí solo se comprueba que lo
+    // elegido se pueda vender: ajena, silencio, grupo de una imagen a medias.
+    if (loopVallas?.sitios.get(it.sitioId)?.digital) {
+      const r = tarifaDeVallas({ sitioId: it.sitioId, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: it.vallaIds })
+      if (!r.ok) throw new AppError(MENSAJE_VENTA[r.problema], 400)
+      return { digital: true as const, elegidas: it.vallaIds }
+    }
     // Una línea de vallas es estática, por mes o por catorcena: ni calculadora
     // de spots, ni franja (la rejilla es de la pantalla, no de la valla), ni
     // otra unidad.
@@ -323,10 +338,18 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
     if (it.tarifaUnitaria == null) throw new AppError('Falta la tarifa de la línea de vallas.', 400)
     const r = tarifaDeVallas({ sitioId: it.sitioId, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: it.vallaIds, unidad })
     if (!r.ok) throw new AppError(MENSAJE_VENTA[r.problema], 400)
-    return { ...r, unidad }
+    return { ...r, digital: false as const, unidad }
   })
-  // Desde aquí la línea de vallas es una línea MENSUAL (o CATORCENAL) más.
-  d = { ...d, items: d.items.map((it, i) => { const v = ventas[i]; return v ? { ...it, unidad: v.unidad, vallaIds: [...new Set(it.vallaIds)] } : { ...it, vallaIds: null } }) }
+  // Desde aquí la línea de vallas es una línea MENSUAL (o CATORCENAL) más; la
+  // de una pantalla digital conserva su unidad, como cualquier línea digital.
+  d = {
+    ...d,
+    items: d.items.map((it, i) => {
+      const v = ventas[i]
+      if (!v) return { ...it, vallaIds: null }
+      return { ...it, ...(v.digital ? {} : { unidad: v.unidad }), vallaIds: [...new Set(it.vallaIds)] }
+    }),
+  }
 
   const dias = diasInclusivos(String(d.fechaInicio).slice(0, 10), String(d.fechaFin).slice(0, 10))
   const conCalculadora = d.items.some((it) => usaCalculadora(it))
@@ -467,7 +490,7 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
     // elegido (`tarifaDeVallas`), no la de la pantalla. La misma regla de
     // siempre decide después si el precio enviado es «el de la tarifa».
     const venta = ventas[idx]
-    const calc: { tarifa: number; calculable: boolean } = venta
+    const delSitio: { tarifa: number; calculable: boolean } = venta && !venta.digital
       ? { tarifa: venta.tarifa, calculable: venta.calculable }
       : conCalc
       ? tarifaBaseCalculadora({
@@ -487,6 +510,13 @@ async function prepararLineas(d: { fechaInicio: string; fechaFin: string; items:
           temporadas: datos.temporadas,
           fechaInicio: fechaTarifa,
         })
+    // VALLAS-DIGITALES · la de la pantalla, repartida entre las vallas elegidas.
+    const calc = venta?.digital
+      ? {
+          tarifa: tarifaProporcionalDeVallas({ tarifaSitio: delSitio.tarifa, sitioId: it.sitioId, vallas: vyg!.vallas, elegidas: venta.elegidas }).tarifa,
+          calculable: delSitio.calculable,
+        }
+      : delSitio
     // ADR 0042 · una línea de calculadora pasa por `decidirPrecioCalculadora`,
     // que mete la prima del Roadblock dentro de la MISMA regla: la tarifa
     // esperada es calculada × (1+prima) —la prima se aplica UNA vez, ahí— y una

@@ -36,8 +36,8 @@ interface Estado {
   activos: Idioma[]
 }
 
-// Italiano y portugues siguen en lotes de traduccion: se avisa al elegirlos.
-const PARCIALES: readonly Idioma[] = ['it', 'pt']
+// Sin «traducción en curso» desde el 10/12: italiano y portugues medidos al
+// 100 % (7174 de 7174 claves, cobertura-italiano y cobertura-portugues).
 
 // ─── La logica, pura y exportada para las pruebas ──────────────────────────
 
@@ -155,7 +155,6 @@ export function IdiomasServidorPanel({
               onChange={(e) => setElegidos((prev) => (e.target.checked ? [...prev, i] : prev.filter((x) => x !== i)))}
             />
             {t(`idioma.${i}` as ClaveTexto)}
-            {PARCIALES.includes(i) && <span className="text-[11px] text-muted">({t('admin.idiomas_servidor.parcial')})</span>}
           </label>
         ))}
       </div>

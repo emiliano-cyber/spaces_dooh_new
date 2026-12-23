@@ -881,7 +881,7 @@ function AjustesImagen({
           value={valor}
           disabled={bloqueado}
           onChange={(e) => poner(campo, Number(e.target.value))}
-          className="w-full accent-[var(--accent)]"
+          className="h-[44px] w-full accent-[var(--accent)] fino:h-auto"
         />
       </label>
     )
@@ -914,7 +914,7 @@ function AjustesImagen({
                     disabled={bloqueado}
                     onClick={() => setGiro(g)}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded px-2.5 py-1 tabular-nums transition-colors duration-150 disabled:pointer-events-none',
+                      'inline-flex min-h-[44px] items-center gap-1 rounded px-2.5 py-1 tabular-nums transition-colors duration-150 disabled:pointer-events-none fino:min-h-0',
                       giro === g ? 'bg-surface-2 font-medium text-ink' : 'text-muted hover:text-ink',
                     )}
                   >
@@ -966,7 +966,7 @@ function AjustesImagen({
                 brillo ni siquiera llegaba: la APK no lee esa clave. */}
             {cap.noche && (
             <div className="border-t border-border pt-4">
-              <label className="flex items-center gap-2 text-[12px] text-ink">
+              <label className="flex min-h-[44px] items-center gap-2 text-[12px] text-ink fino:min-h-0">
                 <input
                   type="checkbox"
                   checked={noche.activo}
@@ -1011,7 +1011,7 @@ function AjustesImagen({
                       min={cap.noche.min}
                       max={cap.noche.max}
                       step={cap.noche.paso}
-                      className="w-full"
+                      className="h-[44px] w-full fino:h-auto"
                       value={noche.valor}
                       disabled={!puedeEncuadrar}
                       onChange={(e) => setNoche((v) => ({ ...v, valor: Number(e.target.value) }))}
@@ -1054,7 +1054,7 @@ function AjustesImagen({
                 </select>
               </label>
 
-              <label className="mb-2 flex items-center gap-2 text-[12px] text-ink">
+              <label className="mb-2 flex min-h-[44px] items-center gap-2 text-[12px] text-ink fino:min-h-0">
                 <input
                   type="checkbox"
                   checked={expManual}
@@ -1097,7 +1097,7 @@ function AjustesImagen({
                   el modo, no los numeros. */}
               {tipo === 'pi' && (
                 <>
-                <label className="mb-2 flex items-center gap-2 text-[12px] text-ink">
+                <label className="mb-2 flex min-h-[44px] items-center gap-2 text-[12px] text-ink fino:min-h-0">
                   <input
                     type="checkbox"
                     checked={wbManual}

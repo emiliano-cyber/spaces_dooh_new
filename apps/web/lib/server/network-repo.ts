@@ -208,6 +208,9 @@ export async function listarEspaciosNetwork(desde: string, hasta: string): Promi
           hasta,
           vs.map((v) => ({ id: v.id, grupoId: v.grupo_id ?? null })),
           res,
+          // VALLAS-DIGITALES (17/12) · la valla de una pantalla digital se
+          // comparte por spots; la de una impresa es exclusiva.
+          capacidadDe(s.tipo_medio, num(s.total_spots)),
         )
         libres = l.sitio
         vallasNet = vs.map((v) => ({

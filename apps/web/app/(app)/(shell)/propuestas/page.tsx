@@ -75,7 +75,7 @@ import { AvisoMarcaCliente } from '@/components/demo/propuestas/MarcaPropuesta'
 import { DibujarPlanoPropuesta } from '@/components/demo/propuestas/DibujarPlanoPropuesta'
 import { listarVallasApi, ocupacionVallasApi } from '@/lib/data/vallas-api'
 import { useFunciones } from '@/components/demo/shell/FuncionesContext'
-import { tarifaDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS, UNIDADES_VALLAS, esUnidadVallas } from '@/lib/vallas/venta'
+import { tarifaDeVallas, tarifaProporcionalDeVallas, opcionesDeVenta, vallasOcupadas, UNIDAD_VALLAS, UNIDADES_VALLAS, esUnidadVallas } from '@/lib/vallas/venta'
 import { catorcenaDe, catorcenasDelAnio, catorcenasEnPeriodo, etiquetaCatorcena } from '@/lib/vallas/catorcenas'
 import type { Valla, GrupoVallas } from '@/lib/vallas/tipos'
 import { crearPropuestaApi, agregarSitiosPropuestaApi, cambiarEstatusPropuestaApi, aprobarItemPropuestaApi, generarCampanaDesdePropuestaApi, ConfirmacionCeroError, CodigoPendienteApiError } from '@/lib/data/estado-api'
@@ -943,14 +943,30 @@ function NuevaPropuestaDialog({
       vivo = false
     }
   }, [vallasEncendidas, fechaInicio, fechaFin])
-  const ocupadasDe = (s: any) => vallasOcupadas({ sitioId: s.id, vallas: vyg.vallas, ocupaciones: ocupVallas })
+  // VALLAS-DIGITALES (17/12) · en una pantalla digital la valla se comparte por
+  // spots: solo está «ocupada» cuando la llenan `totalSpots` campañas.
+  const ocupadasDe = (s: any) =>
+    vallasOcupadas({
+      sitioId: s.id,
+      vallas: vyg.vallas,
+      ocupaciones: ocupVallas,
+      capacidad: s.tipoMedio === 'PANTALLA_DIGITAL' ? (s.totalSpots != null ? Number(s.totalSpots) : null) : 1,
+    })
   // VALLAS-CATORCENA (26/11) · la unidad del renglón de vallas: mes o catorcena.
   const unidadVallasDe = (s: any) => {
     const u = cfgDe(s).unidad
     return esUnidadVallas(u) ? u : UNIDAD_VALLAS
   }
-  const opcionesVallasDe = (s: any) =>
-    vallasEncendidas ? opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, unidad: unidadVallasDe(s) }) : []
+  // VALLAS-DIGITALES (dueño, 17/12) · en una pantalla digital elegir vallas se
+  // cotiza como la pantalla (su unidad, franja y calculadora) y la tarifa se
+  // reparte entre sus vallas. El mismo criterio que el servidor: `tipo_medio`.
+  const vallasPorSpots = (s: any) => s.tipoMedio === 'PANTALLA_DIGITAL'
+  const opcionesVallasDe = (s: any) => {
+    if (!vallasEncendidas) return []
+    const o = opcionesDeVenta({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, unidad: unidadVallasDe(s) })
+    // La tarifa propia de cada valla no aplica en una digital: no se enseña.
+    return vallasPorSpots(s) ? o.map((x) => ({ ...x, tarifa: null })) : o
+  }
   const ventaVallasDe = (s: any) => {
     const ids = cfgDe(s).vallaIds
     return ids ? tarifaDeVallas({ sitioId: s.id, vallas: vyg.vallas, grupos: vyg.grupos, elegidas: ids, unidad: unidadVallasDe(s) }) : null
@@ -1086,7 +1102,16 @@ function NuevaPropuestaDialog({
     // VALLAS-VENTA · la MISMA `tarifaDeVallas` con la que el servidor la
     // comprueba. Sin vallas elegidas todavía, no hay tarifa.
     const venta = ventaVallasDe(s)
-    if (venta) return venta.ok ? { tarifa: venta.tarifa, calculable: venta.calculable } : { tarifa: 0, calculable: false }
+    if (venta && !vallasPorSpots(s)) return venta.ok ? { tarifa: venta.tarifa, calculable: venta.calculable } : { tarifa: 0, calculable: false }
+    if (venta && !venta.ok) return { tarifa: 0, calculable: false }
+    const delSitio = tarifaBaseDelSitio(s)
+    // VALLAS-DIGITALES · la MISMA `tarifaProporcionalDeVallas` que el servidor.
+    return venta && c.vallaIds
+      ? { tarifa: tarifaProporcionalDeVallas({ tarifaSitio: delSitio.tarifa, sitioId: s.id, vallas: vyg.vallas, elegidas: c.vallaIds }).tarifa, calculable: delSitio.calculable }
+      : delSitio
+  }
+  const tarifaBaseDelSitio = (s: any): { tarifa: number; calculable: boolean } => {
+    const c = cfgDe(s)
     if (!usaCalcDe(s)) return tarifaCalculadaDe(s, c.unidad, c.franjaId)
     const total = Number(s.totalSpots ?? 0)
     const loop = loopDeLaLinea({
@@ -1327,7 +1352,7 @@ function NuevaPropuestaDialog({
       const v = ventaVallasDe(s)
       if (v && !v.ok) return t(`propuestas.alta.vallas.error.${v.problema}` as ClaveTexto, { sitio: s.nombre, numero: v.numero ?? '' })
       // VALLAS-CATORCENA · por catorcena, el periodo va en los cortes del calendario.
-      if (v && unidadVallasDe(s) === 'catorcenal' && catorcenasEnPeriodo(fechaInicio, fechaFin) == null) {
+      if (v && !vallasPorSpots(s) && unidadVallasDe(s) === 'catorcenal' && catorcenasEnPeriodo(fechaInicio, fechaFin) == null) {
         return t('propuestas.alta.vallas.error.catorcena', { sitio: s.nombre })
       }
     }
@@ -1455,7 +1480,7 @@ function NuevaPropuestaDialog({
             : t('propuestas.alta.subtitulo.nueva')
       }
       footer={
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           {/* El error del servidor manda; si no lo hay, se avisa del problema de
               validación local antes de que el usuario pulse un botón inerte. */}
           {error ? <span className="text-[12px] text-error">{error}</span> : errFormulario ? (
@@ -1474,11 +1499,11 @@ function NuevaPropuestaDialog({
                 </>
               )}
               {interpolarNodos(t('propuestas.alta.pie.total'), {
-                total: <b className="demo-num text-ink">{formatMonto(total, idioma)}</b>,
+                total: <b className="demo-num whitespace-nowrap text-ink">{formatMonto(total, idioma)}</b>,
               })}
             </span>
           )}
-          <div className="flex gap-2">
+          <div className="flex gap-2 whitespace-nowrap">
             <Button variant="secondary" size="sm" onClick={() => onClose()}>{t('comun.cancelar')}</Button>
             <Button variant="success" size="sm" disabled={!valido || guardando} onClick={guardar}>
               {guardando
@@ -1694,12 +1719,12 @@ function NuevaPropuestaDialog({
             primero al pulsar el texto. */}
         <Campo como="div" className="relative" label={t('propuestas.alta.sitios', { n: sel.size })} obligatorio falta={ob.falta('sitios')}>
           {/* Switch de vista, a la altura de la etiqueta como antes */}
-          <div className="absolute -top-1 right-0">
+          <div className="mb-2 flex justify-end fino:absolute fino:-top-1 fino:right-0 fino:mb-0">
             <div className="inline-flex overflow-hidden rounded-md border border-border-strong text-[11px]">
               <button
                 type="button"
                 onClick={() => { setVistaSitios('lista'); setZona(null) }}
-                className={`inline-flex items-center gap-1 px-2 py-1 font-medium transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-1 px-3 py-1 font-medium transition-colors fino:min-h-0 fino:px-2 ${
                   vistaSitios === 'lista' ? 'bg-accent text-white' : 'text-muted hover:bg-surface-2'
                 }`}
               >
@@ -1708,7 +1733,7 @@ function NuevaPropuestaDialog({
               <button
                 type="button"
                 onClick={() => setVistaSitios('mapa')}
-                className={`inline-flex items-center gap-1 border-l border-border-strong px-2 py-1 font-medium transition-colors ${
+                className={`inline-flex min-h-[44px] items-center gap-1 border-l border-border-strong px-3 py-1 font-medium transition-colors fino:min-h-0 fino:px-2 ${
                   vistaSitios === 'mapa' ? 'bg-accent text-white' : 'text-muted hover:bg-surface-2'
                 }`}
               >
@@ -1726,7 +1751,7 @@ function NuevaPropuestaDialog({
                   s.exhibicion === 'digital' ||
                   s.exhibicion === 'rotativo'
                 return (
-                  <label key={s.id} className="flex cursor-pointer items-center justify-between gap-2 border-b border-border px-3 py-1.5 text-[12px] last:border-0 hover:bg-surface-2">
+                  <label key={s.id} className="flex cursor-pointer min-h-[44px] items-center justify-between gap-2 border-b border-border px-3 py-1.5 text-[12px] fino:min-h-0 last:border-0 hover:bg-surface-2">
                     <span className="flex min-w-0 items-center gap-2">
                       <input type="checkbox" checked={sel.has(s.id)} onChange={() => toggle(s.id)} className="h-4 w-4 shrink-0 accent-[var(--accent)]" />
                       <span className="truncate text-ink">{s.nombre}</span>
@@ -1806,12 +1831,13 @@ function NuevaPropuestaDialog({
                   s.exhibicion === 'digital' || s.exhibicion === 'rotativo'
                 return (
                   <div key={s.id} className="flex flex-wrap items-center gap-2 border-b border-border pb-2 text-[12px] last:border-0 last:pb-0">
-                    <span className="min-w-0 flex-1 truncate font-medium text-ink">{s.nombre}</span>
+                    <span className="min-w-0 basis-full truncate font-medium text-ink sm:basis-0 sm:flex-1">{s.nombre}</span>
                     {c.vallaIds && (
                       <ListaVallasVenta
                         opciones={opcionesVallasDe(s)}
                         ocupadas={ocupadasDe(s)}
                         unidad={unidadVallasDe(s)}
+                        porSpots={vallasPorSpots(s)}
                         elegidas={c.vallaIds}
                         alCambiar={(ids) => setCfgSitio(s.id, { vallaIds: ids })}
                         idioma={idioma}
@@ -1830,7 +1856,10 @@ function NuevaPropuestaDialog({
                           setCfgSitio(
                             s.id,
                             e.target.value === 'vallas'
-                              ? { vallaIds: [], unidad: UNIDAD_VALLAS as Unidad, franjaId: '', tarifaManual: '', manual: false }
+                              ? // En una digital se queda la unidad y la franja: se cotiza como la pantalla.
+                                vallasPorSpots(s)
+                                ? { vallaIds: [], tarifaManual: '' }
+                                : { vallaIds: [], unidad: UNIDAD_VALLAS as Unidad, franjaId: '', tarifaManual: '', manual: false }
                               : { vallaIds: null, tarifaManual: '' },
                           )
                         }
@@ -1847,14 +1876,14 @@ function NuevaPropuestaDialog({
                     {/* Unidad (de las modalidades publicadas del sitio) */}
                     <select
                       className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
-                      value={c.vallaIds ? unidadVallasDe(s) : c.unidad}
+                      value={c.vallaIds && !vallasPorSpots(s) ? unidadVallasDe(s) : c.unidad}
                       // Cambiar la unidad cambia la tarifa calculada: un precio
                       // manual puesto para «mensual» no vale para «spot».
                       onChange={(e) => setCfgSitio(s.id, { unidad: e.target.value as Unidad, tarifaManual: '' })}
                     >
                       {/* VALLAS-CATORCENA · un renglón de vallas se vende por
                           mes o por catorcena, cada una con su tarifa propia. */}
-                      {(c.vallaIds ? UNIDADES_VALLAS.map((u) => ({ unidad: u })) : mods).map((m) => (
+                      {(c.vallaIds && !vallasPorSpots(s) ? UNIDADES_VALLAS.map((u) => ({ unidad: u })) : mods).map((m) => (
                         <option key={m.unidad} value={m.unidad}>
                           {etiquetaUnidad(m.unidad, idioma)}
                         </option>
@@ -1865,7 +1894,7 @@ function NuevaPropuestaDialog({
                         tiene exactamente la misma forma que antes de que esto
                         existiera (invariante 1). «Todo el día» es la opción por
                         omisión y no un hueco: es lo que se ha vendido siempre. */}
-                    {franjas.length > 0 && !c.vallaIds && (
+                    {franjas.length > 0 && (!c.vallaIds || vallasPorSpots(s)) && (
                       <select
                         className="h-8 rounded border border-border-strong bg-surface px-2 text-[12px] text-ink"
                         value={c.franjaId}
@@ -2021,19 +2050,20 @@ function NuevaPropuestaDialog({
                       const cv = contratoVigenteDe(s)!
                       const mes = Math.round((cv.montoRenta ?? 0) * factorMensual(cv.periodicidad))
                       return (
-                        <div className="flex w-full items-center gap-2 rounded bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
+                        <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
                           <span className="font-medium">{t('propuestas.alta.renta.titulo')}</span>
-                          <span className="text-ink">
+                          <span className="whitespace-nowrap text-ink">
                             {/* Ola 5: en ingles, la etiqueta traducida; en español, el dato crudo de siempre. */}
                             {formatMonto(cv.montoRenta ?? 0, idioma)}{' '}
                             {idioma === 'es'
                               ? String(cv.periodicidad ?? '').toLowerCase()
                               : periodicidadLabel(cv.periodicidad, '', idioma).toLowerCase()}
                           </span>
+                          {/* Solo el importe va sin partir: la frase entera sin partir se salia de la caja a 360 px. */}
                           <span className="ml-auto">
-                            {t('propuestas.alta.renta.pactada', {
+                            {interpolarNodos(t('propuestas.alta.renta.pactada'), {
                               predio: cv.predioId ? t('propuestas.alta.renta.pactada.predio') : '',
-                              costo: formatMonto(mes, idioma),
+                              costo: <span className="whitespace-nowrap">{formatMonto(mes, idioma)}</span>,
                             })}
                           </span>
                         </div>
@@ -2041,7 +2071,7 @@ function NuevaPropuestaDialog({
                     })()}
                     {/* v0.12.3 · una pantalla PROPIA no tiene renta que pedir. */}
                     {s.propio && (
-                      <div className="flex w-full items-center gap-2 rounded bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
+                      <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1 rounded bg-surface-2 px-2 py-1.5 text-[11px] text-muted">
                         <span className="font-medium">{t('propuestas.alta.propia')}</span>
                         <span className="ml-auto">{t('propuestas.alta.propia.texto')}</span>
                       </div>
@@ -2459,6 +2489,7 @@ function ListaVallasVenta({
   opciones,
   ocupadas,
   unidad,
+  porSpots = false,
   elegidas,
   alCambiar,
   idioma,
@@ -2468,6 +2499,8 @@ function ListaVallasVenta({
   ocupadas: Map<string, string>
   /** VALLAS-CATORCENA · los precios que se enseñan son de esta unidad. */
   unidad: 'mensual' | 'catorcenal'
+  /** VALLAS-DIGITALES · en una digital el precio es la parte de la pantalla: se dice así. */
+  porSpots?: boolean
   elegidas: string[]
   alCambiar: (ids: string[]) => void
   idioma: Idioma
@@ -2477,8 +2510,10 @@ function ListaVallasVenta({
   const idsDe = (o: (typeof opciones)[number]) => (o.tipo === 'grupo' ? o.vallaIds : [o.vallaId])
   return (
     <fieldset className="order-last basis-full rounded border border-border bg-surface-2 p-2">
-      <legend className="px-1 text-[11px] text-muted">{t(unidad === 'catorcenal' ? 'propuestas.alta.vallas.cuales-catorcena' : 'propuestas.alta.vallas.cuales')}</legend>
-      <div className="flex flex-wrap gap-x-4 gap-y-1">
+      <legend className="float-left mb-1 w-full px-1 text-[11px] text-muted">
+        {t(porSpots ? 'propuestas.alta.vallas.cuales-spots' : unidad === 'catorcenal' ? 'propuestas.alta.vallas.cuales-catorcena' : 'propuestas.alta.vallas.cuales')}
+      </legend>
+      <div className="clear-left flex flex-wrap gap-x-4 gap-y-1">
         {opciones.map((o) => {
           const ids = idsDe(o)
           const marcada = ids.every((id) => set.has(id))
@@ -2486,7 +2521,7 @@ function ListaVallasVenta({
           // marcada (cambiaron las fechas), se deja desmarcar y se avisa.
           const ocupa = ids.map((id) => ocupadas.get(id)).find(Boolean)
           return (
-            <label key={ids.join('+')} className={`inline-flex items-center gap-1.5 text-[12px] ${ocupa ? (marcada ? 'text-danger' : 'text-muted') : 'text-ink'}`}>
+            <label key={ids.join('+')} className={`inline-flex min-h-[44px] items-center gap-1.5 text-[12px] fino:min-h-0 ${ocupa ? (marcada ? 'text-danger' : 'text-muted') : 'text-ink'}`}>
               <input
                 type="checkbox"
                 checked={marcada}
@@ -2498,11 +2533,11 @@ function ListaVallasVenta({
               />
               <span className="demo-num">{o.numero}</span>
               {o.tipo === 'grupo' && <span className="text-muted">{t('propuestas.alta.vallas.grupo', { n: o.vallaIds.length })}</span>}
-              <span className="demo-num text-muted">
+              {!porSpots && <span className="demo-num text-muted">
                 {o.tarifa != null
                   ? t(unidad === 'catorcenal' ? 'propuestas.alta.vallas.por-catorcena' : 'propuestas.alta.vallas.al-mes', { monto: formatMonto(o.tarifa, idioma) })
                   : t('propuestas.alta.vallas.sin-tarifa')}
-              </span>
+              </span>}
               {ocupa && <span>{t('propuestas.alta.vallas.ocupada', { campana: ocupa })}</span>}
             </label>
           )

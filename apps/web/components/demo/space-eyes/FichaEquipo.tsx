@@ -340,7 +340,7 @@ export function FichaEquipo({
               <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-ink">{equipo.empresa}</span>
             )}
             {pantalla ? (
-              <Link href={`/comercial?sitio=${pantalla.id}`} className="inline-flex items-center gap-1.5 hover:text-ink">
+              <Link href={`/comercial?sitio=${pantalla.id}`} className="inline-flex min-h-[44px] items-center gap-1.5 hover:text-ink fino:min-h-0">
                 <Monitor className="h-3.5 w-3.5" strokeWidth={1.7} />
                 {pantalla.nombre}
               </Link>
@@ -851,7 +851,7 @@ function Secundaria({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[12px] transition-colors',
+        'inline-flex h-[44px] items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-[12px] transition-colors fino:h-8',
         activa ? 'bg-surface-2 text-ink' : 'text-muted hover:bg-surface-2 hover:text-ink',
         disabled && 'cursor-not-allowed opacity-40 hover:bg-transparent hover:text-muted',
       )}

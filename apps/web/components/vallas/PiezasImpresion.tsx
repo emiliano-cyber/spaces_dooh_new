@@ -100,7 +100,7 @@ export function PiezasImpresion({
               </span>
               {p.creativoId ? (
                 onAbrirArte ? (
-                  <button type="button" className="text-info hover:underline" onClick={() => onAbrirArte(p.creativoId!)}>
+                  <button type="button" className="inline-flex min-h-[44px] items-center bg-transparent text-left text-info hover:underline fino:min-h-0" onClick={() => onAbrirArte(p.creativoId!)}>
                     {p.creativoNombre}
                   </button>
                 ) : (
@@ -499,7 +499,7 @@ function Corte({
         (arte.esImagen && arte.archivoUrl ? (
           <button
             type="button"
-            className="mt-1.5 inline-flex items-center gap-1 text-[12px] text-info hover:underline disabled:opacity-60"
+            className="mt-1.5 inline-flex min-h-[44px] items-center gap-1 text-[12px] text-info hover:underline disabled:opacity-60 fino:min-h-0"
             disabled={cortando}
             onClick={() => void descargar()}
           >

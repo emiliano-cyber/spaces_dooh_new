@@ -64,6 +64,11 @@ export type CuadroPlano = {
   altoRel: number
   estado: 'libre' | 'ocupada'
   ocupantes: Ocupante[]
+  /**
+   * VALLAS-DIGITALES (17/12) · solo en una pantalla digital: cuántas campañas
+   * distintas usan la valla de los spots del sitio. Ahí «ocupada» es «llena».
+   */
+  spots?: { usados: number; total: number }
   /** Después de este cuadro la pared dobla (esquina); null = sigue recta. */
   dobla: Dobla | null
   /** Hueco de la pared (26/11): negro, sin número, nunca ocupado. */
@@ -130,7 +135,12 @@ const redondea = (x: number) => Math.round(x * 10000) / 10000
 export function armarPlano(entrada: {
   vallas: Valla[]
   grupos: GrupoVallas[]
-  sitios: { id: string; nombre: string }[]
+  /**
+   * `capacidad` (VALLAS-DIGITALES, 17/12): en una pantalla digital, sus
+   * `total_spots` —cada valla admite esas campañas a la vez—. Ausente o null =
+   * impresa: una campaña la ocupa, como siempre.
+   */
+  sitios: { id: string; nombre: string; capacidad?: number | null }[]
   ocupaciones: OcupacionSitio[]
   /**
    * Solo estos sitios («Dibujar plano» de una propuesta, 20/11 noche). Sin él,
@@ -148,6 +158,7 @@ export function armarPlano(entrada: {
   const soloSitios = entrada.sitioIds ? new Set(entrada.sitioIds) : null
   const grupos = new Map(entrada.grupos.map((g) => [g.id, g]))
   const nombres = new Map(entrada.sitios.map((s) => [s.id, s.nombre]))
+  const capacidades = new Map(entrada.sitios.map((s) => [s.id, s.capacidad ?? null]))
   const siguenFuera = new Set(entrada.gruposQueSiguenFuera ?? [])
 
   // Sitios de cada grupo, para saber si cruza. Se cuenta con TODAS las
@@ -190,6 +201,7 @@ export function armarPlano(entrada: {
   const plano: SitioPlano[] = []
   for (const [sitioId, vs] of porSitio) {
     const ocup = ocupantes.get(sitioId) ?? []
+    const capacidad = capacidades.get(sitioId) ?? null
     const caras = [...new Set(vs.map((v) => v.cara))].sort((a, b) => (a ?? Infinity) - (b ?? Infinity))
     const filasCrudas = caras.map((cara) => ({ cara, bloques: bloquesDeFila(vs.filter((v) => v.cara === cara), grupos, sitiosDeGrupo, siguenFuera) }))
 
@@ -210,9 +222,11 @@ export function armarPlano(entrada: {
           alto: v.alto,
           anchoRel: Math.max(ANCHO_MINIMO_REL, redondea(v.ancho / masAncha)),
           altoRel: Math.max(ALTO_MINIMO_REL, redondea(v.alto / masAlta)),
-          // Un silencio no se reserva: nunca sale ocupado ni lleva marca.
-          estado: !v.silencio && deLaValla(ocup, v.id).length ? 'ocupada' : 'libre',
+          // Un silencio no se reserva: nunca sale ocupado ni lleva marca. En una
+          // digital, «ocupada» es «llena»: tantas campañas como spots.
+          estado: !v.silencio && deLaValla(ocup, v.id).length >= (capacidad ?? 1) ? 'ocupada' : 'libre',
           ocupantes: v.silencio ? [] : deLaValla(ocup, v.id),
+          ...(capacidad != null && !v.silencio ? { spots: { usados: deLaValla(ocup, v.id).length, total: capacidad } } : {}),
           dobla: v.dobla ?? null,
           silencio: v.silencio === true,
         })),
