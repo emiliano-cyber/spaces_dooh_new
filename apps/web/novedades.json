@@ -1,5 +1,41 @@
 [
   {
+    "version": "v0.12.23",
+    "fecha": "2026-12-23",
+    "items": [
+      {
+        "tipo": "NUEVO",
+        "texto": "En Space Eyes puedes elegir varias fotos y borrarlas de una vez, en la galería y en comprobantes.",
+        "en": "In Space Eyes you can select several photos and delete them at once, in the gallery and in proofs.",
+        "it": "In Space Eyes puoi scegliere più foto ed eliminarle in una volta, nella galleria e nelle prove."
+      },
+      {
+        "tipo": "AJUSTADO",
+        "texto": "La lista de dispositivos de Space Eyes aparece al instante y recuerda el filtro de cada usuario. La foto que tomas desde el vivo se abre en grande en cuanto llega.",
+        "en": "The Space Eyes device list appears instantly and remembers each user’s filter. The photo you take from the live view opens full size as soon as it arrives.",
+        "it": "L’elenco dei dispositivi di Space Eyes appare subito e ricorda il filtro di ogni utente. La foto scattata dal vivo si apre in grande appena arriva."
+      },
+      {
+        "tipo": "AJUSTADO",
+        "texto": "El video en vivo de la Raspberry trae menos retraso, y el sol para ajustar la luz ya no se traba.",
+        "en": "The Raspberry live video has less delay, and the sun for adjusting the light no longer gets stuck.",
+        "it": "Il video dal vivo del Raspberry ha meno ritardo, e il sole per regolare la luce non si blocca più."
+      },
+      {
+        "tipo": "AJUSTADO",
+        "texto": "Los correos de falla de una pantalla traen la foto con la que se detectó y la hora de México.",
+        "en": "Screen failure emails include the photo the failure was detected with, in Mexico City time.",
+        "it": "Le email di guasto di uno schermo portano la foto con cui è stato rilevato e l’ora del Messico."
+      },
+      {
+        "tipo": "CORREGIDO",
+        "texto": "Borrar fotos en Space Eye respeta la empresa: una instancia ya no puede borrar fotos de otra.",
+        "en": "Deleting photos in Space Eye respects the company: one instance can no longer delete another’s photos.",
+        "it": "L’eliminazione delle foto in Space Eye rispetta l’azienda: un’istanza non può più eliminare le foto di un’altra."
+      }
+    ]
+  },
+  {
     "version": "v0.12.22",
     "fecha": "2026-12-17",
     "items": [
