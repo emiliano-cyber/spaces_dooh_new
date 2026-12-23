@@ -12,7 +12,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { pool } from '../config/database';
 import {
-  cuentaDeCorreo, destinatariosDe, enviarCorreo, panelBase, pistaDeLlave, plantilla, remitenteValido,
+  cuentaDeCorreo, destinatariosDe, enlaceFallas, enviarCorreo, pistaDeLlave, plantilla, remitenteValido,
 } from '../services/correo.service';
 
 /** Las que merecen sacar a alguien de la cama. */
@@ -160,7 +160,7 @@ export async function probar(req: Request, res: Response) {
       `<p style="margin:0 0 12px;font-size:14px;line-height:1.6">Este correo confirma que los avisos de falla
         llegan a esta dirección. No hay ninguna pantalla fallando.</p>
        <p style="margin:0;font-size:14px;line-height:1.6">
-         <a href="${panelBase()}/fallas.html" style="color:#0a66ff">Ver las fallas en el panel</a></p>`,
+         <a href="${enlaceFallas()}" style="color:#0a66ff">Ver las fallas en el panel</a></p>`,
       'Lo pidió alguien desde el panel, en Fallas → Avisos por correo.');
     try {
       const salida = await enviarCorreo({ para, asunto: 'Space Eye — prueba de avisos', html });

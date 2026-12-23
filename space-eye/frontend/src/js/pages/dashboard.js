@@ -1,6 +1,18 @@
 // frontend/src/js/pages/dashboard.js
 const _hasSession = requireAuth();
 
+// La via que eligio quien mira se recuerda en ESTE navegador (17-dic). El
+// tablero abria siempre en «Todos», y quien sale a levantar equipos caidos
+// -o quien solo mira los que estan en linea- volvia a elegir lo mismo cada
+// vez que entraba o volvia de la ficha de un equipo.
+//
+// No toca el servidor: es preferencia de pantalla, no un ajuste de la flota.
+// Si manana se quita una via, la guardada deja de valer y se abre en «Todos»:
+// una preferencia vieja no puede dejar el tablero sin equipos y sin pestana
+// encendida.
+const VIAS = ['all', 'online', 'offline', 'maintenance'];
+const VIA_GUARDADA = 'se:tablero-via';
+
 function dashboard() {
   return {
     devices: [],
@@ -14,6 +26,13 @@ function dashboard() {
     // Fallas de pantalla abiertas, por equipo (para la tarjeta) y en total.
     fallasPorEquipo: {},
     fallasTotal: 0,
+
+    elegirVia(v) {
+      this.filter = v;
+      try {
+        localStorage.setItem(VIA_GUARDADA, v);
+      } catch (e) { /* sin localStorage la via dura lo que dure la pestana */ }
+    },
 
     get onlineCount() {
       return this.devices.filter(d => d.online).length;
@@ -56,6 +75,11 @@ function dashboard() {
     },
 
     async init() {
+      try {
+        const v = localStorage.getItem(VIA_GUARDADA);
+        if (VIAS.includes(v)) this.filter = v;
+      } catch (e) { /* sin localStorage (modo privado): se abre en «Todos» */ }
+
       // Sin sesion ya estamos navegando al login: no arrancar sockets ni
       // peticiones condenadas al 401.
       if (!_hasSession) return;

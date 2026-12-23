@@ -28,7 +28,8 @@ export const dynamic = 'force-dynamic'
 
 const PERMITIDAS = [
   /^devices(\/\d+(\/(command|logs|telemetry(\/export)?|camera|overlay|stream-rotation|stream-status|camera-control|pantalla|salud|creativos(\/reaprender)?|auditoria))?)?$/,
-  /^photos(\/\d+)?$/,
+  // `photos/borrar`: varias de una vez (la galería, «Eliminar las elegidas»).
+  /^photos(\/(\d+|borrar))?$/,
   /^fallas(\/\d+)?$/,
   // A quién se le avisa por correo cuando una pantalla falla.
   /^avisos(\/prueba)?$/,

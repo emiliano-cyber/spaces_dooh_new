@@ -352,62 +352,79 @@ function resumen(d: SEDeviceFila, foto?: SEPhoto, falla?: FallaAbierta | null): 
 }
 
 /**
+ * La última foto de cada equipo.
+ *
+ * Space Eye 23-dic-2026 en adelante la da directo (`/api/photos/ultimas`): una
+ * por equipo, por su índice. Uno anterior no conoce la ruta y se vuelve a lo de
+ * antes —las 60 más recientes de la flota—. Si nada contesta, la lista se pinta
+ * igual, sin miniaturas, con el estado de cada equipo, que es lo que de verdad
+ * se viene a ver.
+ */
+async function ultimasFotos(): Promise<Map<number, SEPhoto>> {
+  const ultimas = new Map<number, SEPhoto>()
+  let photos: SEPhoto[] = []
+  try {
+    photos = (await api<{ photos: SEPhoto[] }>('/api/photos/ultimas')).photos
+  } catch {
+    try {
+      photos = (await api<{ photos: SEPhoto[] }>('/api/photos?limit=60')).photos
+    } catch {
+      return ultimas
+    }
+  }
+  for (const p of photos ?? []) if (!ultimas.has(p.device_id)) ultimas.set(p.device_id, p)
+  return ultimas
+}
+
+/**
  * Los equipos de la instancia, con su última captura.
  *
- * Dos llamadas y no una por equipo: `/api/photos` devuelve las últimas fotos de
- * la flota YA ordenadas, así que se agrupan por equipo y cada uno se queda con
- * la primera. Con una llamada por equipo, veinte cámaras serían veintiún viajes
- * al tercero cada vez que alguien abre el menú.
+ * Tres llamadas en paralelo y no una por equipo: con una llamada por equipo,
+ * veinte cámaras serían veintiún viajes al tercero cada vez que alguien abre el
+ * menú.
  */
 export async function listarEquipos(): Promise<SEEquipoResumen[]> {
   if (!spaceEyeHabilitado()) return []
-  const { devices } = await api<{ devices: SEDeviceFila[] }>('/api/devices')
+  // Las tres consultas A LA VEZ (23-dic-2026). Iban una tras otra y abrir
+  // Dispositivos costaba la suma de las tres.
+  const [{ devices }, ultimas, fallasAbiertas] = await Promise.all([
+    api<{ devices: SEDeviceFila[] }>('/api/devices'),
+    ultimasFotos(),
+    // Si esto no contesta, la lista se pinta sin el aviso en vez de no pintarse.
+    api<{ fallas: Record<string, any>[] }>('/api/fallas?estado=abierta&limit=500')
+      .then((r) => r.fallas ?? [])
+      .catch(() => [] as Record<string, any>[]),
+  ])
 
-  // Si falla, la lista se pinta igual: sin miniatura, pero con el estado de cada
-  // equipo, que es lo que de verdad se viene a ver.
-  let ultimas = new Map<number, SEPhoto>()
-  try {
-    const { photos } = await api<{ photos: SEPhoto[] }>('/api/photos?limit=60')
-    for (const p of photos) if (!ultimas.has(p.device_id)) ultimas.set(p.device_id, p)
-  } catch {
-    ultimas = new Map()
-  }
-
-  // Las fallas ABIERTAS de la flota, en una sola consulta. Igual que las fotos:
-  // si esto no contesta, la lista se pinta sin el aviso en vez de no pintarse.
+  // Las fallas ABIERTAS de la flota, en una sola consulta.
   //
   // Va aqui y no en cada tarjeta porque una pantalla caida es justo lo que hay
   // que ver SIN entrar: el correo avisa una vez y de noche no lo lee nadie; el
   // aviso en la lista sigue ahi a la manana siguiente, y se va solo cuando la
   // falla se recupera.
   const abiertas = new Map<number, FallaAbierta>()
-  try {
-    const { fallas } = await api<{ fallas: Record<string, any>[] }>('/api/fallas?estado=abierta&limit=500')
-    for (const f of fallas ?? []) {
-      // El estado se comprueba AQUI aunque ya se pidio filtrado. En la
-      // demostracion, `datosDemo('fallas')` devuelve el historial ENTERO e
-      // ignora la consulta: sin esto, cada equipo con una falla vieja ya
-      // recuperada saldria marcado en rojo como si estuviera caido ahora.
-      if (f.estado !== 'abierta') continue
-      const did = Number(f.device_id)
-      if (!Number.isFinite(did)) continue
-      const ya = abiertas.get(did)
-      const desde = String(f.detectada_en)
-      // Se queda la MAS ANTIGUA, y se cuentan todas.
-      if (!ya || desde < ya.desde) {
-        abiertas.set(did, {
-          id: Number(f.id),
-          nombre: String(f.nombre ?? f.tipo),
-          donde: dondeDeFalla(f as any),
-          desde,
-          cuantas: (ya?.cuantas ?? 0) + 1,
-        })
-      } else {
-        ya.cuantas += 1
-      }
+  for (const f of fallasAbiertas) {
+    // El estado se comprueba AQUI aunque ya se pidio filtrado. En la
+    // demostracion, `datosDemo('fallas')` devuelve el historial ENTERO e
+    // ignora la consulta: sin esto, cada equipo con una falla vieja ya
+    // recuperada saldria marcado en rojo como si estuviera caido ahora.
+    if (f.estado !== 'abierta') continue
+    const did = Number(f.device_id)
+    if (!Number.isFinite(did)) continue
+    const ya = abiertas.get(did)
+    const desde = String(f.detectada_en)
+    // Se queda la MAS ANTIGUA, y se cuentan todas.
+    if (!ya || desde < ya.desde) {
+      abiertas.set(did, {
+        id: Number(f.id),
+        nombre: String(f.nombre ?? f.tipo),
+        donde: dondeDeFalla(f as any),
+        desde,
+        cuantas: (ya?.cuantas ?? 0) + 1,
+      })
+    } else {
+      ya.cuantas += 1
     }
-  } catch {
-    abiertas.clear()
   }
 
   return devices.map((d) => resumen(d, ultimas.get(d.id), abiertas.get(d.id)))

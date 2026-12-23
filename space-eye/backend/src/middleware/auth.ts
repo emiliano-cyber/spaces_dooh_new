@@ -30,6 +30,9 @@ const RUTAS_DE_LLAVE: RegExp[] = [
   /^\/api\/devices$/,
   /^\/api\/devices\/\d+$/,
   /^\/api\/photos$/,
+  // La ultima foto de cada equipo, para la lista (23-dic-2026). El controlador
+  // filtra por el dueno de la llave.
+  /^\/api\/photos\/ultimas$/,
   /^\/api\/eyes\/cambios$/,
   // Historico de telemetria del equipo (bateria, temperaturas, senal). El
   // controlador comprueba el dueno: sin esa comprobacion, abrir esta ruta a las
