@@ -82,3 +82,30 @@ describe('la empresa guardada frente a la flota de hoy', () => {
     expect(empresaQueAplica('SE FUE', ['ASNET', 'G500'])).toBe('todas')
   })
 })
+
+// 23-dic-2026: la vista es de CADA usuario, y la última lista se pinta al entrar.
+import { claveVistaLista, leerListaGuardada, serializarListaGuardada, CLAVE_VISTA_LISTA } from './space-eyes-vista-lista'
+
+describe('la vista de cada usuario', () => {
+  it('cada usuario tiene su clave; sin usuario, la del navegador', () => {
+    expect(claveVistaLista('u1')).toBe(`${CLAVE_VISTA_LISTA}:u1`)
+    expect(claveVistaLista('u2')).not.toBe(claveVistaLista('u1'))
+    expect(claveVistaLista(undefined)).toBe(CLAVE_VISTA_LISTA)
+    expect(claveVistaLista(null)).toBe(CLAVE_VISTA_LISTA)
+  })
+})
+
+describe('la última lista vista', () => {
+  const ahora = Date.UTC(2026, 11, 23, 12)
+  it('vuelve igual si es de hoy', () => {
+    const equipos = [{ id: 1, nombre: 'A' }]
+    expect(leerListaGuardada(serializarListaGuardada(equipos, ahora - 60_000), ahora)).toEqual(equipos)
+  })
+  it('más de un día, basura o nada: no se enseña', () => {
+    expect(leerListaGuardada(serializarListaGuardada([{ id: 1 }], ahora - 25 * 3600_000), ahora)).toBeNull()
+    expect(leerListaGuardada('{no es json', ahora)).toBeNull()
+    expect(leerListaGuardada('{"en":"ayer","equipos":[]}', ahora)).toBeNull()
+    expect(leerListaGuardada('{"en":1,"equipos":{}}', ahora)).toBeNull()
+    expect(leerListaGuardada(null, ahora)).toBeNull()
+  })
+})

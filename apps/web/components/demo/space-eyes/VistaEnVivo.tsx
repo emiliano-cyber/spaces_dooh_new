@@ -28,6 +28,7 @@ import { useIdioma } from '@/lib/i18n/contexto'
 import { traducir, type ClaveTexto } from '@/lib/i18n/diccionario'
 import type { Idioma } from '@/lib/i18n/idiomas'
 import { interpolarNodos } from '@/lib/i18n/nodos'
+import { Visor, type FotoSE } from './Galeria'
 
 // ============================================================================
 //  Space Eyes — vista en vivo de un equipo.
@@ -208,6 +209,10 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
   const [restante, setRestante] = useState(0)
   const [reencuadrando, setReencuadrando] = useState(false)
   const [tomandoFoto, setTomandoFoto] = useState(false)
+  // La foto que se acaba de pedir desde el vivo, en grande en cuanto llega
+  // (23-dic-2026): antes había que ir a la galería o a comprobantes a buscarla.
+  const [fotoNueva, setFotoNueva] = useState<FotoSE | null>(null)
+  const esperaFotoRef = useRef(0)
 
   // Encuadre: lo que se está moviendo y lo guardado en el equipo.
   const [lente, setLente] = useState<Lente>('main')
@@ -678,6 +683,9 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
       // una toma era pulsar «Fijar encuadre», que la cambia para todos y le
       // tira al equipo el catalogo de creativos que aprendio-.
       const temporal = encuadreDeAhora()
+      // La última que ya había: la nueva es la primera con un número mayor. Por
+      // número y no por hora, porque el reloj de cada equipo puede ir movido.
+      const antes = await ultimaFoto().catch(() => null)
       await seApi(`devices/${id}/command`, {
         method: 'POST',
         body: {
@@ -692,12 +700,42 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
       })
       toast.success(t('spaceeyes.vivo.foto.pedida'))
       onFoto?.()
+      void esperarFoto(antes?.id ?? 0)
     } catch (e) {
       toast.error(motivoDe(e, t('spaceeyes.comun.no-pedir-foto'), idioma))
     } finally {
       setTimeout(() => setTomandoFoto(false), 2500)
     }
   }
+
+  const ultimaFoto = async (): Promise<FotoSE | null> => {
+    const d = await seApi<{ photos?: FotoSE[] }>(`photos?device_id=${id}&limit=1`)
+    return d?.photos?.[0] ?? null
+  }
+
+  /**
+   * Espera la foto pedida y la abre. Se pregunta cada 2.5 s, hasta 90 s: una
+   * Raspberry tarda ~10 s, un teléfono con mala señal bastante más. Si no llega
+   * a tiempo se dice dónde va a quedar, sin dejar a nadie esperando.
+   */
+  const esperarFoto = async (despuesDe: number) => {
+    const mia = ++esperaFotoRef.current
+    const fin = Date.now() + 90_000
+    while (Date.now() < fin) {
+      await new Promise((r) => setTimeout(r, 2500))
+      if (esperaFotoRef.current !== mia) return
+      const f = await ultimaFoto().catch(() => null)
+      if (esperaFotoRef.current !== mia) return
+      if (f && f.id > despuesDe) {
+        setFotoNueva(f)
+        onFoto?.()
+        return
+      }
+    }
+    if (esperaFotoRef.current === mia) toast.info(t('spaceeyes.vivo.foto.tarda'))
+  }
+  // Al salir de la pantalla ya no se espera nada.
+  useEffect(() => () => { esperaFotoRef.current++ }, [])
 
   // ─── Estilo del video: giro + vista previa del recorte y de la luz ───────
   const calcularVista = () => {
@@ -1273,6 +1311,11 @@ export function VistaEnVivo({ equipo, puedeOperar, puedeEncuadrar, onFoto, embeb
           </div>
         ) : null}
       </div>
+      <Visor
+        foto={fotoNueva}
+        onCerrar={() => setFotoNueva(null)}
+        avisar={(texto, tipo) => (tipo === 'error' ? toast.error(texto) : tipo === 'exito' ? toast.success(texto) : toast.info(texto))}
+      />
     </div>
   )
 }

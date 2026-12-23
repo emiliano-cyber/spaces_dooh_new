@@ -80,33 +80,72 @@ export function empresaQueAplica(guardada: string, empresas: readonly string[]):
   return empresas.includes(guardada) ? guardada : 'todas'
 }
 
-export function useVistaLista() {
+/**
+ * La clave de CADA usuario (23-dic-2026: «así como lo seleccione cada
+ * usuario»). En un navegador que comparten dos personas, cada quien encuentra
+ * su vista. Sin usuario todavía (la sesión aún carga) se usa la del navegador.
+ */
+export function claveVistaLista(usuarioId?: string | null): string {
+  return usuarioId ? `${CLAVE_VISTA_LISTA}:${usuarioId}` : CLAVE_VISTA_LISTA
+}
+
+export function useVistaLista(usuarioId?: string | null) {
   const [vista, setVista] = useState<VistaLista>(VISTA_LISTA_INICIAL)
 
-  // Se hidrata en el cliente para no romper el render del servidor.
+  // Se hidrata en el cliente para no romper el render del servidor. La del
+  // usuario manda; si aún no tiene, la que ya guardaba el navegador (antes del
+  // 23-dic se guardaba solo por navegador y no se pierde).
   useEffect(() => {
     try {
-      setVista(leerVistaLista(window.localStorage.getItem(CLAVE_VISTA_LISTA)))
+      const propia = window.localStorage.getItem(claveVistaLista(usuarioId))
+      setVista(leerVistaLista(propia ?? window.localStorage.getItem(CLAVE_VISTA_LISTA)))
     } catch {
       /* localStorage no disponible (modo privado, etc.): vista de fábrica */
     }
-  }, [])
+  }, [usuarioId])
 
-  const guardar = useCallback((cambio: (v: VistaLista) => VistaLista) => {
-    setVista((prev) => {
-      const next = cambio(prev)
-      try {
-        window.localStorage.setItem(CLAVE_VISTA_LISTA, serializarVistaLista(next))
-      } catch {
-        /* sin localStorage la preferencia dura lo que dure la pestaña */
-      }
-      return next
-    })
-  }, [])
+  const guardar = useCallback(
+    (cambio: (v: VistaLista) => VistaLista) => {
+      setVista((prev) => {
+        const next = cambio(prev)
+        try {
+          window.localStorage.setItem(claveVistaLista(usuarioId), serializarVistaLista(next))
+        } catch {
+          /* sin localStorage la preferencia dura lo que dure la pestaña */
+        }
+        return next
+      })
+    },
+    [usuarioId],
+  )
 
   return {
     vista,
     elegirFiltro: (filtro: FiltroLista) => guardar((v) => ({ ...v, filtro })),
     elegirEmpresa: (empresa: string) => guardar((v) => ({ ...v, empresa })),
   }
+}
+
+// ─── La última lista vista, para pintar al instante ──────────────────────────
+// Abrir Dispositivos dejaba la pantalla en blanco mientras el servidor juntaba
+// la flota. Ahora se pinta enseguida lo último que se vio en este navegador y
+// se actualiza solo en cuanto llega lo nuevo. Pasado un día ya no se enseña:
+// estados tan viejos confunden más de lo que ayudan.
+export const CLAVE_LISTA_GUARDADA = 'spaces:space-eyes-lista'
+const VIGENCIA_LISTA_MS = 24 * 60 * 60 * 1000
+
+export function leerListaGuardada<T>(raw: string | null, ahora = Date.now()): T[] | null {
+  if (!raw) return null
+  try {
+    const d = JSON.parse(raw) as { en?: unknown; equipos?: unknown }
+    if (typeof d?.en !== 'number' || !Array.isArray(d.equipos)) return null
+    if (ahora - d.en > VIGENCIA_LISTA_MS || d.en > ahora + 60_000) return null
+    return d.equipos as T[]
+  } catch {
+    return null
+  }
+}
+
+export function serializarListaGuardada<T>(equipos: T[], ahora = Date.now()): string {
+  return JSON.stringify({ en: ahora, equipos })
 }

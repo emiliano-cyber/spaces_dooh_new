@@ -45,7 +45,10 @@ const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
  * 0.7.17+). `jitterBufferTarget` (ms) es el estandar; `playoutDelayHint` (s),
  * el de Chrome viejo. El navegador que no los conozca los ignora.
  */
-const COLCHON_MS = 1500
+// 23-dic-2026: de 1.5 s a 0.7 s. El atraso que se veia («desfase») era sobre
+// todo de la hora de los cuadros (pi-agent 0.7.25 la corrige); la reserva
+// sumaba encima. El navegador la alarga solo si la red lo pide.
+const COLCHON_MS = 700
 function ponerColchon(receptor: RTCRtpReceiver | undefined): void {
   if (!receptor) return
   const r = receptor as RTCRtpReceiver & { jitterBufferTarget?: number | null; playoutDelayHint?: number }

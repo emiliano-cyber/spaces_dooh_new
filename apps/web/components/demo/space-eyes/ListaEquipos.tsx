@@ -21,7 +21,14 @@ import { Bateria, FotoGirada, PildoraConexion, Senal, estaEnLinea, hace, haceSin
 import { useIdioma } from '@/lib/i18n/contexto'
 import { formatNumero } from '@/lib/formato-numero'
 import { textoDeActualizacion } from '@/lib/space-eyes-actualizacion'
-import { empresaQueAplica, useVistaLista } from '@/lib/space-eyes-vista-lista'
+import {
+  CLAVE_LISTA_GUARDADA,
+  empresaQueAplica,
+  leerListaGuardada,
+  serializarListaGuardada,
+  useVistaLista,
+} from '@/lib/space-eyes-vista-lista'
+import { useSesionCtx } from '@/components/demo/shell/SesionContext'
 
 // ============================================================================
 //  Space Eyes — el listado.
@@ -50,7 +57,8 @@ export function ListaEquipos() {
   // lleva una sola empresa volvía a elegir lo mismo cada vez que entraba o
   // volvía de la ficha de un equipo. La lista de filtros y el tipo viven en
   // `lib/space-eyes-vista-lista` junto con lo que se guarda.
-  const { vista, elegirFiltro, elegirEmpresa } = useVistaLista()
+  const { sesion } = useSesionCtx()
+  const { vista, elegirFiltro, elegirEmpresa } = useVistaLista(sesion?.usuario?.id)
   const filtro = vista.filtro
   const [busqueda, setBusqueda] = useState('')
 
@@ -61,11 +69,26 @@ export function ListaEquipos() {
       const d = await listarEquiposApi(idioma)
       setNoConfigurado(!d.disponible)
       setEquipos(d.equipos)
+      try {
+        window.localStorage.setItem(CLAVE_LISTA_GUARDADA, serializarListaGuardada(d.equipos))
+      } catch {
+        /* sin espacio o modo privado: la próxima vez carga como antes */
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t('spaceeyes.comun.no-consultar'))
     }
     setCargando(false)
   }, [t, idioma])
+
+  // Lo último que se vio, enseguida; `sincronizar` lo reemplaza al llegar.
+  useEffect(() => {
+    try {
+      const guardada = leerListaGuardada<EquipoResumen>(window.localStorage.getItem(CLAVE_LISTA_GUARDADA))
+      if (guardada) setEquipos((ya) => ya ?? guardada)
+    } catch {
+      /* localStorage no disponible */
+    }
+  }, [])
 
   useEffect(() => {
     void sincronizar()

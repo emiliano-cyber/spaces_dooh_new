@@ -21,7 +21,7 @@ import { cn } from '@/lib/cn'
 import { ORIGENES_FOTO, selloDeFoto } from '@/lib/space-eyes-origenes'
 import { Button } from '@/components/demo/ui/Button'
 import { ConfirmDialog } from '@/components/demo/ui/ConfirmDialog'
-import { seApi, fotoSE, textoDeError } from '@/lib/data/space-eyes-se'
+import { ErrorSE, seApi, fotoSE, textoDeError } from '@/lib/data/space-eyes-se'
 import {
   crearZip,
   descargarBlob,
@@ -64,7 +64,7 @@ import { interpolarNodos } from '@/lib/i18n/nodos'
 const PASOS_POR_PAGINA = [20, 50, 100, 200, 500, 1000] as const
 const POR_PAGINA_INICIAL = 20
 
-interface FotoSE extends FotoConMarca {
+export interface FotoSE extends FotoConMarca {
   device_id: number
   thumbnail_path: string | null
   source: string | null
@@ -128,7 +128,7 @@ function consulta(f: Filtros): string {
   return p.join('&')
 }
 
-type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string }
+export type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string }
 
 export function Galeria() {
   const { t, idioma } = useIdioma()
@@ -294,9 +294,9 @@ export function Galeria() {
   /**
    * Borra todas las fotos elegidas.
    *
-   * Space Eye borra de una en una (`DELETE /api/photos/:id`), así que esto es
-   * un bucle y no una llamada: se va una por una, EN SERIE, para no tirarle a
-   * la instancia cincuenta borrados a la vez.
+   * De una sola vez (23-dic-2026): Space Eye recibe la lista y contesta cuáles
+   * borró. Un Space Eye anterior no conoce la ruta (404) y entonces se va una
+   * por una, EN SERIE, como antes, para no tirarle cincuenta borrados a la vez.
    *
    * Lo que falla se queda elegido y se dice cuántas fueron. Así el segundo
    * intento es volver a pulsar el mismo botón, y no buscar a mano cuáles no
@@ -307,14 +307,29 @@ export function Galeria() {
     if (lote.length === 0) return
     setBorrando(true)
     const idas = new Set<number>()
-    for (let i = 0; i < lote.length; i++) {
-      try {
-        await seApi(`photos/${lote[i].id}`, { method: 'DELETE' })
-        idas.add(lote[i].id)
-      } catch {
-        /* se cuenta abajo: una que no se pudo borrar no detiene a las demás */
+    let unaPorUna = false
+    try {
+      for (let i = 0; i < lote.length; i += 500) {
+        const r = await seApi<{ borradas?: number[] }>('photos/borrar', {
+          method: 'POST',
+          body: { ids: lote.slice(i, i + 500).map((f) => f.id) },
+        })
+        for (const id of r?.borradas ?? []) idas.add(Number(id))
+        setBorradoEnCurso(`${Math.min(i + 500, lote.length)}/${lote.length}`)
       }
-      setBorradoEnCurso(`${i + 1}/${lote.length}`)
+    } catch (e) {
+      unaPorUna = e instanceof ErrorSE && (e.status === 404 || e.status === 405)
+    }
+    if (unaPorUna) {
+      for (let i = 0; i < lote.length; i++) {
+        try {
+          await seApi(`photos/${lote[i].id}`, { method: 'DELETE' })
+          idas.add(lote[i].id)
+        } catch {
+          /* se cuenta abajo: una que no se pudo borrar no detiene a las demás */
+        }
+        setBorradoEnCurso(`${i + 1}/${lote.length}`)
+      }
     }
     const fallidas = lote.length - idas.size
     if (idas.size > 0) {
@@ -898,7 +913,12 @@ function Miniatura({
 
 // ─── El visor en grande ─────────────────────────────────────────────────────
 
-function Visor({
+/**
+ * La foto en grande, con su marca y su giro, para descargarla igual que en el
+ * álbum. También la abre la vista en vivo en cuanto llega la foto que se acaba
+ * de pedir (23-dic-2026), sin ir a la galería ni a comprobantes.
+ */
+export function Visor({
   foto,
   onCerrar,
   onBorrar,
@@ -908,7 +928,8 @@ function Visor({
 }: {
   foto: FotoSE | null
   onCerrar: () => void
-  onBorrar: (f: FotoSE) => void
+  /** Sin él no se ofrece borrar (la vista en vivo). */
+  onBorrar?: (f: FotoSE) => void
   avisar: (t: string, tipo?: Aviso['tipo']) => void
   anterior?: () => void
   siguiente?: () => void
@@ -1064,9 +1085,11 @@ function Visor({
               {descargando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
               {t('spaceeyes.comun.descargar')}
             </Button>
-            <Button variant="danger" size="sm" onClick={() => foto && onBorrar(foto)}>
-              <Trash2 className="h-3.5 w-3.5" /> {t('spaceeyes.comun.eliminar')}
-            </Button>
+            {onBorrar ? (
+              <Button variant="danger" size="sm" onClick={() => foto && onBorrar(foto)}>
+                <Trash2 className="h-3.5 w-3.5" /> {t('spaceeyes.comun.eliminar')}
+              </Button>
+            ) : null}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
