@@ -1,10 +1,13 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-18
+actualizado: 2026-12-23
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!info] 2026-12-23 · **paquete Space Eyes de Jose (`c1395425`) fusionado en main local** (`811875c2`, sin empujar) · agente de Raspberry 0.7.25, borrar varias fotos, Dispositivos más rápido · zona tomada: ninguna
+> Detalle en [[2026-12-23]].
 
 > [!success] 2026-12-18 · **v0.12.22 en main (PR #128, `1202924e`)** y etiqueta rehecha sobre ese commit · ejemplos EJV- de vallas digitales y partidas listos para la DEMO (los corre el dueño) · zona tomada: ninguna
 > Detalle en [[2026-12-18]].
