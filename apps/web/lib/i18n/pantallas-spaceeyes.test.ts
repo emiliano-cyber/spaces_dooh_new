@@ -353,6 +353,7 @@ pantalla({
     'de toda la flota',
     'Todos · 4',
     'En línea · 1',
+    'Sin comunicación · 3',
     'Con atención · 3',
     'Se actualizan a mano · 2',
     'Todas las empresas',
@@ -380,6 +381,7 @@ pantalla({
     'Critical battery',
     'All · 4',
     'Online · 1',
+    'Not reporting · 3',
     'Need attention · 3',
     'Manual updates · 2',
     'All companies',
@@ -1975,6 +1977,7 @@ pantalla({
     forzar(esNull, null) // error
     forzar(esNull, dos[0]) // abierta
     forzar(esNull, dos[0]) // aBorrar
+    forzar(esNull, null) // borradoEnCurso (no se esta borrando un lote)
     forzar(esNull, '3/10') // album
     forzar(esFalse, false) // Miniatura 1: rota
     forzar(esFalse, false) // FotoGirada 1: vertical
@@ -2006,6 +2009,45 @@ pantalla({
     'Could not load the photo.',
     'Rotate',
     'Delete this photo from Reforma 222?',
+    'This cannot be undone.',
+  ],
+})
+
+// Borrar LAS ELEGIDAS (17-dic): hasta ahora la eleccion solo servia para bajar
+// un zip, y vaciar un mes de fotos de prueba era pulsar la papelera foto por
+// foto. Aqui se fija que la barra diga CUANTAS son y que la pregunta tambien,
+// porque es lo unico que separa un borrado querido de un susto.
+pantalla({
+  nombre: 'galeria · varias elegidas, preguntando si se borran',
+  pintar: async (idioma) => {
+    const C = await galeria()
+    const dos = [FOTO_SE(1), FOTO_SE(2)]
+    forzar(esNull, dos) // fotos
+    forzar(esCero, 2) // total
+    forzar(esTrue, false) // cargando
+    forzar(esFalse, false) // borrando
+    forzar(esFalse, true) // confirmarVarias
+    forzar(esObjeto, new Map(dos.map((f) => [f.id, f]))) // elegidas
+    return pintar(idioma, el(C))
+  },
+  espanol: [
+    'Elegir las de esta página',
+    '2 fotos elegidas',
+    'Quitar la selección',
+    'Descargar las elegidas',
+    'Eliminar las elegidas',
+    'Eliminar las fotografías elegidas',
+    '¿Eliminar las 2 fotografías elegidas?',
+    'No se puede deshacer.',
+  ],
+  ingles: [
+    'Select this page',
+    '2 photos selected',
+    'Clear selection',
+    'Download selected',
+    'Delete selected',
+    'Delete the selected photos',
+    'Delete the 2 selected photos?',
     'This cannot be undone.',
   ],
 })

@@ -89,15 +89,21 @@ export function iceServers(_req: Request, res: Response) {
 // --- DEVICES ---
 export async function listDevices(req: Request, res: Response) {
   const { status, search, group_id } = req.query;
+  // El ultimo estado de CADA equipo se busca por su indice (device_id,
+  // reported_at), uno por uno (LATERAL, MySQL 8.0.14+). Antes se agrupaba TODA
+  // la telemetria de la flota -un renglon por equipo por minuto, meses de
+  // historia- cada vez que alguien abria Dispositivos, y la lista tardaba mas
+  // cada semana. Medido en local con 21 mil reportes: 257 ms antes, 2 ms ahora,
+  // mismo resultado (23-dic-2026).
   let sql = `SELECT d.*, ds.battery_pct, ds.signal_dbm, ds.network_type
              FROM devices d
-             LEFT JOIN (
-               SELECT device_id, battery_pct, signal_dbm, network_type
-               FROM device_status
-               WHERE (device_id, reported_at) IN (
-                 SELECT device_id, MAX(reported_at) FROM device_status GROUP BY device_id
-               )
-             ) ds ON d.id = ds.device_id
+             LEFT JOIN LATERAL (
+               SELECT s.battery_pct, s.signal_dbm, s.network_type
+                 FROM device_status s
+                WHERE s.device_id = d.id
+                ORDER BY s.reported_at DESC
+                LIMIT 1
+             ) ds ON TRUE
              WHERE 1=1`;
   const params: any[] = [];
 
@@ -906,6 +912,40 @@ export async function capturarAhora(req: Request, res: Response) {
 }
 
 // --- PHOTOS ---
+/**
+ * La ULTIMA foto de cada equipo (23-dic-2026), para la lista de Dispositivos.
+ *
+ * SPACE OS pedia las 60 fotos mas recientes de la flota y de ahi sacaba la
+ * ultima de cada equipo. Eran dos problemas: ordenar y CONTAR todas las fotos
+ * de la flota en cada visita (lento, y peor cada dia), y que un equipo en
+ * vigilancia continua llenaba las 60 y los demas se quedaban sin miniatura.
+ * Aqui se busca una por equipo, por el indice (device_id, taken_at).
+ */
+export async function listUltimasFotos(req: Request, res: Response) {
+  const params: any[] = [];
+  let alcance = '';
+  if (req.servicio?.owner) { alcance = ` AND d.owner = ?`; params.push(req.servicio.owner); }
+  const [rows] = await pool.query<any[]>(
+    `SELECT p.*,
+            DATE_ADD(p.taken_at, INTERVAL d.clock_offset_s SECOND) AS taken_at,
+            p.taken_at AS taken_at_equipo, d.clock_offset_s,
+            d.name as device_name,
+            d.overlay_x, d.overlay_y, d.overlay_enabled, d.overlay_style
+       FROM devices d
+       JOIN photos p ON p.id = (
+         SELECT p2.id FROM photos p2 WHERE p2.device_id = d.id ORDER BY p2.taken_at DESC LIMIT 1
+       )
+      WHERE 1=1${alcance}`,
+    params,
+  );
+  const fotos = firmarFilas(rows as any[]).map((p) => ({
+    ...p,
+    gps_lat: p.gps_lat == null ? null : Number(p.gps_lat),
+    gps_lng: p.gps_lng == null ? null : Number(p.gps_lng),
+  }));
+  res.json({ photos: fotos });
+}
+
 export async function listPhotos(req: Request, res: Response) {
   const { device_id, campaign_id, from, to, source, creativo, page = '1', limit = '20' } = req.query;
   // `taken_at` sale corregido con el desfase del reloj del equipo (migracion
@@ -1033,17 +1073,62 @@ export async function listPhotos(req: Request, res: Response) {
 // La FK ON DELETE CASCADE elimina tambien su verificacion si existiera.
 export async function deletePhoto(req: Request, res: Response) {
   const [rows] = await pool.query<any[]>(
-    `SELECT storage_path, thumbnail_path FROM photos WHERE id = ?`,
+    `SELECT p.storage_path, p.thumbnail_path, d.owner
+       FROM photos p JOIN devices d ON d.id = p.device_id WHERE p.id = ?`,
     [req.params.id]
   );
   const photo = (rows as any[])[0];
-  if (!photo) return res.status(404).json({ error: 'not_found' });
+  // Una foto de un equipo de otro dueno se contesta como si no existiera, igual
+  // que en la lista: una llave de instancia no borra lo de otra (23-dic-2026).
+  if (!photo || (req.servicio?.owner && photo.owner !== req.servicio.owner)) {
+    return res.status(404).json({ error: 'not_found' });
+  }
 
   await deleteStored(photo.storage_path);
   if (photo.thumbnail_path) await deleteStored(photo.thumbnail_path);
   await pool.query(`DELETE FROM photos WHERE id = ?`, [req.params.id]);
 
   res.json({ ok: true });
+}
+
+/**
+ * Borrar VARIAS fotos de una vez (23-dic-2026). La galeria borraba las
+ * elegidas una por una -veinte fotos, veinte viajes, con su "3/20"-. Ahora va
+ * una sola orden con la lista. Solo se borran las del alcance de quien pide;
+ * las demas se ignoran como si no existieran. Devuelve cuales se borraron, para
+ * que la pantalla deje elegidas solo las que no.
+ */
+const MAX_BORRAR_DE_UNA_VEZ = 500;
+export async function deletePhotos(req: Request, res: Response) {
+  const crudos = Array.isArray(req.body?.ids) ? req.body.ids : null;
+  if (!crudos) return res.status(400).json({ error: 'invalid_input' });
+  const ids = [...new Set(crudos.map(Number).filter((n: number) => Number.isInteger(n) && n > 0))] as number[];
+  if (!ids.length) return res.json({ ok: true, borradas: [] });
+  if (ids.length > MAX_BORRAR_DE_UNA_VEZ) return res.status(400).json({ error: 'demasiadas', max: MAX_BORRAR_DE_UNA_VEZ });
+
+  const params: any[] = [ids];
+  let alcance = '';
+  if (req.servicio?.owner) { alcance = ` AND d.owner = ?`; params.push(req.servicio.owner); }
+  const [rows] = await pool.query<any[]>(
+    `SELECT p.id, p.storage_path, p.thumbnail_path
+       FROM photos p JOIN devices d ON d.id = p.device_id
+      WHERE p.id IN (?)${alcance}`,
+    params,
+  );
+  const fotos = rows as any[];
+  if (!fotos.length) return res.json({ ok: true, borradas: [] });
+
+  // Primero el renglon: si se cae a la mitad, una foto sin renglon es un
+  // archivo huerfano; un renglon sin archivo seria una foto rota en la galeria.
+  await pool.query(`DELETE FROM photos WHERE id IN (?)`, [fotos.map((f) => f.id)]);
+  // Los archivos de 8 en 8: rapido sin ahogar el disco ni el almacenamiento.
+  for (let i = 0; i < fotos.length; i += 8) {
+    await Promise.all(fotos.slice(i, i + 8).flatMap((f) => [
+      deleteStored(f.storage_path).catch(() => {}),
+      f.thumbnail_path ? deleteStored(f.thumbnail_path).catch(() => {}) : Promise.resolve(),
+    ]));
+  }
+  res.json({ ok: true, borradas: fotos.map((f) => Number(f.id)) });
 }
 
 // Registros remotos de un device (para diagnostico de equipos en campo).

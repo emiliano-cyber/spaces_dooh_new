@@ -144,11 +144,15 @@ export function createRoutes() {
   // Foto ya, en varios equipos de una vez (sin device_ids = toda la flota).
   router.post('/api/capture', requireUser, requireRole('admin', 'operator'), dashboard.capturarAhora);
   router.get('/api/photos', requireUser, dashboard.listPhotos);
+  // La ultima de cada equipo, para la lista de Dispositivos (antes de /:id).
+  router.get('/api/photos/ultimas', requireUser, dashboard.listUltimasFotos);
   // El espacio de las fotos: cuanto queda, el respaldo de cada mes y liberar
   // espacio (038). Liberar borra fotos: solo admin, y nunca en el espejo.
   router.get('/api/almacenamiento', requireUser, almacenamiento.resumen);
   router.get('/api/almacenamiento/respaldos/:mes/zip', requireUser, requireRole('admin', 'operator'), almacenamiento.descargarMes);
   router.post('/api/almacenamiento/respaldos/:mes/liberar', requireUser, requireRole('admin'), soloEnV1, almacenamiento.liberarMes);
+  // Varias de una vez (la galeria, «Eliminar las elegidas»).
+  router.post('/api/photos/borrar', requireUser, requireRole('admin', 'operator'), soloEnV1, dashboard.deletePhotos);
   router.delete('/api/photos/:id', requireUser, requireRole('admin', 'operator'), soloEnV1, dashboard.deletePhoto);
 
   // Espejo de SPACE OS: de aqui saca cada instancia lo que cambio en SUS camaras.

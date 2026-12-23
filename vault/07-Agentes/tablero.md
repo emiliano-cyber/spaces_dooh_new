@@ -1,10 +1,16 @@
 ---
 tipo: tablero
 estado: verificado
-actualizado: 2026-12-17
+actualizado: 2026-12-23
 tags: [agentes, coordinacion, vivo]
 archivos: []
 ---
+
+> [!info] 2026-12-23 · **paquete Space Eyes de Jose (`c1395425`) fusionado en main local** (`811875c2`, sin empujar) · agente de Raspberry 0.7.25, borrar varias fotos, Dispositivos más rápido · zona tomada: ninguna
+> Detalle en [[2026-12-23]].
+
+> [!success] 2026-12-18 · **v0.12.22 en main (PR #128, `1202924e`)** y etiqueta rehecha sobre ese commit · ejemplos EJV- de vallas digitales y partidas listos para la DEMO (los corre el dueño) · zona tomada: ninguna
+> Detalle en [[2026-12-18]].
 
 > [!success] 2026-12-17 · **Vallas digitales TERMINADO** (`feat/vallas-digitales`, worktree `network-vallas`, sin empujar) · zona LIBERADA · ROJO R3/R4 aprobado por el dueño SOLO para local
 > Se comparten por spots (sin el 409 de la 2.ª campaña), pantalla DOOHmain por valla (migración solo en `spaces_hoy`), precio proporcional al elegir vallas, plano por spots e Imprenta sin vallas digitales. Probado en Chrome. Falta: empujar y PR (persona), y la migración en DEMO/servidores. Detalle en [[2026-12-17]] y [[02-Backend/vallas]] § Vallas digitales.
